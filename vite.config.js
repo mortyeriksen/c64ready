@@ -6,7 +6,8 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { buildDocs } from './tools/build-docs.mjs';
-import { docsPaths } from './tools/docs-paths.mjs';
+import { buildBlog } from './tools/build-blog.mjs';
+import { docsPaths, blogPaths } from './tools/docs-paths.mjs';
 import { attachRelay } from './cli/relay.mjs';
 import { createChatServer } from './server/chat.mjs';
 import { createAccounts } from './server/accounts.mjs';
@@ -64,6 +65,32 @@ const buildDocsPlugin = {
   // These middlewares run before Vite's, which is what beats the SPA fallback.
   configureServer: (server) => { server.middlewares.use(docsPaths); },
   configurePreviewServer: (server) => { server.middlewares.use(docsPaths); },
+};
+
+// blog/posts/*.md → public/blog/, like the docs: on start, on build and on every
+// edit under blog/. See tools/build-blog.mjs.
+const buildBlogPlugin = {
+  name: 'c64:build-blog',
+  async buildStart() {
+    if (!switchOn('viteBuildsDocs')) return;
+    const n = await buildBlog();
+    this.info(`compiled ${n} blog post(s) → public/blog/`);
+  },
+  async hotUpdate({ file }) {
+    if (this.environment.name !== 'client') return;
+    if (!/[\\/]blog[\\/]/.test(file) || /[\\/]public[\\/]blog[\\/]/.test(file)) return;
+    if (!switchOn('viteBuildsDocs')) return;
+    try {
+      const n = await buildBlog();
+      this.info(`recompiled ${n} blog post(s) → public/blog/`);
+    } catch (err) {
+      this.warn(`blog not rebuilt: ${err.message}`);
+    }
+    this.environment.hot.send({ type: 'full-reload' });
+    return [];
+  },
+  configureServer: (server) => { server.middlewares.use(blogPaths); },
+  configurePreviewServer: (server) => { server.middlewares.use(blogPaths); },
 };
 
 // The user port relay (/relay/<host>/<port>) on the dev and preview servers, the
@@ -139,6 +166,7 @@ export default defineConfig({
   },
   plugins: [
     buildDocsPlugin,
+    buildBlogPlugin,
     userportRelayPlugin,
     chatDevPlugin,
     sidWorkletFullReload,
@@ -158,6 +186,9 @@ export default defineConfig({
           '**/roms/**',
           // Docs-only and huge; runtime-cached on first view (see /guide/ in src/sw.js).
           '**/guide/**',
+          // The blog is read online: its pages and pictures grow every week, and
+          // src/sw.js leaves /blog/ to the network.
+          '**/blog/**',
           // The 3D assets (models, lightmaps, light probes): runtime-cached in
           // the model bucket (see src/sw.js), only for viewers who open Retro Vibes.
           '**/models/**',

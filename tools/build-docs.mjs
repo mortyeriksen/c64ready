@@ -21,6 +21,7 @@ import { USER_GUIDE_ANCHORS, CHAT_GUIDE_ANCHORS } from './user-guide-anchors.mjs
 import { build as buildBrowserModule } from 'vite';
 import { marked } from 'marked';
 import { VERSION } from '../src/version.js';
+import { readPosts } from './build-blog.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..');
@@ -632,6 +633,20 @@ const guideRedirectScript = (anchors = GUIDE_REDIRECTS, force = false) => `  <sc
     })();
   </script>`;
 
+// The Turbo Blog's ad at the foot of every docs page: the newest post's stage
+// and title, or the promise of one.
+let BLOG_NEWEST = null;
+export function setBlogNewest(post) { BLOG_NEWEST = post; }
+export function renderBlogAd(post = BLOG_NEWEST) {
+  const line = post ? `Stage ${post.stage}: ${escapeHtml(post.title)}` : 'The first stage is on its way';
+  return `<a class="blog-ad" href="/blog/">
+        <span class="blog-ad-kicker">RetroMorty's</span>
+        <span class="blog-ad-logo">Turbo Blog</span>
+        <span class="blog-ad-post">${line}</span>
+        <span class="blog-ad-go">A new post every Sunday ▸</span>
+      </a>`;
+}
+
 export function renderDocPage(meta, bodyHtml, toc) {
   const guide = guideFor(meta.name);
   const tocHtml = guide ? renderGuideNav(meta.name, toc) : renderToc(toc);
@@ -650,7 +665,8 @@ ${tocHtml}
     <article class="doc-content">
       <p class="crumbs">${crumbs}</p>
 ${bodyHtml}
-${inGuide ? guidePager(meta.name) + '\n' : ''}    </article>
+${inGuide ? guidePager(meta.name) + '\n' : ''}      ${renderBlogAd()}
+    </article>
   </main>
 ${meta.name === 'USER-GUIDE' ? guideRedirectScript() + '\n' : meta.name === 'GUIDE-INTERFACE' ? guideRedirectScript(CHAT_GUIDE_ANCHORS, true) + '\n' : meta.name === 'GUIDE-ACHIEVEMENTS' ? guideRedirectScript(CHAT_GUIDE_ANCHORS) + '\n' : ''}${guidePage ? guideJumpScript() + '\n' : ''}${foot()}`;
 }
@@ -815,6 +831,7 @@ ${guidesSection}      <h2 class="docs-group-heading">Architecture &amp; internal
       <ul class="doc-list">
 ${internals}
       </ul>
+      ${renderBlogAd()}
     </article>
   </main>
 ${foot()}`;
@@ -1173,6 +1190,37 @@ h4:hover .anchor, h5:hover .anchor, h6:hover .anchor { opacity: 0.6; }
 
 /* ── index / landing ─────────────────────────────────────── */
 .docs-hero { margin-bottom: 8px; }
+
+/* ── the Turbo Blog's ad: the blog's cassette-and-race-track art, the text
+   over its dark middle, in the blog's own lettering ──────────────────── */
+@font-face { font-family: Bungee; src: url(/blog/fonts/bungee-400.woff2) format('woff2'); font-display: swap; }
+.blog-ad {
+  display: flex; flex-direction: column; justify-content: flex-start; align-items: flex-start; gap: 6px;
+  margin: 48px 0 0; aspect-ratio: 3 / 1; padding: 5% 27% 0 32%;
+  border-radius: 14px; border: 2px solid #ffd447; box-shadow: 0 6px 0 #5e1446;
+  color: #fff; text-decoration: none;
+  background: #2b0a2c url(/blog/media/cassette-circuit-ad.webp) center / cover no-repeat;
+  transition: transform 0.12s ease;
+}
+.blog-ad:hover { color: #fff; text-decoration: none; transform: translateY(-2px); }
+.blog-ad:focus-visible { outline: 3px solid #4df0c8; outline-offset: 3px; }
+.blog-ad-kicker { font: 700 0.82rem/1 'Share Tech Mono', ui-monospace, monospace; letter-spacing: 2px; text-transform: uppercase; color: #8fe9b8; }
+.blog-ad-logo { font: 400 clamp(1.6rem, 3.8vw, 2.6rem)/1 Bungee, Impact, sans-serif; text-transform: uppercase; color: #ffd447; text-shadow: 2px 2px 0 #e0306f; }
+.blog-ad-post { font-size: clamp(0.95rem, 1.5vw, 1.15rem); line-height: 1.35; font-weight: 600; }
+.blog-ad-go { font: 0.92rem 'Share Tech Mono', ui-monospace, monospace; color: #ffb38a; }
+/* Too narrow for the text to fit the art's dark middle: the art is a strip
+   across the top (its own 3:1, so the padding is a third of the width), and
+   the text sits under it. */
+@media (max-width: 640px) {
+  .blog-ad {
+    aspect-ratio: auto; padding: calc(33.3% + 14px) 18px 20px; gap: 4px;
+    background: #2b0a2c url(/blog/media/cassette-circuit-ad.webp) center top / 100% auto no-repeat;
+  }
+  .blog-ad-kicker { font-size: 0.7rem; }
+  .blog-ad-post { font-size: 0.95rem; }
+  .blog-ad-go { font-size: 0.8rem; }
+}
+@media (prefers-reduced-motion: reduce) { .blog-ad { transition: none; } .blog-ad:hover { transform: none; } }
 .docs-hero h1 {
   font-size: 1.5rem; margin: 0 0 12px; color: var(--dim);
   text-transform: uppercase; letter-spacing: 6px;
@@ -1275,6 +1323,7 @@ h4:hover .anchor, h5:hover .anchor, h6:hover .anchor { opacity: 0.6; }
 const CSS_VERSION = createHash('sha256').update(CSS).digest('hex').slice(0, 8);
 
 export async function buildDocs() {
+  setBlogNewest(readPosts({ drafts: false })[0] || null);
   let files;
   try {
     files = readdirSync(DOCS_SRC).filter((f) => f.endsWith('.md') && f !== INDEX_OVERVIEW_FILE && !MOVED_SOURCES.has(f));

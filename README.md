@@ -150,6 +150,7 @@ Hosted at **[c64ready.com/docs](https://www.c64ready.com/docs/)**, with sources 
 ├── rust/              # reSID engine in Rust, compiled to the WebAssembly SID
 ├── cli/               # c64rdy, the command-line tool for tapes and disks
 ├── docs/              # Markdown docs, compiled to HTML by tools/build-docs.mjs
+├── blog/              # RetroMorty's Turbo Blog: posts/*.md and their media/, its look and fonts, compiled to /blog/ by tools/build-blog.mjs
 ├── test/              # unit + spec + hardware-testprog suites (npm test)
 ├── public/            # fonts, icons, logos, screenshots, guide media, compiled docs
 │   └── gameicons/     # each game's icon, drawn by tools/game-icons.mjs

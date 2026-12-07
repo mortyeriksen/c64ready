@@ -105,6 +105,10 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.startsWith('/roms/')) return;
   if (url.pathname === '/rom-sources.json') return;
 
+  // The blog: static pages read online, never precached (vite.config globIgnores),
+  // and never answered with the app shell.
+  if (url.pathname === '/blog' || url.pathname.startsWith('/blog/')) return;
+
   // Analytics markers — installed launch (/pwa.html, every launch), new install
   // (/pwa-installed.html, once per browser), sessions with ROMs
   // (/roms-loaded.html, once per page load), successful VICE folder imports

@@ -22,6 +22,20 @@ Share Tech Mono
     https://fonts.google.com/specimen/Share+Tech+Mono
     File: public/fonts/share-tech-mono-400.woff2
 
+Bungee, Bungee Inline
+    Copyright 2023 The Bungee Project Authors (https://github.com/djrrb/Bungee)
+    SIL Open Font License, Version 1.1
+    https://fonts.google.com/specimen/Bungee
+    Files: blog/fonts/bungee-400.woff2, blog/fonts/bungee-inline-400.woff2
+
+Atkinson Hyperlegible
+    Copyright 2020 Braille Institute of America, Inc.
+    SIL Open Font License, Version 1.1
+    https://fonts.google.com/specimen/Atkinson+Hyperlegible
+    Files: blog/fonts/atkinson-hyperlegible-400.woff2,
+           blog/fonts/atkinson-hyperlegible-700.woff2,
+           blog/fonts/atkinson-hyperlegible-400-italic.woff2
+
 PetMe64, Giana, Berkelium64
     Copyright © Rebecca G. Bettencourt (Kreative Korporation)
     KreativeKorp free-use license (Kreative Software Relay Fonts)
@@ -30,8 +44,8 @@ PetMe64, Giana, Berkelium64
            public/fonts/Berkelium64.ttf
 
     The full text of the SIL Open Font License 1.1 and the KreativeKorp free-use
-    license accompany the font files / are available at the URLs above; the fonts
-    are redistributed unmodified.
+    license accompany the font files (public/fonts/OFL.txt, blog/fonts/OFL.txt)
+    or are available at the URLs above. The fonts are redistributed unmodified.
 
 ================================================================================
 3D model  (bundled, shipped in the production build)

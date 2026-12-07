@@ -7,6 +7,20 @@ export const DOCS_PAGE_REDIRECTS = new Map(readFileSync(new URL('../public/_redi
   .filter(([from, to, status]) => from.startsWith('/docs/') && to?.startsWith('/docs/') && status === '301')
   .map(([from, to]) => [from, to]));
 
+// The blog's pages are /blog/<slug>.html, reached without the extension the way
+// Netlify serves them: /blog/<slug> and /blog/.
+export function blogPaths(req, res, next) {
+  const [pathname, search = ''] = req.url.split('?');
+  const q = search ? `?${search}` : '';
+  if (pathname === '/blog') {
+    res.writeHead(301, { location: `/blog/${q}` });
+    return res.end();
+  }
+  if (pathname === '/blog/') req.url = `/blog/index.html${q}`;
+  else if (pathname.startsWith('/blog/') && !pathname.slice(6).includes('.')) req.url = `${pathname}.html${q}`;
+  next();
+}
+
 // Match the production redirects and extensionless static documentation URLs.
 export function docsPaths(req, res, next) {
   const [pathname, search = ''] = req.url.split('?');

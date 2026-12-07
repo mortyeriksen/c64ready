@@ -10,6 +10,7 @@ public/roms/
 # Deployment-local defaults for the ROM setup dialog.
 public/rom-sources.json
 public/docs/
+public/blog/
 rust/sid/target/
 investigation/
 

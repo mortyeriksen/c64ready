@@ -11,6 +11,10 @@ The version you are running is shown at the bottom of the About dialog.
 
 ## Next release
 
+- **RetroMorty's Turbo Blog.** A new blog with a post every Sunday about what
+  is being built, a countdown to the next one, and an RSS feed. Open it with
+  **BLOG** in the header, or from the docs. On the front page, a cassette unspools into
+  a racetrack around the TURBO logo.
 - **Last Light 1.2.** Achievements for Last Light: Stairway to Heaven now
   follow the game's 1.2 disk. The trophies and boards are the same.
 - **Bomb Jack's game over.** Losing the second-to-last Jack no longer ends

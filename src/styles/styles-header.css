@@ -333,7 +333,7 @@ body.crt-hum .logo-text::before,
     margin-bottom: 1px;
   }
 }
-/* A small phone fits the logo and all four buttons on one line only with a
+/* A small phone fits the logo and all five buttons on one line only with a
    little less air around the buttons' labels. */
 @media (max-width: 440px) {
   .header-links {
@@ -344,13 +344,21 @@ body.crt-hum .logo-text::before,
     letter-spacing: 1px;
   }
 }
-@media (max-width: 359px) {
+@media (max-width: 400px) {
   .header-links {
     gap: 4px;
   }
   .credits-link {
     padding: 4px 5px;
     letter-spacing: 0;
+  }
+}
+@media (max-width: 339px) {
+  .header-links {
+    gap: 3px;
+  }
+  .credits-link {
+    padding: 4px 4px;
   }
 }
 

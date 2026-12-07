@@ -53,6 +53,11 @@ navigation, including chapter menus, breadcrumbs, paging and overview grouping.
 `test/docs-redirects-spec-test.js` checks that moved documentation URLs redirect
 to their canonical pages in dev and preview, using the production redirect rules.
 
+`test/blog-spec-test.js` checks the blog build: what a post must carry, its URL,
+stage numbers, drafts, reading time, escaping, the feed, the dev server's blog
+paths, that the service worker leaves the blog to the network, and the docs'
+ad for it.
+
 A skipping test exits 0, which on its own is indistinguishable from a pass, so it announces the skip with a TAP-style directive that `all-test.js` picks up:
 
 | Directive | Meaning | Reported as |
