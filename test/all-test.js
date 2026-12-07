@@ -71,6 +71,7 @@ const TESTS = [
   'test/vibes-scan-browser-test.js',
   'test/vibes-room-browser-test.js',
   'test/app-in-frame-browser-test.js',
+  'test/header-mobile-browser-test.js',
   'test/achievements/held-score-browser-test.js',
   'test/device-install-trust-browser-test.js',
   'test/vic2/vic2-graphics-foreground-spec-test.js',

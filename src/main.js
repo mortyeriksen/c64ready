@@ -515,7 +515,7 @@ function _syncSidControls() {
     sid2Toggle.setAttribute('aria-pressed', String(config.enabled));
   }
   if (sidMixButton) sidMixButton.textContent = (config.mix || 'stereo').toUpperCase();
-  if (sid2Address) sid2Address.textContent = 'ADRESS: $' + config.address.toString(16).toUpperCase();
+  if (sid2Address) sid2Address.textContent = 'ADDRESS: $' + config.address.toString(16).toUpperCase();
   for (const button of [sidMixButton, sid2Address]) {
     if (button) button.disabled = !config.enabled;
   }

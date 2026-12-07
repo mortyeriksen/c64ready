@@ -309,7 +309,7 @@ body.crt-hum .logo-text::before,
 
 /* GitHub / YouTube / Facebook: icon-only, and only on a wide screen. A
    narrower header has no room for them beside ABOUT, DOCS and ACHIEVEMENTS,
-   and all three are linked from ABOUT anyway, so hiding them costs nothing. */
+   and all three are linked from the About dialog and the About page. */
 .icon-link {
   display: none;
 }
@@ -322,15 +322,24 @@ body.crt-hum .logo-text::before,
     padding: 7px 11px;
   }
 }
-/* On a phone the buttons stand taller than the logo, so centring the two
-   leaves the buttons hanging above it: they line up with its bottom instead. */
+/* On a phone the buttons all take the tallest one's height and centre on the
+   logo's letters. ABOUT is left out: the About page is in the docs. */
 @media (max-width: 680px) {
-  header {
-    align-items: flex-end;
-  }
-  /* The logo's box carries a little padding under its glyphs. */
+  /* The logo's box sits a little above its letters, and the letters grow with
+     the window (3vw), so the buttons step down with them to share their centre. */
   .header-right {
-    margin-bottom: 1px;
+    position: relative;
+    top: calc(1px + 0.3vw);
+  }
+  .header-links {
+    align-items: stretch;
+  }
+  .credits-link:not(.icon-link) {
+    display: inline-flex;
+    align-items: center;
+  }
+  #btn-credits {
+    display: none;
   }
 }
 /* A small phone fits the logo and all five buttons on one line only with a
