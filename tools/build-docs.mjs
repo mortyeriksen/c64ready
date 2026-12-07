@@ -217,7 +217,7 @@ const absoluteUrl = (path) => `${SITE_URL}${path}`;
 // time this build step took; three calls now answer everything. The app set is
 // deliberately aggregate-only: walking src/ per file cost more than the rest of
 // the docs build put together, for dates the sitemap never shows separately.
-const DOC_SOURCE_PATHS = ['docs', 'LICENSE', 'NOTICE.txt'];
+const DOC_SOURCE_PATHS = ['docs', 'LICENSE', 'NOTICE.txt', 'blog'];
 const APP_SOURCE_PATHS = ['index.html', 'src', 'package.json', 'vite.config.js'];
 
 const git = (args) => {
@@ -844,6 +844,7 @@ export function renderSitemap(docs, options = {}) {
     { path: '/docs/', lastmod: options.docsLastmod },
     ...docs.map((doc) => ({ path: `/docs/${doc.href}.html`, lastmod: doc.lastmod })),
     ...textDocs.map((doc) => ({ path: `/docs/${doc.href}.html`, lastmod: doc.lastmod })),
+    ...(options.blogPages || []),
   ];
   const seen = new Set();
   const urls = entries
@@ -1402,10 +1403,17 @@ export async function buildDocs() {
     lastmod: sourceLastmod(history, doc.srcRel),
   }));
   for (const doc of textDocs) writeTextDoc(doc.srcRel, doc.href, doc.title, doc.desc);
+  // The blog's front page and its posts, at the URLs the host serves them on.
+  const posts = readPosts({ drafts: false });
+  const blogPages = posts.length ? [
+    { path: '/blog/', lastmod: sourceLastmod(history, 'blog') },
+    ...posts.map((p) => ({ path: `/blog/${p.slug}`, lastmod: sourceLastmod(history, `blog/posts/${p.file}`) })),
+  ] : [];
   writeFileSync(SITEMAP_OUT, renderSitemap(docs, {
     rootLastmod: appLastmod(history),
     docsLastmod: sourceLastmod(history, 'docs'),
     textDocs,
+    blogPages,
   }));
   return docs.length;
 }

@@ -136,7 +136,7 @@ export function parsePost(fileName, text) {
   if (!(zoom >= 1 && zoom <= 3)) throw new Error(`${where}: image_zoom is a number from 1 to 3`);
   if (data.image_focus !== undefined && !/^(?:(?:left|right|top|bottom|center|\d{1,3}%)(?:\s+|$)){1,2}$/.test(String(data.image_focus).trim())) throw new Error(`${where}: image_focus is left, right, top, bottom, center, or x% y%`);
   return {
-    slug, date, title: data.title, summary: data.summary, tag: data.tag || '',
+    file: fileName, slug, date, title: data.title, summary: data.summary, tag: data.tag || '',
     image: data.image || '', imageAlt: data.image_alt || '', imageFocus: data.image_focus ? String(data.image_focus).trim() : 'center', imageZoom: zoom,
     turbo: data.turbo || [], tools: data.tools || [], coming: data.coming || [], draft: data.draft === true,
     body, minutes: readingMinutes(body),
