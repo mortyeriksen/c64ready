@@ -175,6 +175,14 @@ const files = [
   const bypass = handler.indexOf("url.pathname.startsWith('/blog/')) return;");
   assert.ok(bypass > 0 && bypass < handler.indexOf('isDocument'), 'the service worker leaves /blog to the network before the app shell can answer it');
   assert.match(vite, /'\*\*\/blog\/\*\*'/, 'the precache skips the blog');
+  const headers = readFileSync(new URL('../public/_headers', import.meta.url), 'utf8');
+  const rule = (path) => (headers.match(new RegExp(`^${path.replace(/[.*]/g, '\\$&')}\\n\\s+Cache-Control: ([^\\n]+)`, 'm')) || [])[1] || '';
+  for (const path of ['/blog/blog.css', '/blog/blog.js', '/blog/fonts/*']) assert.match(rule(path), /immutable/, `${path} is cached for good (hashed or renamed on change)`);
+  for (const path of ['/blog/media/*', '/blog/share/*']) assert.match(rule(path), /max-age=\d+/, `${path} is cached`);
+  assert.ok(!/^\/blog\/\*\s*$|^\/blog\/\s*$/m.test(headers), 'the pages keep revalidating: no rule covers them');
+  const shell = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const spec = JSON.parse((shell.match(/<script type="speculationrules">([^<]+)<\/script>/) || [])[1] || '{}');
+  assert.ok((spec.prefetch || []).some((r) => r.where?.href_matches === '/blog/'), 'the emulator page asks the browser to prefetch the blog');
   console.log('ok  - test 12: the blog is never the app shell and never precached');
 }
 
@@ -194,4 +202,23 @@ const files = [
   console.log('ok  - test 13: the docs advertise the blog');
 }
 
-console.log('\nok - blog build: 13 rules');
+// ── 14. Link previews ────────────────────────────────────────────────────────
+{
+  const [p] = collectPosts([['p.md', post(basic + '\nimage: media/a.webp\nimage_alt: The "cover"')]]);
+  const meta = (html, prop) => (html.match(new RegExp(`(?:property|name)="${prop}" content="([^"]*)"`)) || [])[1];
+  const bare = renderPost(p, [p]);
+  assert.equal(meta(bare, 'twitter:card'), 'summary_large_image', 'a post is a large-image card');
+  assert.equal(meta(bare, 'og:image'), 'https://c64ready.com/blog/media/a.webp', 'without a share image the preview shows the cover');
+  assert.ok(!meta(bare, 'og:image:width'), 'and claims no size for it');
+  p.share = 'share/p.jpg';
+  const page = renderPost(p, [p]);
+  for (const prop of ['og:image', 'twitter:image']) assert.equal(meta(page, prop), 'https://c64ready.com/blog/share/p.jpg', `${prop} is the share image`);
+  assert.ok(meta(page, 'og:image:width') === '1200' && meta(page, 'og:image:height') === '630' && meta(page, 'og:image:type') === 'image/jpeg', 'the share image is a 1200 x 630 JPEG');
+  for (const prop of ['og:image:alt', 'twitter:image:alt']) assert.equal(meta(page, prop), 'The &quot;cover&quot;', `${prop} is the cover's alt text, escaped`);
+  assert.equal(meta(page, 'twitter:title'), meta(page, 'og:title'), 'the card has the page title');
+  assert.equal(meta(page, 'article:published_time'), '2027-01-03', 'a post carries its date');
+  assert.equal(meta(renderIndex([p]), 'og:image'), 'https://c64ready.com/blog/share/p.jpg', 'the front page previews with the newest post');
+  console.log('ok  - test 14: link previews show the whole cover, with its alt text');
+}
+
+console.log('\nok - blog build: 14 rules');

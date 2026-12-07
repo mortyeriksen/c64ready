@@ -37,6 +37,28 @@
 /docs/docs.css
   Cache-Control: public, max-age=31536000, immutable
 
+# The blog (tools/build-blog.mjs). Its look and script are requested as
+# ?v=<content hash>, so each generation is its own cache key. Its fonts are
+# content-stable: RENAME one to replace it. Pictures and share images are named
+# per post and seldom change: a day fresh, then served while checked again. The
+# pages and the feed keep Netlify's revalidating default, so a new post and the
+# countdown show at once. Each rule names its own paths: Netlify applies every
+# rule that matches.
+/blog/blog.css
+  Cache-Control: public, max-age=31536000, immutable
+
+/blog/blog.js
+  Cache-Control: public, max-age=31536000, immutable
+
+/blog/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/blog/media/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/blog/share/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
 # Icons are always requested with the ?v= that vite.config.js bumps on artwork
 # changes (kept in sync with index.html), so a changed icon is a changed URL.
 /icons/*

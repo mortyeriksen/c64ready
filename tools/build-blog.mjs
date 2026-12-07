@@ -182,8 +182,24 @@ function gauge(minutes) {
   return `<div class="gauge"><svg viewBox="0 0 112 72" aria-hidden="true"><defs><linearGradient id="gg"><stop offset="0" stop-color="#4ff0c4"/><stop offset=".6" stop-color="#ffd23f"/><stop offset="1" stop-color="#ff3d7f"/></linearGradient></defs><path d="M10 60a46 46 0 0 1 92 0" fill="none" stroke="url(#gg)" stroke-width="12" stroke-linecap="round"/><path d="M56 60L56 22" stroke="#fff" stroke-width="4" stroke-linecap="round" transform="rotate(${angle.toFixed(1)} 56 60)"/><circle cx="56" cy="60" r="7" fill="#fff"/></svg><div class="l">Reading time<b>${minutes} MIN</b></div></div>`;
 }
 
-function head({ title, desc, canonical, image, type = 'website', assets }) {
-  const img = image ? `${BLOG_URL}${image}` : `${SITE_URL}/c64rdy-3d-vibes-sm-v4.png`;
+// A link preview (Open Graph, and X's large-image card) shows a post's share
+// image: its cover fitted whole into 1200 x 630 (shareImage()), or the cover
+// itself where that could not be made. The front page shows the newest post's.
+function head({ title, desc, canonical, post = null, type = 'website', assets }) {
+  const shared = post && post.share;
+  const img = shared ? `${BLOG_URL}${post.share}` : post && post.image ? `${BLOG_URL}${post.image}` : `${SITE_URL}/c64rdy-3d-vibes-sm-v4.png`;
+  const alt = post && post.image ? post.imageAlt : 'The C64 READY. Commodore 64 in 3D';
+  const preview = [
+    `<meta property="og:image" content="${esc(img)}">`,
+    ...(shared ? [`<meta property="og:image:type" content="image/jpeg">`, `<meta property="og:image:width" content="${SHARE_W}">`, `<meta property="og:image:height" content="${SHARE_H}">`] : []),
+    `<meta property="og:image:alt" content="${esc(alt)}">`,
+    ...(type === 'article' ? [`<meta property="article:published_time" content="${isoDay(post.date)}">`] : []),
+    `<meta name="twitter:card" content="summary_large_image">`,
+    `<meta name="twitter:title" content="${esc(title)}">`,
+    `<meta name="twitter:description" content="${esc(desc)}">`,
+    `<meta name="twitter:image" content="${esc(img)}">`,
+    `<meta name="twitter:image:alt" content="${esc(alt)}">`,
+  ].join('\n');
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -200,8 +216,7 @@ function head({ title, desc, canonical, image, type = 'website', assets }) {
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:url" content="${canonical}">
-<meta property="og:image" content="${esc(img)}">
-<meta name="twitter:card" content="summary_large_image">
+${preview}
 <meta name="theme-color" content="#140a2e">
 <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg?v=3">
 <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png?v=3">
@@ -242,7 +257,7 @@ export function renderIndex(posts, assets = { css: '0', js: '0' }) {
   const rows = posts.length
     ? posts.map((q) => `<a href="${q.slug}" data-date="${isoDay(q.date)}"><span class="n">${pad(q.stage)}</span><span class="t">${esc(q.title)}<span class="pill" data-new>NEW</span></span><span class="d">${esc(fmtDay(q.date, { month: 'short', day: 'numeric', year: 'numeric' }))}</span><span class="m">${q.minutes} min</span></a>`).join('\n')
     : '<div class="empty"><b>No stages yet</b>The results table fills up one Sunday at a time.</div>';
-  return `${head({ title: BLOG_TITLE, desc: BLOG_DESC, canonical: BLOG_URL, image: p?.image, assets })}
+  return `${head({ title: BLOG_TITLE, desc: BLOG_DESC, canonical: BLOG_URL, post: p, assets })}
 <body>
 <a class="skip" href="#main">Skip to the posts</a>
 <div class="sky">
@@ -284,7 +299,7 @@ export function renderPost(p, posts, assets = { css: '0', js: '0' }) {
     : `<a class="next" href="/blog/#checkpoint"><small>NEXT CHECKPOINT ▶</small><b>${esc(longDay(next))}</b></a>`;
   const [story, after = ''] = p.body.split(/^<!-- tools -->[ \t]*$/m);
   const tools = p.tools.length ? `<aside class="tools" aria-labelledby="tools-h"><h2 id="tools-h">Tools used</h2><ul>${p.tools.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></aside>` : '';
-  return `${head({ title: `${p.title} · ${BLOG_TITLE}`, desc: p.summary, canonical, image: p.image, type: 'article', assets })}
+  return `${head({ title: `${p.title} · ${BLOG_TITLE}`, desc: p.summary, canonical, post: p, type: 'article', assets })}
 <body>
 <a class="skip" href="#main">Skip to the post</a>
 <div class="track" aria-hidden="true">${CAR}</div>
@@ -342,6 +357,23 @@ export function readPosts({ drafts = switchOn('blogDrafts') } = {}) {
   return collectPosts(files, { drafts });
 }
 
+// The share image for link previews: share/<slug>.jpg, 1200 x 630, the cover
+// whole in the middle over a blurred, darkened copy of itself, so a preview
+// crops nothing (a 4:3 cover cropped to 1.91:1 would lose its top and bottom).
+// JPEG, which every preview reader takes. Made with sharp, a dev dependency:
+// without it the pages fall back to the cover.
+const SHARE_W = 1200, SHARE_H = 630;
+async function shareImage(p) {
+  let sharp;
+  try { sharp = (await import('sharp')).default; } catch { return ''; }
+  const src = join(SRC, p.image), rel = `share/${p.slug}.jpg`;
+  const back = await sharp(src).resize(SHARE_W, SHARE_H, { fit: 'cover' }).blur(28).modulate({ brightness: 0.55 }).toBuffer();
+  const front = await sharp(src).resize(SHARE_W, SHARE_H, { fit: 'inside' }).toBuffer();
+  mkdirSync(join(OUT, 'share'), { recursive: true });
+  await sharp(back).composite([{ input: front, gravity: 'center' }]).jpeg({ quality: 84, mozjpeg: true }).toFile(join(OUT, rel));
+  return rel;
+}
+
 export async function buildBlog({ drafts = switchOn('blogDrafts') } = {}) {
   if (!existsSync(SRC)) return 0;
   const posts = readPosts({ drafts });
@@ -350,6 +382,7 @@ export async function buildBlog({ drafts = switchOn('blogDrafts') } = {}) {
   }
   rmSync(OUT, { recursive: true, force: true });
   mkdirSync(OUT, { recursive: true });
+  for (const p of posts) if (p.image) p.share = await shareImage(p);
   for (const dir of ['fonts', 'media']) if (existsSync(join(SRC, dir))) cpSync(join(SRC, dir), join(OUT, dir), { recursive: true });
   cpSync(join(SRC, 'blog.css'), join(OUT, 'blog.css'));
   cpSync(join(SRC, 'blog.js'), join(OUT, 'blog.js'));

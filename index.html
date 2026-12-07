@@ -76,6 +76,8 @@
     })();
   </script>
   <link rel="stylesheet" href="/src/styles/styles.css">
+  <!-- Browsers with speculation rules fetch the blog page on hover or touch of BLOG, so it opens without a network wait. -->
+  <script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/blog/"},"eagerness":"moderate"}]}</script>
 </head>
 
 <body>
