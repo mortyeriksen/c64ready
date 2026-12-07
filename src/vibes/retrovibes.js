@@ -46,6 +46,9 @@ import { scene as sceneIkplus } from './vibes-scene-ikplus.js';
 import { scene as sceneBedroom } from './vibes-scene-bedroom.js';
 import { scene as sceneSpotlightReal } from './vibes-scene-spotlight-real.js';
 import { sceneIndexFromStored } from './vibes-scene-pref.js';
+import { roomScene, scanRoomInfo, ROOM_SCENE_NAME } from './vibes-scene-room.js';
+import { splatPlyLayout, isSplatPly, cropSplatPly, zipStoredFile } from './vibes-room-rules.js';
+import { xrQualitySteps, arSessionInit } from './vibes-ar-rules.js';
 
 // Is this a device that should skip the expensive pass? Coarse pointer catches
 // phones and tablets; the core/memory floors catch the low-end laptops that
@@ -79,6 +82,8 @@ const FOG_KEY = 'c64emu.modelViewerFog';
 // Persisted idle-spin (auto-rotate) on/off, so the viewer reopens rotating or
 // standstill exactly as the user last left it.
 const ROTATE_KEY = 'c64emu.modelViewerAutoRotate';
+// How often a scene's shader programs are checked while they compile.
+const PROGRAM_POLL_MS = 10;
 // Persisted Studio mode (Cmd/Ctrl+Shift+X), so the viewer reopens as bare or as
 // furnished as it was left — someone shooting a sequence of scenes should not
 // have to strip the chrome again on every open.
@@ -89,7 +94,9 @@ const STUDIO_KEY = 'c64emu.modelViewerStudio';
 // backdrop differ. build(group, ctx) adds this scene's lights/props to `group`
 // (removed wholesale on switch); optional animate(group, t) runs each frame;
 // `css` is the overlay backdrop class; `envInt` scales the RoomEnvironment IBL;
-// optional `fog` = {color, near, far} (near/far ×sphere.radius). ctx = {sphere,box}.
+// optional `fog` = {color, near, far} (near/far ×sphere.radius). ctx = {sphere,
+// box, screen, model, renderer, …}. Your Room joins the list once a scanned room
+// is dropped on the viewer (_onRoomDrop), for as long as the page is open.
 const SCENES = [sceneSynthwave, sceneStarry, sceneSpotlightReal, sceneIkplus, sceneBedroom];
 
 export class ModelViewer {
@@ -174,6 +181,37 @@ export class ModelViewer {
     })();
     this._sceneBtn = overlayEl.querySelector('.model-viewer-scene');
     if (this._sceneBtn) this._sceneBtn.addEventListener('click', () => this.nextScene());
+    // A scanned room: its trained splats (.ply) and the scan it came from
+    // (.zip, or its transforms.json), dropped or picked with the room button
+    // (a drop cannot reach the viewer in fullscreen), together or one after
+    // the other. Only while room scanning is switched on (roomScan).
+    this._roomDrop = { ply: null, scan: null };
+    const rooms = switchOn('roomScan');
+    const roomBtn = overlayEl.querySelector('.model-viewer-room');
+    const roomInput = overlayEl.querySelector('#model-viewer-room-input');
+    if (roomBtn) roomBtn.hidden = !rooms;
+    // A browser leaves fullscreen to show its file picker: while the picker is
+    // up that is not a close, and fullscreen is asked for again once it is
+    // done (a browser may refuse that, and the viewer then stays open in the
+    // page).
+    this._roomPicking = false;
+    if (rooms && roomBtn && roomInput) {
+      const picked = () => {
+        if (!this._roomPicking) return;
+        this._roomPicking = false;
+        if (this.isOpen() && !document.fullscreenElement && this.overlay.requestFullscreen) this.overlay.requestFullscreen().catch(() => {});
+      };
+      roomBtn.addEventListener('click', () => { this._roomPicking = !!document.fullscreenElement; roomInput.click(); });
+      roomInput.addEventListener('cancel', picked);
+      roomInput.addEventListener('change', () => {
+        const files = [...roomInput.files];
+        roomInput.value = '';   // the same file again still fires change
+        picked();
+        this._onRoomDrop(files);
+      });
+    }
+    overlayEl.addEventListener('dragover', (e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
+    overlayEl.addEventListener('drop', (e) => { e.preventDefault(); if (rooms) this._onRoomDrop([...e.dataTransfer.files]); });
 
     // Fullscreen framer (⛶, under the scene button): tween to a head-on view
     // that fills the frame with the monitor. _camTween holds the in-flight
@@ -195,6 +233,30 @@ export class ModelViewer {
     this._rig = null;
     this._initVrButton();
 
+    // Optional AR (WebXR immersive-ar): the same machine on the user's real
+    // desk at real size. The button reveals itself only where the browser
+    // offers an AR session (Quest, Android). The AR code (vibes-ar.js) loads on
+    // the press, alongside the session request. _arStarting carries the loaded
+    // module from the request to sessionstart; _ar is the running ArMode.
+    this._arBtn = overlayEl.querySelector('.model-viewer-ar');
+    this._arOverlay = document.getElementById('ar-overlay');
+    this._ar = null;
+    this._arStarting = null;
+    this._computerWidth = 0;   // the C64 case's width in model units, for real scale (see _loadModel)
+    // AR quality steps (vibes-ar-rules.js): a phone starts lighter. The level
+    // reached is kept while the page lives, like the desktop guard's.
+    this._arPhone = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
+    this._arSteps = xrQualitySteps(this._arPhone);
+    this._arLevel = 0;
+    this._initArButton();
+    // Hooks (set by main.js): xrJoystick(active, up, down, left, right, fire)
+    // feeds a headset's controllers to joystick port 2; softKeyboard is the
+    // page's hidden text input that raises a phone's keyboard, and
+    // onSoftKeyboard raises it.
+    this.xrJoystick = null;
+    this.softKeyboard = null;
+    this.onSoftKeyboard = null;
+
     this._loop = this._loop.bind(this);
     this._onResize = this._onResize.bind(this);
     this._frameDriver = null;   // { start, stop } from main.js, see setFrameDriver
@@ -210,9 +272,13 @@ export class ModelViewer {
     // Exiting native fullscreen (Esc / F11 / browser UI) closes the viewer, so
     // the CSS overlay never lingers once fullscreen is gone.
     document.addEventListener('fullscreenchange', () => {
-      // We intentionally leave fullscreen when entering VR (see _toggleVr); don't
-      // let that count as a close.
+      // We intentionally leave fullscreen when entering VR or AR (see _toggleVr);
+      // don't let that count as a close. Nor any change while a session is
+      // being requested or presents: _onXrEnd's own request for fullscreen
+      // can settle after the next session was asked for.
       if (this._suppressFsClose) { this._suppressFsClose = false; return; }
+      if (this._roomPicking) return;
+      if (this._xrPending || (this.renderer && this.renderer.xr.isPresenting)) return;
       if (this.isOpen() && !document.fullscreenElement) this.close();
     });
   }
@@ -226,7 +292,20 @@ export class ModelViewer {
   // main.js draws the view from the page's own tick, after the emulator's
   // frame: `start` makes sure that tick runs while the view is open, `stop`
   // lets it go. Without a driver three's animation loop draws the view.
-  setFrameDriver(start, stop) { this._frameDriver = { start, stop }; }
+  // `tick(now)` runs the machine's due frames: while a headset session
+  // presents, the page's own animation frames may slow or stop, so the XR frame
+  // callback drives the machine through it (see drivesMachine).
+  setFrameDriver(start, stop, tick = null) { this._frameDriver = { start, stop, tick }; }
+
+  // True while the XR session's frames drive the machine: the page's tick
+  // then leaves it alone, so it never runs from two loops at once.
+  drivesMachine() {
+    return this.running && !!(this._frameDriver && this._frameDriver.tick) && !!(this.renderer && this.renderer.xr.isPresenting);
+  }
+
+  // main.js supplies the AR hooks, see the constructor.
+  setXrJoystick(fn) { this.xrJoystick = fn; }
+  setSoftKeyboard(element, raise) { this.softKeyboard = element || null; this.onSoftKeyboard = raise || null; }
 
   // One frame of the view, from the page's tick. Headset frames come from the
   // XR session instead, see _startLoop.
@@ -236,9 +315,11 @@ export class ModelViewer {
   }
 
   // True while the overlay hides the page behind it. In VR the overlay steps
-  // aside and the page shows again.
+  // aside and the page shows again. In AR nobody sees the page (a phone shows
+  // the camera and the DOM overlay, a headset its own view), so it stays
+  // covered and the machine's picture is not drawn there.
   coversPage() {
-    return this.isOpen() && !(this.renderer && this.renderer.xr.isPresenting);
+    return this.isOpen() && (!(this.renderer && this.renderer.xr.isPresenting) || !!this._ar);
   }
 
   // Start and stop drawing. With a frame driver the page's tick calls
@@ -332,6 +413,7 @@ export class ModelViewer {
         if (!this.isOpen() || !this.camera) { try { session.end(); } catch { /* ignore */ } return; }
         this._xrSession = session;
         this.renderer.xr.setReferenceSpaceType('local');
+        this.renderer.xr.setFramebufferScaleFactor(1);
         return this.renderer.xr.setSession(session);
       })
       .catch((err) => {
@@ -359,6 +441,7 @@ export class ModelViewer {
     // main-thread stall). _loop resumes the machine a couple of frames later.
     this._enterBusy();
     if (this.controls) this.controls.enabled = false;
+    if (this._arStarting) { this._onArStart(); return; }
     if (this._vrBtn) this._vrBtn.textContent = '🥽 EXIT VR';
     // Hide our overlay while presenting so it can't cover the WebXR emulator's
     // injected page controls (move/rotate the headset) or its relocated canvas.
@@ -418,6 +501,8 @@ export class ModelViewer {
 
   _onXrEnd() {
     if (this._vrBtn) { this._vrBtn.textContent = '🥽 ENTER VR'; this._vrBtn.disabled = false; }
+    if (this._arBtn) { this._arBtn.textContent = '🥽 ENTER AR'; this._arBtn.disabled = false; }
+    this._endAr();
     this._xrSession = null;
     this.overlay.style.visibility = '';   // reveal the 2D overlay again
     // Back to the fullscreen 3D view — but only if the viewer is still open. When
@@ -444,6 +529,91 @@ export class ModelViewer {
     requestAnimationFrame(restore);
   }
 
+
+  // ── AR (WebXR immersive-ar) ────────────────────────────────────────────────
+  // The 3D C64, 1541 and 1702 on the user's real desk at real size, playable.
+  // Everything past the session request lives in vibes-ar.js; this side owns
+  // the button, the request and the hand-over to and from the desktop view,
+  // which follows VR's: leave fullscreen, pause across the first compile, put
+  // the desktop camera back synchronously on exit.
+  _initArButton() {
+    if (!this._arBtn) return;
+    if (typeof navigator === 'undefined' || !navigator.xr || !navigator.xr.isSessionSupported) return;
+    navigator.xr.isSessionSupported('immersive-ar').then((ok) => {
+      if (!ok) return;
+      this._arBtn.disabled = !this._modelLoaded;   // enabled once the model is framed (see _loadModel)
+      this._arBtn.hidden = false;
+      this._arBtn.addEventListener('click', () => this._toggleAr());
+    }).catch(() => { /* feature-detect failed → button stays hidden */ });
+  }
+
+  _toggleAr() {
+    if (!this.renderer || !navigator.xr) return;
+    if (this.renderer.xr.isPresenting) { if (this._xrSession) this._xrSession.end(); return; }
+    if (this._xrPending || !this._modelLoaded) return;
+    if (document.fullscreenElement && document.exitFullscreen) {
+      this._suppressFsClose = true;
+      document.exitFullscreen().catch(() => { this._suppressFsClose = false; });
+    }
+    this._xrPending = true;
+    if (this._arBtn) this._arBtn.disabled = true;
+    // The session is requested inside the click, with the feature list known
+    // up front; the module that builds the AR scene loads alongside it.
+    const init = arSessionInit(this._arOverlay);
+    Promise.all([navigator.xr.requestSession('immersive-ar', init), import('./vibes-ar.js')])
+      .then(([session, mod]) => {
+        if (!this.isOpen() || !this.camera) { try { session.end(); } catch { /* ignore */ } return; }
+        this._xrSession = session;
+        this._arStarting = mod;
+        this.renderer.xr.setReferenceSpaceType('local');
+        // A WebXR layer keeps its size for the session: the quality level
+        // reached in an earlier session sets this one's.
+        this.renderer.xr.setFramebufferScaleFactor(this._arSteps[this._arLevel].scale);
+        return this.renderer.xr.setSession(session);
+      })
+      .catch((err) => {
+        console.warn('ModelViewer: could not start AR session.', err);
+        this._endAr();
+        if (this._xrSession) { try { this._xrSession.end(); } catch { /* ignore */ } this._xrSession = null; }
+      })
+      .finally(() => {
+        this._xrPending = false;
+        this._arStarting = null;
+        if (this._arBtn && this.renderer && !this.renderer.xr.isPresenting) this._arBtn.disabled = false;
+      });
+  }
+
+  _onArStart() {
+    const mod = this._arStarting;
+    this._arStarting = null;
+    if (this._arBtn) this._arBtn.textContent = '🥽 EXIT AR';
+    this.overlay.style.visibility = 'hidden';
+    this._camTween = null;
+    this._preVr = {
+      pos: this.camera.position.clone(),
+      quat: this.camera.quaternion.clone(),
+      fov: this.camera.fov,
+      target: this.controls ? this.controls.target.clone() : new THREE.Vector3(),
+    };
+    // The real room is the frame of reference: the rig and the camera child
+    // stay at identity and three sets the eyes from the device pose.
+    if (this._rig) { this._rig.position.set(0, 0, 0); this._rig.quaternion.identity(); this._rig.updateMatrixWorld(true); }
+    this.camera.position.set(0, 0, 0);
+    this.camera.quaternion.identity();
+    this.camera.updateMatrixWorld(true);
+    this._ar = new mod.ArMode(this, this._xrSession, { steps: this._arSteps, level: this._arLevel, overlay: this._arOverlay });
+    this._ar.start();
+    this._sceneReadyFrames = 0;   // the AR scene's first compile happens while paused
+  }
+
+  // Put the viewer's scene back from AR (idempotent). Safe while the scene
+  // still exists; close() calls it before tearing the scene down.
+  _endAr() {
+    if (!this._ar) return;
+    this._arLevel = this._ar.level;
+    this._ar.end();
+    this._ar = null;
+  }
 
   // Freeze + mute the emulator for the duration of a heavy transition (idempotent).
   _enterBusy() {
@@ -609,6 +779,7 @@ export class ModelViewer {
   // explicitly while the GL context persists. A render target only its owner's
   // shader knows (THREE.Water's mirror) is reached through that shader.
   _disposeObject(o) {
+    if (typeof o.userData.disposeScene === 'function') o.userData.disposeScene();   // what a scene built outside three's objects (Your Room's splats)
     if (o.isReflector && typeof o.dispose === 'function') o.dispose();               // reflection render target
     disposeRenderTargets(o);                                                         // Water's mirror, a baked sky
     if (o.isInstancedMesh && typeof o.dispose === 'function') o.dispose();           // instanceMatrix buffer + VAO
@@ -757,6 +928,7 @@ export class ModelViewer {
     if (this._modelLoaded || this._loading) return;
     this._loading = true;
     if (this._vrBtn) this._vrBtn.disabled = true;   // no VR entry until the model is framed
+    if (this._arBtn) this._arBtn.disabled = true;
     this._setLoading('LOADING MODEL…');
 
     const modelUrl = resolveModelUrl();   // honour the Options ▸ Display model override
@@ -776,6 +948,7 @@ export class ModelViewer {
         gltf.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
         this._wireScreen(gltf.scene);
         this._frameModel(gltf.scene);
+        this._computerWidth = this._measureComputerWidth(gltf.scene);
         // [removable prototype] find the keyboard mesh and animate the RETURN cap.
         let kb = null;
         gltf.scene.traverse((o) => {
@@ -789,6 +962,7 @@ export class ModelViewer {
         this._modelLoaded = true;
         this._loading = false;
         if (this._vrBtn) this._vrBtn.disabled = false;   // model framed → VR is now 1:1 with the 3D view
+        if (this._arBtn) this._arBtn.disabled = false;
         // A scene label like a switch's, so a switch made before this scene is
         // ready clears it once its own scene is.
         this._sceneLabelShown = true;
@@ -830,6 +1004,7 @@ export class ModelViewer {
     this.camera.updateProjectionMatrix();
     this.controls.minDistance = r * 0.2;
     this.controls.maxDistance = dist * 4;
+    this._orbitDefaults = { minDistance: this.controls.minDistance, maxDistance: this.controls.maxDistance, near: this.camera.near };
 
     const saved = this._readSavedCamera();
     if (saved) {
@@ -851,6 +1026,21 @@ export class ModelViewer {
       this.camera.position.copy(target).addScaledVector(dir, dist);
     }
     this.controls.update();
+  }
+
+  // The computer case's width in model units: the longer side of the box
+  // around the meshes that carry its body and keyboard materials. AR scales
+  // the model so this measures as a real C64's (vibes-ar-rules.js).
+  _measureComputerWidth(root) {
+    const box = new THREE.Box3(), tmp = new THREE.Box3();
+    root.updateWorldMatrix(true, true);
+    root.traverse((o) => {
+      if (!o.isMesh) return;
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      if (mats.some((m) => m && (m.name === 'computer_main_body' || m.name === 'computer_keyboard'))) box.union(tmp.setFromObject(o));
+    });
+    if (box.isEmpty()) return 0;
+    return Math.max(box.max.x - box.min.x, box.max.z - box.min.z);
   }
 
   // Light the modelled power LEDs from the emulator's state. The GLB has no
@@ -1081,6 +1271,51 @@ export class ModelViewer {
     try { localStorage.setItem(ROTATE_KEY, on ? '1' : '0'); } catch { /* storage off */ }
   }
 
+  // Files dropped on the viewer or picked with its room button: a room's
+  // trained splats (a Brush .ply) and the scan it was trained from (its .zip,
+  // or the transforms.json in it), which says where the machine stood. Once
+  // both are in, the room is cropped to the space around the machine and
+  // shown as the Your Room scene.
+  async _onRoomDrop(files) {
+    let said = false;
+    const say = (text) => { said = true; this._setLoading(text); clearTimeout(this._roomSayTimer); this._roomSayTimer = setTimeout(() => this._setLoading(null), 4000); };
+    for (const file of files) {
+      const name = file.name.toLowerCase();
+      try {
+        if (name.endsWith('.ply')) {
+          const bytes = new Uint8Array(await file.arrayBuffer());
+          if (!isSplatPly(splatPlyLayout(bytes))) { say('NOT A TRAINED ROOM (.PLY)'); continue; }
+          this._roomDrop.ply = bytes;
+        } else if (name.endsWith('.zip') || name.endsWith('.json')) {
+          const bytes = new Uint8Array(await file.arrayBuffer());
+          const json = name.endsWith('.zip') ? zipStoredFile(bytes, 'transforms.json') : bytes;
+          const scan = json && scanRoomInfo(new TextDecoder().decode(json));
+          if (!scan) { say('NO MACHINE PLACED IN THIS SCAN'); continue; }
+          this._roomDrop.scan = scan;
+        }
+      } catch (err) {
+        console.warn('ModelViewer: a dropped file could not be read.', err);
+      }
+    }
+    const { ply, scan } = this._roomDrop;
+    if (!ply || !scan) {
+      if (!said && (ply || scan)) say(ply ? 'NOW ADD THE SCAN (.ZIP)' : 'NOW ADD THE TRAINED ROOM (.PLY)');
+      return;
+    }
+    if (!this._modelLoaded || this._ar) return;   // kept for when the model is in
+    this._roomDrop = { ply: null, scan: null };
+    let crop;
+    try { crop = cropSplatPly(ply, scan.stood.position); }
+    catch (err) { console.warn('ModelViewer: the room could not be read.', err); say('NOT A TRAINED ROOM (.PLY)'); return; }
+    const def = roomScene({ ...scan, ply: crop.bytes });
+    const i = SCENES.findIndex((d) => d.name === ROOM_SCENE_NAME);
+    if (i >= 0) SCENES[i] = def; else SCENES.push(def);
+    clearTimeout(this._roomSayTimer);
+    this._armSceneLabel();
+    this._pendingScene = null;
+    await this.showScene(SCENES.indexOf(def));
+  }
+
   // Advance to the next scene (wraps). Wired to the bottom-right scene button.
   nextScene() {
     // A scene with a room file to load keeps the current one on screen until
@@ -1177,16 +1412,36 @@ export class ModelViewer {
   // drawn into (the composer's buffer, or the screen for basic scenes), since
   // a program differs between the two. Resolves true unless a newer scene, or
   // a close, took over meanwhile.
+  //
+  // The wait for the programs is done here rather than by compileAsync: a
+  // scene switched away mid-compile disposes its materials, and three's own
+  // wait then reads a program that no longer exists and throws from a timer,
+  // never settling. Here a disposed material counts as done, and a superseded
+  // compile stops waiting.
   _readyScene() {
     const token = (this._compileToken = (this._compileToken || 0) + 1);
     this._holdRender = true;
     return Promise.resolve(this._sceneBuilt).catch(() => {}).then(() => {
       if (token !== this._compileToken || !this.scene) return null;
       const r = this.renderer, prev = r.getRenderTarget();
+      let materials;
       r.setRenderTarget(this._composer && !this._sceneBasic ? this._composer.readBuffer : null);
-      try { return r.compileAsync(this.scene, this.camera).catch(() => {}); }
+      try { materials = r.compile(this.scene, this.camera); }
       catch { return null; }
       finally { r.setRenderTarget(prev); }
+      return new Promise((resolve) => {
+        const check = () => {
+          if (token !== this._compileToken || !this.renderer) { resolve(); return; }
+          for (const m of materials) {
+            const program = r.properties.get(m).currentProgram;
+            if (!program || program.isReady()) materials.delete(m);
+          }
+          if (materials.size === 0) resolve();
+          else setTimeout(check, PROGRAM_POLL_MS);
+        };
+        if (r.extensions.get('KHR_parallel_shader_compile')) check();
+        else setTimeout(check, PROGRAM_POLL_MS);
+      });
     }).then(() => {
       if (token !== this._compileToken) return false;
       this._holdRender = false;
@@ -1302,6 +1557,33 @@ export class ModelViewer {
     }
   }
 
+  // A scene's own view (Your Room's, from where its scan stood): the camera
+  // opens there and orbits only as far as it allows. Null puts back the
+  // viewer's limits and leaves the camera where it is.
+  _applySceneView(view) {
+    const c = this.controls;
+    if (!c) return;
+    const d = this._orbitDefaults;
+    c.minPolarAngle = 0; c.maxPolarAngle = Math.PI;
+    c.minAzimuthAngle = -Infinity; c.maxAzimuthAngle = Infinity;
+    if (d && this._sceneView) {
+      c.minDistance = d.minDistance; c.maxDistance = d.maxDistance;
+      this.camera.near = d.near;
+      this.camera.updateProjectionMatrix();
+    }
+    this._sceneView = !!view;
+    if (!view) { c.update(); return; }
+    this._camTween = null;
+    c.target.fromArray(view.target);
+    this.camera.position.fromArray(view.start);
+    c.minPolarAngle = view.polar.min; c.maxPolarAngle = view.polar.max;
+    if (view.azimuth) { c.minAzimuthAngle = view.azimuth.min; c.maxAzimuthAngle = view.azimuth.max; }
+    c.minDistance = view.distance.min; c.maxDistance = view.distance.max;
+    this.camera.near = Math.max(view.distance.min / 200, 0.001);
+    this.camera.updateProjectionMatrix();
+    c.update();
+  }
+
   // Swap in scene `i` (mod SCENES.length): tear down the previous scene group,
   // build the new one's lights/props, set its env intensity + backdrop class,
   // and persist the choice. Safe to call before/after model load.
@@ -1336,7 +1618,7 @@ export class ModelViewer {
     // Opaque in-scene background (gradient sky) — lets the bloom composite cleanly
     // and gives reflections something to catch. A scene may instead build its own
     // sky (e.g. Synthwave's dome) and leave bg unset. Falls back to the CSS backdrop.
-    this.scene.background = def.bg ? bgTexture(def.css, def.bg) : null;
+    this.scene.background = def.bg ? bgTexture(def.bgKey || def.css, def.bg) : null;
     // Per-scene bloom tuning.
     if (this._bloomPass && def.bloom) {
       this._bloomPass.strength = def.bloom.strength;
@@ -1423,9 +1705,10 @@ export class ModelViewer {
     // promise that settles once they are in; _readyScene waits for it.
     // `volume` tells it whether the smoke pass can run, `smoke` whether it runs
     // now (the fog switch), and `lowPower` whether to keep costly extras off.
-    this._sceneBuilt = def.build(g, { sphere, box, screen, volume: smoke, smoke: this._sceneVolume, lowPower: _lowPowerDevice() });
+    this._sceneBuilt = def.build(g, { sphere, box, screen, volume: smoke, smoke: this._sceneVolume, lowPower: _lowPowerDevice(), model: this._model, renderer: this.renderer });
     this.scene.add(g);
     this._sceneGroup = g;
+    this._applySceneView(def.view ? def.view() : null);
     this._sceneAnimate = def.animate || null;
     this._sceneBasic = !!def.basic;   // basic scenes render without the post pipeline
     this._shadowCache = def.staticShadows ? new ShadowCache(this.scene) : null;
@@ -1654,6 +1937,9 @@ export class ModelViewer {
 
   _loop(time, frame) {
     if (!this.running) return;
+    // In a headset session the XR frame drives the machine too, before the
+    // view, so the screen shows the frame just made (see drivesMachine).
+    if (this._frameDriver && this._frameDriver.tick && this.renderer.xr.isPresenting) this._frameDriver.tick(performance.now());
     // Time since the previous frame. The camera moves by it, so its speed is
     // the same on a 60 Hz and a 120 Hz display. A first frame counts as a
     // sixtieth of a second, and a long gap as a tenth at most.
@@ -1669,9 +1955,15 @@ export class ModelViewer {
     }
     if (this._keycap) this._keycap.update();   // [removable prototype] RETURN keycap
     const t = performance.now() * 0.001;
-    if (this._sceneAnimate) this._sceneAnimate(this._sceneGroup, t, powered, this._screenLight);   // scenes may gate FX (e.g. the CRT) on power
-    if (this._shadowCache && this._shadowCache.update()) this.renderer.shadowMap.needsUpdate = true;
-    else if (this._shadowThrottle && this._shadowThrottle.update(t)) this.renderer.shadowMap.needsUpdate = true;
+    if (this._ar) {
+      // The AR scene owns placement, its shadow map and its glow; the hidden
+      // Vibes scene neither animates nor asks for shadow updates.
+      this._ar.frame(time, frame, powered);
+    } else {
+      if (this._sceneAnimate) this._sceneAnimate(this._sceneGroup, t, powered, this._screenLight);   // scenes may gate FX (e.g. the CRT) on power
+      if (this._shadowCache && this._shadowCache.update()) this.renderer.shadowMap.needsUpdate = true;
+      else if (this._shadowThrottle && this._shadowThrottle.update(t)) this.renderer.shadowMap.needsUpdate = true;
+    }
     const presenting = this.renderer.xr.isPresenting;
     // Desktop view: a fullscreen-framer glide (if running) drives the camera and
     // suppresses OrbitControls' own update for its duration; otherwise controls
@@ -1797,11 +2089,14 @@ export class ModelViewer {
     if (this._escapeLayer) popEscapeLayer(this._escapeLayer);
     if (this.overlay.hidden) return;   // idempotent — ✕, Esc, and fullscreenchange can all call this
     this._pendingScene = null;          // a scene still loading is not switched to after a reopen
+    this._roomPicking = false;
     this._compileToken = (this._compileToken || 0) + 1;   // drop a compile still in flight
     this._holdRender = false;
     clearTimeout(this._sceneLabelTimer); this._sceneLabelShown = false;
     this._camTween = null;             // drop any in-flight fullscreen-framer glide
     if (this._xrSession) {
+      // AR's scene changes are undone now, while the scene still exists.
+      this._endAr();
       try { this._xrSession.end(); } catch { /* ignore */ }
       this._xrSession = null;
       // sessionend → _onXrEnd fires on a LATER tick, so restore the desktop camera
@@ -1909,6 +2204,7 @@ export class ModelViewer {
     this._keycap = null;
     this._leds = [];   // materials freed by the scene traverse above; re-wired on reopen
     this._rig = this._preVr = this._xrFill = null;   // VR-only refs; rebuilt on next entry
+    this._ar = this._arStarting = null;
     this._xrPending = false;                          // clear any in-flight-request latch
     this._glReady = false; this._modelLoaded = false; this._loading = false;
   }

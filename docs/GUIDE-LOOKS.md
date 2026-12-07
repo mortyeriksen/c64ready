@@ -184,6 +184,7 @@ available over the 3D scene.
 | **Trophies** | While a game with achievements is loaded: shows and hides the [trophy HUD](GUIDE-ACHIEVEMENTS.md#trophies-in-retro-vibes). |
 | **Fog** | In Foggy Spotlight on a computer, turns the stage smoke off and on. With it off, the beam shows as a soft cone, as on phones and tablets. It is remembered. |
 | **🥽 ENTER VR** | View in VR (shown when a headset or the WebXR emulator is available). |
+| **🥽 ENTER AR** | Put the machine on your real desk (shown on a Meta Quest and on Android phones that support AR). See [Retro Vibes in AR](#retro-vibes-in-ar). |
 | **ⓘ model credit** | Shows attribution for the 3D model. |
 | **Cmd+Shift+X** / **Ctrl+Shift+X** | **Studio mode**: hides everything else in this table (the mouse pointer included) and leaves the scene alone with the C64 READY. logo, for screenshots and video. Toasts and the trophy HUD still show. The same keys bring the controls back. It is remembered, so the scene reopens the way you left it. |
 | **✕** or **Esc** | Close and return to the emulator. |
@@ -219,6 +220,24 @@ them with **Previous** and **Next**.
 <!-- /gallery -->
 
 Which model loads is set by **3D MODEL** in [Options](GUIDE-OPTIONS.md#options).
+
+### Retro Vibes in AR
+
+**🥽 ENTER AR** stands the C64, the 1541 and the 1702 on your own desk at their
+real size, the case 40 cm wide, with the running machine on the monitor. Walk
+around it and it stays where you put it.
+
+| | Phone | Headset |
+| --- | --- | --- |
+| **Place it** | Point at a table until the ring and the outline of the machine show, then tap. With room setup, **PLACE ON DESK** finds the desk for you. | Point at a table and pull the trigger or pinch. With room setup it finds the desk by itself. |
+| **Turn it** | Tap the machine to select it, drag one finger sideways to turn it, and tap again when done. Twisting with two fingers also works. | Squeeze the grip and turn the controller. |
+| **Power on** | **⏻ POWER** while it is off. | Point at it and pull the trigger or pinch. |
+| **Play** | The touch joystick, and **⌨** for the keyboard. | The thumbstick and trigger (or a pinch) are the joystick in port 2. A Bluetooth keyboard types on the C64. |
+| **Move it** | **↺ RE-PLACE** | **RE-PLACE** on the panel beside the machine |
+| **Leave** | **✕ EXIT**, or the back button | **EXIT** on the panel, or the system button |
+
+A Quest remembers where the machine stood and puts it back there the next time.
+What the headset knows about your room stays on the device.
 
 ---
 

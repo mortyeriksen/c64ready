@@ -155,6 +155,20 @@ See the [key map and shortcut list](USER-GUIDE.md#keyboard-shortcuts).
   emulator; phones and iOS have no WebXR. The neon post-processing (bloom and
   grade) is skipped in VR, so the look is flatter there.
 
+## AR (WebXR), experimental
+
+- **Enter AR** needs a browser with WebXR AR: the Quest Browser, or Chrome on an
+  Android phone with ARCore. Safari has none, so iPhone, iPad and Vision Pro get
+  no AR button.
+- Real objects hide the machine only where the device shares depth or room
+  meshes with the browser (Quest 3 with room setup). Elsewhere the machine
+  always draws in front, which looks right on a clear desk.
+- On a Quest the light in the room is not measured, so the lighting is a fixed
+  one chosen by eye.
+- If the view has to lower its resolution to keep up, the lower resolution
+  applies from the next time you enter AR.
+- The neon post-processing is skipped in AR, as in VR.
+
 ## Performance
 
 - On mobile and older machines the heaviest demos can dip below full frame

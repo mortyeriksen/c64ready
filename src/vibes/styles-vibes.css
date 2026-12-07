@@ -51,6 +51,12 @@
   z-index: 3000;
   overflow: hidden;
   background: #05060a;
+  /* How far the top row of buttons steps down: in portrait, the status bar a
+     phone draws over the page (needs viewport-fit=cover). */
+  --mv-top: 0px;
+}
+@media (orientation: portrait) {
+  .model-viewer-overlay { --mv-top: env(safe-area-inset-top, 0px); }
 }
 .model-viewer-overlay[hidden] { display: none; }
 /* The page under the view is not seen while it is open (main.js sets
@@ -91,6 +97,10 @@ body.vibes-open :not(.model-viewer-overlay, .model-viewer-overlay *)::after {
     radial-gradient(circle at 42% 60%, rgba(255, 176, 96, 0.14) 0%, rgba(20, 12, 16, 0) 55%),
     #0a0710;
 }
+/* 6 · Your Room — a dark neutral room until the scanned splats are in. */
+.model-viewer-overlay.scene-room {
+  background: radial-gradient(circle at 50% 40%, #1d1e22 0%, #0b0c0d 60%, #050506 100%);
+}
 
 .model-viewer-stage {
   position: absolute;
@@ -107,7 +117,7 @@ body.vibes-open :not(.model-viewer-overlay, .model-viewer-overlay *)::after {
 
 .model-viewer-close {
   position: absolute;
-  top: 18px;
+  top: calc(18px + var(--mv-top));
   right: 18px;
   z-index: 3;
 }
@@ -132,7 +142,7 @@ body.vibes-open :not(.model-viewer-overlay, .model-viewer-overlay *)::after {
 /* Scene toggler — top-left; cycles the lighting/backdrop moods. */
 .model-viewer-scene {
   position: absolute;
-  top: 18px;
+  top: calc(18px + var(--mv-top));
   left: 18px;
   z-index: 3;
   width: 44px;
@@ -156,10 +166,12 @@ body.vibes-open :not(.model-viewer-overlay, .model-viewer-overlay *)::after {
 .model-viewer-scene:active { transform: scale(0.92); }
 
 /* Fullscreen framer — sits just below the scene toggler, top-left. Snaps a
-   head-on view that fills the frame with the monitor's screen. */
-.model-viewer-fullscreen {
+   head-on view that fills the frame with the monitor's screen. Beside the
+   scene toggler, the Your Room loader (a scanned room's files) looks the same. */
+.model-viewer-fullscreen,
+.model-viewer-room {
   position: absolute;
-  top: 74px;
+  top: calc(74px + var(--mv-top));
   left: 18px;
   z-index: 3;
   width: 44px;
@@ -174,14 +186,19 @@ body.vibes-open :not(.model-viewer-overlay, .model-viewer-overlay *)::after {
   justify-content: center;
   transition: color 0.15s, border-color 0.15s, background 0.15s, box-shadow 0.15s, transform 0.15s;
 }
-.model-viewer-fullscreen svg { display: block; }
-.model-viewer-fullscreen:hover {
+.model-viewer-fullscreen svg,
+.model-viewer-room[hidden] { display: none; }
+.model-viewer-room svg { display: block; }
+.model-viewer-fullscreen:hover,
+.model-viewer-room:hover {
   color: #fff;
   border-color: #05d9e8;
   background: rgba(5, 217, 232, 0.20);
   box-shadow: 0 0 16px rgba(5, 217, 232, 0.5);
 }
-.model-viewer-fullscreen:active { transform: scale(0.92); }
+.model-viewer-fullscreen:active,
+.model-viewer-room:active { transform: scale(0.92); }
+.model-viewer-room { top: calc(18px + var(--mv-top)); left: 74px; }
 
 /* Toast placer: below the framer while achievements are on. Pressed, the
    achievement toast can be dragged anywhere in the view (main.js). Under it,
@@ -190,7 +207,7 @@ body.vibes-open :not(.model-viewer-overlay, .model-viewer-overlay *)::after {
 .model-viewer-toast,
 .model-viewer-hud {
   position: absolute;
-  top: 130px;
+  top: calc(130px + var(--mv-top));
   left: 18px;
   z-index: 3;
   width: 44px;
@@ -205,7 +222,7 @@ body.vibes-open :not(.model-viewer-overlay, .model-viewer-overlay *)::after {
   justify-content: center;
   transition: color 0.15s, border-color 0.15s, background 0.15s, box-shadow 0.15s, transform 0.15s;
 }
-.model-viewer-hud { top: 186px; }
+.model-viewer-hud { top: calc(186px + var(--mv-top)); }
 .model-viewer-toast[hidden],
 .model-viewer-hud[hidden] { display: none; }
 .model-viewer-toast svg,
@@ -222,8 +239,8 @@ body.vibes-open :not(.model-viewer-overlay, .model-viewer-overlay *)::after {
 .model-viewer-toast:active,
 .model-viewer-hud:active { transform: scale(0.92); }
 /* The fog switch moves down a place for each of them that shows. */
-.model-viewer-toast:not([hidden]) ~ .model-viewer-fog { top: 186px; }
-.model-viewer-hud:not([hidden]) ~ .model-viewer-fog { top: 242px; }
+.model-viewer-toast:not([hidden]) ~ .model-viewer-fog { top: calc(186px + var(--mv-top)); }
+.model-viewer-hud:not([hidden]) ~ .model-viewer-fog { top: calc(242px + var(--mv-top)); }
 
 /* The HUD switch's ring: the set's progress, bright while the HUD is hidden. */
 .model-viewer-hud-ring {
@@ -269,7 +286,7 @@ body.vibes-open :not(.model-viewer-overlay, .model-viewer-overlay *)::after {
    that runs it. Dimmed while the fog is off. */
 .model-viewer-fog {
   position: absolute;
-  top: 130px;
+  top: calc(130px + var(--mv-top));
   left: 18px;
   z-index: 3;
   width: 44px;
@@ -300,7 +317,7 @@ body.vibes-open :not(.model-viewer-overlay, .model-viewer-overlay *)::after {
    WebXR reports an immersive-VR device (real headset or the emulator extension). */
 .model-viewer-vr {
   position: absolute;
-  top: 18px;
+  top: calc(18px + var(--mv-top));
   left: 72px;
   z-index: 3;
   height: 44px;
@@ -330,6 +347,125 @@ body.vibes-open :not(.model-viewer-overlay, .model-viewer-overlay *)::after {
   box-shadow: 0 0 12px rgba(5, 217, 232, 0.4);
 }
 .model-viewer-vr:active { transform: scale(0.96); }
+
+/* Enter/Exit AR pill: the VR pill's look, beside it when both show, in its
+   place when only AR does (an Android phone). Hidden unless WebXR offers an
+   immersive-ar session. */
+.model-viewer-ar {
+  position: absolute;
+  top: calc(18px + var(--mv-top));
+  left: 72px;
+  z-index: 3;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 22px;
+  border: 1px solid rgba(5, 217, 232, 0.5);
+  background: rgba(10, 6, 24, 0.55);
+  color: #7df9ff;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.78rem;
+  letter-spacing: 1px;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: border-color 0.15s, background 0.15s, box-shadow 0.15s, transform 0.15s;
+}
+.model-viewer-vr:not([hidden]) ~ .model-viewer-ar { left: 214px; }
+.model-viewer-ar[hidden] { display: none; }
+.model-viewer-ar:disabled {
+  opacity: 0.4;
+  cursor: default;
+  pointer-events: none;   /* model still loading: nothing to place yet */
+}
+.model-viewer-ar:hover {
+  border-color: rgba(5, 217, 232, 0.9);
+  box-shadow: 0 0 12px rgba(5, 217, 232, 0.4);
+}
+.model-viewer-ar:active { transform: scale(0.96); }
+
+/* The AR session's DOM overlay over the camera view (a phone). The browser
+   shows it full screen; it stays clear so the room shows through, and taps
+   on its bare area reach the room (placement), while its controls keep
+   theirs (vibes-ar.js prevents beforexrselect on them). */
+.model-viewer-ar-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: transparent;
+  font-family: 'Share Tech Mono', monospace;
+  color: #7df9ff;
+  touch-action: none;
+}
+.model-viewer-ar-overlay[hidden] { display: none; }
+/* The status bar's height, which the top row stands below. An Android AR
+   session draws the status bar over its DOM overlay but reports no safe area
+   there, so upright the row keeps at least 40px clear of the top. */
+.model-viewer-ar-overlay { --ar-top: env(safe-area-inset-top, 0px); }
+@media (orientation: portrait) {
+  .model-viewer-ar-overlay { --ar-top: max(env(safe-area-inset-top, 0px), 40px); }
+}
+.model-viewer-ar-btn {
+  position: absolute;
+  height: 44px;
+  min-width: 44px;
+  padding: 0 16px;
+  border-radius: 22px;
+  border: 1px solid rgba(5, 217, 232, 0.6);
+  background: rgba(10, 6, 24, 0.6);
+  color: #7df9ff;
+  font: inherit;
+  font-size: 0.85rem;
+  letter-spacing: 1px;
+  z-index: 2;
+}
+.model-viewer-ar-btn[hidden] { display: none; }
+.model-viewer-ar-btn:active { transform: scale(0.96); }
+.model-viewer-ar-exit { top: calc(var(--ar-top) + 16px); right: max(16px, env(safe-area-inset-right)); }
+.model-viewer-ar-replace { top: calc(var(--ar-top) + 16px); left: max(16px, env(safe-area-inset-left)); }
+.model-viewer-ar-keyboard { top: calc(var(--ar-top) + 72px); left: max(16px, env(safe-area-inset-left)); }
+.model-viewer-ar-scan { top: calc(var(--ar-top) + 128px); left: max(16px, env(safe-area-inset-left)); }
+.model-viewer-ar-save-scan { top: calc(var(--ar-top) + 184px); left: max(16px, env(safe-area-inset-left)); }
+.model-viewer-ar-power { top: calc(var(--ar-top) + 72px); right: max(16px, env(safe-area-inset-right)); }
+.model-viewer-ar-desk { left: 50%; bottom: max(96px, env(safe-area-inset-bottom)); transform: translateX(-50%); }
+.model-viewer-ar-desk:active { transform: translateX(-50%) scale(0.96); }
+.model-viewer-ar-hint {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  transform: translateX(-50%);
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: rgba(10, 6, 24, 0.6);
+  font-size: 0.9rem;
+  text-align: center;
+  pointer-events: none;
+}
+.model-viewer-ar-hint[hidden] { display: none; }
+/* Once the machine stands, its hint goes to the bottom, out of its way: upright
+   above the joystick and fire buttons (the touch stick's size and inset, from
+   styles-controls.css), sideways between them. */
+.model-viewer-ar-hint.low {
+  top: auto;
+  bottom: calc(max(16px, env(safe-area-inset-bottom)) + clamp(112px, 30vw, 144px) + 12px);
+}
+@media (orientation: landscape) {
+  .model-viewer-ar-hint.low { bottom: max(16px, env(safe-area-inset-bottom)); }
+}
+/* Top centre: the joystick and fire buttons own the bottom corners. */
+.model-viewer-ar-credit {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--ar-top) + 30px);
+  transform: translateX(-50%);
+  max-width: 50vw;
+  text-align: center;
+  font-size: 0.65rem;
+  opacity: 0.75;
+  pointer-events: none;
+  text-shadow: 0 0 4px #000;
+}
 
 .model-viewer-loading {
   position: absolute;
@@ -430,6 +566,7 @@ body.vibes-open :not(.model-viewer-overlay, .model-viewer-overlay *)::after {
 .model-viewer-overlay.studio .model-viewer-credit,
 .model-viewer-overlay.studio .model-viewer-scene,
 .model-viewer-overlay.studio .model-viewer-fullscreen,
+.model-viewer-overlay.studio .model-viewer-room,
 .model-viewer-overlay.studio .model-viewer-fog,
 .model-viewer-overlay.studio .model-viewer-toast,
 .model-viewer-overlay.studio .model-viewer-hud,
@@ -438,6 +575,7 @@ body.vibes-open :not(.model-viewer-overlay, .model-viewer-overlay *)::after {
 .model-viewer-overlay.studio .ach-hud-tip,
 .model-viewer-overlay.studio .ach-attract-x,
 .model-viewer-overlay.studio .model-viewer-vr,
+.model-viewer-overlay.studio .model-viewer-ar,
 .model-viewer-overlay.studio .model-viewer-close,
 .model-viewer-overlay.studio .touch-controls {
   display: none;
@@ -673,4 +811,3 @@ body.fullscreen-mode .fs-close-btn {
     margin-left: 0;
   }
 }
-

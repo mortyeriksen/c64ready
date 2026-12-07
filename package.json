@@ -27,6 +27,7 @@
     "vite-plugin-pwa": "^1.3.0"
   },
   "dependencies": {
+    "@sparkjsdev/spark": "^2.4.0",
     "acorn": "^8.18.0",
     "three": "^0.185.1"
   }

@@ -22,6 +22,16 @@ The version you are running is shown at the bottom of the About dialog.
   Achievements window's GAMES list.
 - **Lighter Achievements.** Trophies, toasts and the high-score screen ask
   less of a slow device while a game runs.
+- **Retro Vibes clear of the status bar.** On a phone held upright, the
+  buttons along the top of Retro Vibes, and in AR, sit below the clock and
+  battery.
+- **Retro Vibes in AR.** On a Meta Quest or an Android phone, **🥽 ENTER AR**
+  puts the C64, 1541 and monitor on your real desk at real size, running,
+  playable and casting a shadow. An outline shows where it will stand, even on
+  a plain desk. Tap it, then drag one finger to turn it. On Android it reflects
+  your room, and a Quest remembers where it stood.
+- **Steadier VR.** In VR the machine now runs in step with the headset's own
+  frames, so it keeps going where the browser pauses the page behind it.
 
 ---
 

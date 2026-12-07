@@ -240,6 +240,28 @@ the application build.
 Expected hardware behavior follows the VIC-II specification, not reference-path
 output alone.
 
+### AR room scan
+
+Room scanning is off by default. Open the app with `?ROOM_SCAN=1`, as both
+browser tests below do. In AR on an Android phone, **● SCAN** keeps sharp frames
+and surface points, and **⬇ SAVE** downloads a ZIP that a Gaussian-splat
+trainer such as Brush reads as it is.
+`node test/vibes-scan-spec-test.js` checks the lens, key frames, blur check,
+point rays, depth points, `init.ply` and ZIP.
+`node test/vibes-scan-browser-test.js` scans with a mock camera and depth and
+checks the dataset, image orientation, points and light.
+
+### Your Room
+
+With `?ROOM_SCAN=1`, load a trained room (`.ply`) and its scan (`.zip`) with
+the room button in Retro Vibes, or drop them on it.
+`node test/vibes-room-spec-test.js` checks the placement round trip, the crop,
+what counts as a trained room, the scan's cameras and light, the orbit limits
+and the room's colours. `node test/vibes-room-browser-test.js` loads a small
+room by picker and by drop, and checks the messages, the machine's place, the
+view and orbit, and disposal. Headless Chromium draws splats in software, too
+slowly for a real room: pass `--use-angle=metal` to look at one.
+
 ### Collision overlay
 
 Reload with `?VIC_COLLISION_OVERLAY=1` to tint collision buffers over the screen:

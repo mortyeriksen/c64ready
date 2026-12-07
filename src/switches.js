@@ -92,6 +92,14 @@ const SWITCHES = {
     env: ['VIBES_QUALITY_GUARD'],
   },
 
+  // Room scanning: ● SCAN in AR (which asks for the camera) and Your Room in
+  // Retro Vibes (the room button and dropped .ply/.zip files). Off while it is
+  // unfinished. Browser: ?ROOM_SCAN=1.
+  roomScan: {
+    default: false,
+    env: ['ROOM_SCAN'],
+  },
+
   // Start with the user port empty and load no device code at all, for when an
   // installed device breaks the app on load: ?USERPORT_SAFE=1.
   userportSafeMode: {

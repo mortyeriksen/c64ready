@@ -139,6 +139,10 @@ const touchJoystickState = {
   up: false, down: false, left: false, right: false,
   fireA: false, fireB: false,
 };
+// A headset's controllers in Retro Vibes AR (vibes-ar.js): thumbstick and
+// trigger or pinch, ANDed into port 2 while `active`, whatever device the
+// port is set to, since the headset is the only controller in hand.
+const xrJoystickState = { active: false, up: false, down: false, left: false, right: false, fire: false };
 let _touchStickPointer = null;
 // Pad geometry cached per drag (see _cacheTouchStickGeom) so pointermove does no
 // layout reads. Center (cx,cy) in client coords + the knob travel radius.
@@ -433,12 +437,22 @@ function _renderIndicator(p, byte = _portByte(p)) {
   }
 }
 
+// Positional, so a caller at display rate allocates nothing.
+export function setXrJoystick(active, up, down, left, right, fire) {
+  const s = xrJoystickState;
+  s.active = !!active;
+  s.up = s.active && !!up; s.down = s.active && !!down;
+  s.left = s.active && !!left; s.right = s.active && !!right;
+  s.fire = s.active && !!fire;
+}
+
 export function updateJoyPorts() {
   _syncTouchControls();
   pollGamepads();
   if (c64) _syncNeosPorts();
   const b1 = _portByte(1);
-  const b2 = _portByte(2);
+  let b2 = _portByte(2);
+  if (xrJoystickState.active && portDevice[2] !== 'mouseNeos') b2 &= ControlPort.dirsToByte(xrJoystickState);
   if (c64) {
     c64.setJoystick(1, b1);
     c64.setJoystick(2, b2);

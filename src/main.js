@@ -65,7 +65,7 @@ let achievements = null;
 let achievementsLive = null;
 // When a new game starts, the toasts still waiting about the one before are let go.
 let _newGame = null;
-import { initInput, updateJoyPorts, _releaseAllLatched, softKeyboardInput } from './input.js';
+import { initInput, updateJoyPorts, _releaseAllLatched, softKeyboardInput, setXrJoystick } from './input.js';
 import { pushEscapeLayer, popEscapeLayer } from './ui/escape-stack.js';
 import { createAvMarker, avMarkerEnabled } from './av-marker.js';
 import { SoftKeyboardInsertState } from './input-key-ownership.js';
@@ -1516,7 +1516,9 @@ function _redriveTick() {
 function rafLoop(timestamp) {
   _scheduleTick();
   if (collisionIndicator) collisionIndicator.update(timestamp, c64?.collisionOverlay());
-  if (running && !paused) _machineTick(timestamp);
+  // While a headset session presents, its frames run the machine instead
+  // (retrovibes.js drivesMachine): page animation frames may slow or stop then.
+  if (running && !paused && !(modelViewer !== null && modelViewer.drivesMachine())) _machineTick(timestamp);
   // The 3D view draws from this same tick, after the machine: its screen then
   // shows the frame just made, and the two never race for the display frame.
   // It also draws while the machine is paused or off, and not in a hidden tab.
@@ -1536,6 +1538,9 @@ function _machineTick(timestamp) {
   if (lastTime === 0) lastTime = timestamp;
   let delta = timestamp - lastTime;
   lastTime = timestamp;
+  // The page's tick and an XR session's frames hand over to each other, and
+  // their timestamps need not agree to the millisecond: time never runs back.
+  if (delta < 0) delta = 0;
 
 
   // Run faster than real time during the silent cold boot (until BASIC hits
@@ -2017,8 +2022,11 @@ canvas.addEventListener('click', () => {
 // and the document keydown handlers bail on input targets (isEditableTarget)
 // anyway, so routing happens here. (Paste stays on the buffer path — bulk text
 // into BASIC, not per-key matrix taps.)
+// Raises the phone keyboard from outside the canvas tap (Retro Vibes AR's ⌨).
+let _raiseSoftKeyboard = null;
 if (mobileKbd) {
   const softInsertState = new SoftKeyboardInsertState();
+  _raiseSoftKeyboard = () => { if (!running) return; softInsertState.reset(); mobileKbd.focus(); };
 
   // touchend (touch devices only) focuses the input inside the user gesture,
   // which is what raises the keyboard. Powered off → fall through to the click
@@ -2840,10 +2848,17 @@ async function _ensureModelViewer() {
     // The page's tick draws the view (rafLoop), so it must run while the view
     // is open, also with the machine off. An open view keeps it going; closing
     // one over a powered-off machine lets it stop again.
+    // In a headset session the XR frames run the machine through the third
+    // hook, since the page's own animation frames may slow or stop there.
     mv.setFrameDriver(
       () => startLoop(),
       () => { if (!running) _cancelTick(); },
+      (now) => { if (running && !paused) _machineTick(now); },
     );
+    // AR: a headset's controllers are joystick port 2, and a phone's ⌨ raises
+    // its keyboard through the same hidden input a tap on the screen uses.
+    mv.setXrJoystick(setXrJoystick);
+    mv.setSoftKeyboard(mobileKbd, () => _raiseSoftKeyboard?.());
     // Double-click in the 3D scene powers on (the power button's full boot path).
     // No-op when running, and when the ROMs aren't in: POWER opens Setup then, and
     // this overlay covers the page opaquely, so the dialog would open unseen.

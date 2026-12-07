@@ -52,7 +52,7 @@ an escape-stack layer pushed by `open()`, so the overlay outranks any dialog
 beneath it; there is no `keydown` listener of its own, and other keys stay live
 so you can type and watch the result on the modelled TV. A `fullscreenchange`
 handler closes the viewer when fullscreen is lost, unless it was left
-deliberately to enter VR. `close()` persists
+deliberately to enter VR or AR, or a session is being requested or presents. `close()` persists
 the camera, hides the overlay, exits fullscreen, stops the loop
 (`_stopLoop()`), then `_teardownGL()` disposes the per-open scene while
 **keeping the renderer and its GL context alive**. The next `open()` rebuilds only
@@ -216,8 +216,15 @@ on the page canvas underneath (`coversPage()`), and draws it once when the view
 closes. It also sets `body.vibes-open`, under which the page's own animations
 are paused (`styles-vibes.css`). Nothing over the view uses a
 `backdrop-filter`: the view changes every frame, so such a blur would be redone
-every frame. In VR the overlay steps aside, the page shows again, and the headset's
-session calls `_loop` per frame through `renderer.xr.setAnimationLoop`.
+every frame. In VR and AR the overlay steps aside and the session calls `_loop`
+per frame through `renderer.xr.setAnimationLoop`. VR shows the page again. AR
+does not (`coversPage()` stays true), so the machine's picture is not drawn
+there.
+
+A headset may stop the page's animation frames while it presents, so the XR
+frame runs the machine: `_loop` calls the frame driver's `tick(now)` before the
+screen upload, and `rafLoop` skips the machine while `drivesMachine()` is true.
+`_machineTick` clamps a negative step to zero at the hand-over.
 
 ## 5. Scenes (moods)
 
@@ -243,6 +250,7 @@ as the one that replaced it (Spotlight as Foggy Spotlight).
 | 2 | **Foggy Spotlight** | Cycles-baked studio floor (a GLB, below): theatre spotlight, stage smoke in the beam (switchable), beam dust, live monitor spill | **full composer** with smoke and contact shadows, Khronos PBR Neutral tone mapping, a Cycles light probe via `envMap` |
 | 3 | **IK+ Sunset** | stone courtyard at dusk: torii and low sun over reflective water, autumn maple, layered headlands | **full composer** (bloom + warm halation + dusk split-tone grade); cool-shadow sunset IBL via `envMap`; ACES exposure 0.66, purple haze fog |
 | 4 | **80s Bedroom** | modelled teenager's bedroom at night (a GLB, below): amber desk lamp, lava lamp, live monitor spill, a flickering wood-grain TV, a half moon through the blinds, a moonbeam, a lit landing | **full composer** (bloom + amber halation + teal/amber grade) |
+| 5 | **Your Room** | the user's own room, from an AR room scan trained into Gaussian splats (only once one is loaded, below) | basic, Khronos PBR Neutral tone mapping, splats drawn by Spark |
 
 Scenes flagged `basic` render with a plain `renderer.render` and bypass the composer.
 The post pipeline (§2) runs for the non-basic scenes
@@ -408,6 +416,30 @@ what animates on its own (gulls, falling leaves, the fish) and what blends
 (ripples, foam) keeps its own mesh. Starry keeps one hidden meteor, reusing its geometry, material and
 direction vector; its maximum lifetime is shorter than the minimum spawn interval.
 
+### Your Room
+
+Experimental, and off unless the `roomScan` switch is on (`?ROOM_SCAN=1`). A
+room scan (§7) trained into Gaussian splats by a trainer that keeps the
+dataset's world frame, such as Brush, lies in the AR session's space. The
+trained `.ply` and the scan's `.zip` (or `transforms.json`), dropped on the
+viewer or picked with the room button in either order, add Your Room to the
+scene list until the page closes (`_onRoomDrop()`).
+
+`vibes-room-rules.js` holds the pure parts. `cropSplatPly()` keeps the visible
+splats within 2.5 m across and 1.5 m up or down of the machine, dropping the
+haze a trainer leaves along empty rays. `roomPlacement()` inverts the AR
+placement, so the machine stands where it stood in AR (`standingFootprint()`
+and `standingOffset()` in `vibes-scene-common.js`, shared with AR). Spark
+(`@sparkjsdev/spark`) draws the splats. It is imported on demand and left out
+of the precache, and `disposeScene` in the group's `userData` frees it.
+
+The model is lit to match the room. The main light comes from the AR session's
+(`scanLight()`) and casts a soft shadow on a fading catcher
+(`fadeShadowShader()`), the hemisphere fill takes the splats' colours
+(`roomTone()`), and the backdrop is the room's colour, darker. Splats smear
+when seen from where no photo was taken, so `view()` opens at a scan camera and
+limits the orbit to where the scan walked (`orbitFromCameras()`).
+`_applySceneView()` restores the viewer's limits on the next scene.
 ## 6. Interactions on the model
 
 - **Double-click to boot.** A `dblclick` anywhere on the canvas fires `onDoubleClick`;
@@ -444,7 +476,7 @@ direction vector; its maximum lifetime is shorter than the minimum spawn interva
 | 1541 read/activity (red) | drive front, at the slot | 1541 read/activity |
 | 1702 power (green) | monitor front lamp window | machine powered on |
 
-## 7. WebXR VR mode
+## 7. WebXR VR and AR modes
 
 Immersive-VR renders the scene in stereo with head tracking. The 🥽 **ENTER VR**
 button (`#btn-model-viewer-vr`) starts hidden and `_initVrButton()` reveals it only
@@ -468,6 +500,86 @@ persisted, then re-enables controls and re-grabs fullscreen. In VR, `_loop` alwa
 plain `renderer.render` (the `EffectComposer` is not XR-compatible), so **the neon
 post-processing is skipped** and the headset view is flatter than the 2D view.
 
+### AR mode
+
+Immersive-AR stands the C64, 1541 and 1702 on the real desk at real size, live
+and playable. 🥽 **ENTER AR** (`#btn-model-viewer-ar`) follows the VR button's
+rules: shown only when `isSessionSupported('immersive-ar')` resolves true,
+enabled once the model is framed. Inside the click `_toggleAr()` requests the
+session (`arSessionInit()` in `vibes-ar-rules.js`: `hit-test` required,
+everything else optional) and imports `vibes-ar.js`, so no AR code loads before
+the press. The reference space is `local`.
+
+One `ArMode` lives per session. It turns the open scene into the AR scene
+without tearing it down: the Vibes group leaves the graph, sky and fog go off,
+tone mapping is neutral and the canvas clears to transparent. The model hangs
+from `root` (placed, turned, scaled) through `pivot`, which puts the middle of
+the footprint (every mesh but the cables and plugs) at root's origin. The scale
+is 0.404 m over the measured case width. `end()` puts everything back, from
+`sessionend` or from `close()`.
+| Part | Phone (screen-space) | Headset (world-space) |
+|------|----------------------|-----------------------|
+| Placement | viewer-space hit test drives the reticle, a tap places | hit test along the controller or hand ray, trigger or pinch places |
+| Turning | tap to select, drag one finger (a full turn per screen width, `dragTurn()`) or twist two, tap to let go | squeeze and turn the controller |
+| Controls | `#ar-overlay`: ✕ EXIT, ↺ RE-PLACE, ⏻ POWER (while off), PLACE ON DESK, ⌨, credit, the touch joystick moved in | a 3D panel beside the machine: EXIT, RE-PLACE, POWER |
+| Joystick | the touch joystick | thumbstick and trigger or pinch, ANDed into port 2 (`setXrJoystick` in `input.js`) |
+| Power | ⏻ POWER on the overlay while it is off | a trigger or pinch on it |
+Hit tests ask for planes, points and meshes, falling back through
+`HIT_TEST_ENTITY_TYPES`. With planes alone a ray passes through a table not yet
+found and lands on the floor behind it, and the nearest hit wins.
+
+Where a phone's hit test finds nothing (a plain, light desk), two stand-ins
+follow: a level surface in the CPU depth at the screen's centre
+(`levelSurface()`), else the centre ray at the height of the last surface found,
+within 3 m (`rayToHeight()`), drawn fainter. After 180 frames without a reticle
+the hint says why.
+
+A placement uses the reticle from `selectstart`, since the ray moves before
+`select`. It faces the CRT to the viewer and anchors there, keeping the spot as
+an offset in the anchor's frame, so only the anchor's drift (past 1 mm) moves
+it. On Quest the anchor persists under `c64emu.arAnchor` and the next session
+restores it. Anchors are made in the next XR frame, which they need.
+
+Lighting uses what the session grants. One directional light casts a cached
+soft shadow (`ShadowCache`) on a catcher that fades out past the footprint
+(`fadeShadowShader()`). It comes from above and behind the viewer, or from
+Android's light estimate kept at least 55° high (`sunFromEstimate()`) so a low
+lamp cannot throw the shadow off the catcher. The estimate also feeds a
+`LightProbe`, and the runtime's reflection cube map, where granted, becomes the
+environment. That GL texture stays the runtime's: a three cube texture wraps it
+without allocating, and each `reflectionchange` bumps its `pmremVersion`. Soft
+patches under each unit darken the contact, and remain once the guard drops the
+shadow map. The CRT's light (§4) is an additive pool on the desk. GPU depth
+gives occlusion through three's depth mesh, else detected meshes draw as
+depth-only occluders. Plane detection offers PLACE ON DESK at the desk outline's
+point nearest the viewer, stepped in by half the setup's depth plus 8 cm
+(`deskSpot()`).
+
+The quality guard (`XrFrameGuard`) judges frame intervals against the session's
+frame rate. A phone starts at framebuffer scale 0.8. Steps drop the scale (from
+the next ENTER AR, as a layer keeps its size), then the shadow map, then the
+glow.
+
+#### Room scan
+
+Experimental, and off unless `roomScan` is on. Then the session asks for
+`camera-access`, and where it is granted the overlay offers ● SCAN. `RoomScan`
+(`vibes-scan.js`) keeps a camera frame every 3 cm or 5° of movement
+(`isKeyframe()`), at most about six a second. It draws the camera texture into
+its own render target during the XR frame, reads it back asynchronously, drops
+blurred frames (Laplacian variance under half the median) and stores a JPEG of
+at most 1600 px. One readback is in flight at a time and its buffers are reused.
+When half the recent frames are blurred (`tooFast()`), the hint asks the user to
+slow down.
+
+For a starting point cloud, a 5 x 9 fan of viewer-fixed hit-test rays
+(`gridRays()`) and, with CPU depth, a 40 x 40 depth grid (`depthPoint()`, 0.15
+to 3.5 m) add coloured points each kept frame, one per centimetre cell
+(`voxelKey()`), saved as `init.ply`. Poses come from the view and the lens from
+its projection (`intrinsicsFromProjection()`), so no structure-from-motion is
+needed. ⬇ SAVE downloads a store-only ZIP of `images/`, `init.ply` and a
+Nerfstudio `transforms.json` (with the machine's placement and light under
+`c64ready`) and ends the session.
 ## 8. Screen-adaptive model resolution
 
 The model ships in two GLB builds. `_loadModel()` calls `resolveModelUrl()`
@@ -504,6 +616,9 @@ because it is re-created on power / reset:
 | `setDriveActiveProvider` | `drive1541.ledOn || drive9LedActive()` | 1541 red activity LED (§6) |
 | `setTouchControls` | the existing `#touch-controls` element | keep the touch joystick inside the active fullscreen element |
 | `setBusyHooks` | pause + mute / resume, the same mechanism as the PAUSE button | freeze the machine across heavy transitions |
+| `setFrameDriver` | start and stop the page's tick, and `tick(now)` to run the machine | one loop for machine and view, the XR frame driving both while presenting (§4) |
+| `setXrJoystick` | `setXrJoystick` from `input.js` | a headset's thumbstick and trigger on port 2 (§7) |
+| `setSoftKeyboard` | `#mobile-kbd` and a function that raises it | the AR overlay's ⌨ button (§7) |
 
 The fullscreen API only displays and routes pointer input to descendants of its
 fullscreen element. On open, the viewer therefore moves the existing touch-control
@@ -551,14 +666,19 @@ loop is already stopped.
   the live screen shows the true VIC palette untouched by scene lighting or
   grading (§4).
 - **Every heavy transition runs inside the busy hooks** (open, close, scene
-  swap, VR entry); an unpaused machine would starve the SID worklet's ring and
+  swap, VR and AR entry, an AR shadow step). An unpaused machine would starve the SID worklet's ring and
   the sound would jerk (§9).
 - **Transparent double-sided materials in a loaded room get `forceSinglePass`**:
   otherwise three.js re-checks their programs and re-uploads all light uniforms
   every frame (§5).
 - **VR skips the composer** (plain render + a hemisphere fill light), and the
-  desktop camera pose is restored synchronously on session end; a headset pose
+  desktop camera pose is restored synchronously on session end. A headset pose
   is never persisted (§7).
+- **In a session the XR frame runs the machine**, never the page tick as well:
+  a headset may stop page animation frames (§4).
+- **AR changes the scene and puts it back, it never rebuilds it**: the Vibes
+  group is detached, not freed, and the model returns to the scene root on every
+  exit path. Only an anchor's handle is stored, never a pose (§7).
 - **Esc is an escape-stack layer, not a `keydown` listener**: the overlay
   outranks dialogs beneath it while every other key stays live to the C64 (§1),
   and it closes the viewer in Studio mode too (§6).

@@ -65,6 +65,12 @@ three.js
     Lazy-loaded for the attract-mode animation and the 3D Retro Vibes.
     (MIT license text reproduced at the bottom of this file.)
 
+Spark (@sparkjsdev/spark)
+    Copyright © 2025 World Labs Technologies, Inc.
+    MIT License — https://github.com/sparkjsdev/spark
+    Lazy-loaded to draw the Gaussian splats of the Your Room scene.
+    (MIT license text reproduced at the bottom of this file.)
+
 Workbox
     Copyright © Google LLC
     MIT License — https://github.com/GoogleChrome/workbox
@@ -258,7 +264,7 @@ NOT included — you must supply these
   project's own test/build-*.mjs scripts.
 
 ================================================================================
-MIT License  (applies to three.js, workbox, rcheevos, musl and wasi-libc,
+MIT License  (applies to three.js, Spark, workbox, rcheevos, musl and wasi-libc,
 and the c64-cheevos definitions above, and to the Rust standard library portions
 statically included in the compiled SID module)
 ================================================================================

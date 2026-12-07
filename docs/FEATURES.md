@@ -372,6 +372,12 @@ Each of the two ports is assignable independently, with a **SWAP PORTS** button:
 - **VR (WebXR), experimental**: on a device with a headset the 3D viewer offers
   an **🥽 Enter VR** mode: the scene in stereo with head tracking. Its limits
   are noted in [Known Issues](KNOWN-ISSUES.md#vr-webxr-experimental).
+- **AR (WebXR), experimental**: on a Meta Quest or an Android phone the 3D
+  viewer offers **🥽 Enter AR**: the running C64, 1541 and 1702 stand on your
+  real desk at real size, lit by the room (and on Android reflecting it). Place
+  and turn it by touch or controller, and play with the touch joystick or the
+  headset's controllers. A Quest remembers where it stood. Its limits are in
+  [Known Issues](KNOWN-ISSUES.md#ar-webxr-experimental).
 - **Record to MP4**: capture the whole browser window, with sound, from the
   **● RECORD** button in Controls: everything on screen, fullscreen and Retro
   Vibes included, with the emulator's own audio, saved as `c64ready-<date>.mp4`.

@@ -161,6 +161,9 @@ export default defineConfig({
           // The 3D assets (models, lightmaps, light probes): runtime-cached in
           // the model bucket (see src/sw.js), only for viewers who open Retro Vibes.
           '**/models/**',
+          // Spark draws Your Room's splats: ~3 MB that only a viewer who drops a
+          // scanned room on Retro Vibes loads.
+          '**/assets/spark.module-*.js',
           // Splash art and the teaser loop: the splash shows once, on a first visit,
           // which is online by definition.
           '**/screens/splash-*',

@@ -125,3 +125,24 @@ export function mergeStatic(root, moving = []) {
   return merged;
 }
 
+
+// The model-space box of everything that stands on the desk: every mesh but
+// the cables and their plugs (they trail behind the setup). The whole box
+// when nothing is left.
+export function standingFootprint(model, box) {
+  const foot = new THREE.Box3(), tmp = new THREE.Box3();
+  model.updateWorldMatrix(true, true);
+  model.traverse((o) => {
+    if (!o.isMesh) return;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    if (mats.some((m) => m && (m.name === 'cable' || m.name === 'connector'))) return;
+    foot.union(tmp.setFromObject(o));
+  });
+  return foot.isEmpty() ? box.clone() : foot;
+}
+
+// The model-space point that stands on the desk where the machine is placed:
+// the middle of the footprint, at the model's base (`box` the whole model's).
+export function standingOffset(foot, box) {
+  return new THREE.Vector3((foot.min.x + foot.max.x) / 2, box.min.y, (foot.min.z + foot.max.z) / 2);
+}
