@@ -57,7 +57,7 @@ const OUT = join(ROOT, 'public', 'blog');
 const SITE_URL = 'https://c64ready.com';
 const BLOG_URL = `${SITE_URL}/blog/`;
 export const BLOG_TITLE = "RetroMorty's Turbo Blog";
-const BLOG_DESC = 'A new post every Sunday from the workbench of C64 READY., a Commodore 64 that runs in your browser.';
+const BLOG_DESC = 'A new post every Sunday, about what is being built.';
 // Adults read nonfiction silently at about 238 words a minute (Brysbaert,
 // "How many words do we read per minute?", 2019).
 const WORDS_PER_MINUTE = 238;
@@ -251,7 +251,7 @@ export function renderIndex(posts, assets = { css: '0', js: '0' }) {
   const check = next ? `<div class="band" id="checkpoint">
   <div class="check">
     <div><div class="k">NEXT CHECKPOINT · ${esc(longDay(next).toUpperCase())}</div><div class="timer" id="timer" data-next="${isoDay(next)}"><span class="soon">${esc(longDay(next))}</span></div></div>
-    <p>A new stage every Sunday, about what is being built in C64 READY., a Commodore 64 that runs in your browser.</p>
+    <p>A new stage every Sunday, about what is being built.</p>
   </div>
 </div>` : '';
   const rows = posts.length
