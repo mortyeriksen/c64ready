@@ -17,12 +17,11 @@ Curious how it works inside? Start at the [Architecture](ARCHITECTURE.md) map.
 
 **The first time you open the emulator, a "Setup C64 READY." dialog appears.**
 The C64 cannot boot without its ROM chips. Dismiss it and the screen reads
-**PRESS TO START SETUP**; click the screen or **POWER** to bring it back.
+**PRESS TO START SETUP**. Click the screen or **POWER** to bring it back.
 
 > ⚠️ **The KERNAL, BASIC, CHARGEN and 1541 ROMs are Commodore's copyrighted
-> property.** They are **not** bundled, and you must obtain them legally. The app
-> does not bundle or host ROM files. Downloads happen only when you press
-> **FETCH ROMS**.
+> property.** The app does not bundle or host them, so you must obtain them
+> legally. Downloads happen only when you press **FETCH ROMS**.
 
 The dialog offers three tabs:
 
@@ -55,11 +54,10 @@ True Drive Emulation. Any compatible revision works. The search looks for:
 - **CHARGEN**: `characters.901225-01.bin` (4 KB)
 - **1541 DOS**: `1541-II.251968-03.bin` (16 KB, optional)
 
-Once the three required ROMs are in and downloads have finished, the footer
-shows only **Done**. Press it to close setup and power on the C64. You can
-still add an optional 1541 ROM through the VICE
-or upload tab. This is a one-time step: ROMs are cached in your browser, and **⚙ OPTIONS ▸ ROM Files**
-shows and clears them. See [Specifications](SPECIFICATIONS.md) on revisions.
+With the three required ROMs in and downloads finished, press **Done** to power
+on. You can add the optional 1541 ROM through the VICE or upload tab. You only
+do this once, since the ROMs stay in your browser. **⚙ OPTIONS ▸ ROM Files**
+shows or clears them. See [Specifications](SPECIFICATIONS.md) on revisions.
 
 Once the ROMs are ready, **Choose your look** appears once. Pick a card and
 press **APPLY THEME**, or **KEEP CURRENT**. You can reopen it from
@@ -78,15 +76,15 @@ games, and **MAYBE LATER** closes it.
 
 ## 2. Power on
 
-If **Done** has not already powered on the C64, press **POWER**. After the RAM-test pause you land on the light-blue BASIC
-screen with the blinking `READY.` cursor. This is a real cold boot, not a
-picture of one.
+If **Done** has not powered on the C64, press **POWER**. After the RAM-test
+pause you land on the light-blue BASIC screen with the blinking `READY.` cursor.
+This is a real cold boot, not a picture of one.
 
-- **POWER** turns the machine on and off. Powering off tears the machine down;
-  powering on builds a fresh one.
-- **↺ RESET** hard-resets the machine; more in
+- **POWER** turns the machine on and off. Powering off tears the machine down,
+  and powering on builds a fresh one.
+- **↺ RESET** hard-resets the machine. More in
   [Pause, reset, and save your place](#6-pause-reset-and-save-your-place).
-- Black screen, or an "Awaiting ROM files…" note? The ROMs are missing; go back
+- Black screen, or an "Awaiting ROM files…" note? The ROMs are missing. Go back
   to [Set up ROMs](#1-set-up-roms).
 
 ---
@@ -101,7 +99,7 @@ Drag any supported file onto the screen and it goes to the right place, or use
 | `.prg` | Normally written onto a disk of its own in drive 8. A memory image covering `$D000` to `$DFFF` goes straight into RAM. See [Loading a .prg](GUIDE-MEDIA.md#loading-a-prg) for autorun and the fallback without a 1541 ROM. |
 | `.d64` `.g64` | The emulator types `LOAD"*",8,1` and `RUN`. A `.g64` holds the raw tracks of a copy-protected original and turns TDE on. See [Disk drive 8](GUIDE-MEDIA.md#disk-drive-8). |
 | `.nbz` | A nibbler dump. It becomes a `.g64` on the way in and loads like one. |
-| `.d71` | A double-sided 1571 disk, served by the virtual drive. Inserting it turns TDE off for that drive; use `LOAD"*",8,1` and `RUN`. |
+| `.d71` | A double-sided 1571 disk, served by the virtual drive. Inserting it turns TDE off for that drive. Then `LOAD"*",8,1` and `RUN`. |
 | `.d81` | A 1581 disk, served by the emulator itself: inserting it turns TDE off for that drive, then `LOAD"*",8,1` and `RUN` as for a `.d64`. |
 | `.crt` | The [cartridge](GUIDE-MEDIA.md#cartridge) takes over at once, or on the next power-on if inserted while off. |
 | `.tap` `.wav` `.dmp` | Becomes a tape in the [Datasette](GUIDE-MEDIA.md#datasette): type `LOAD`, then press **▶ PLAY**. |
@@ -116,7 +114,7 @@ without such a stub stays at `READY.` for you to start. Turn AUTORUN off in
 
 Loading a `.d64` with **TDE off** offers to turn True Drive Emulation on when
 the 1541 ROM is available. Choose **Turn TDE on** for disk-loader compatibility,
-or **Keep TDE off** to continue with the current setting. A `.g64` needs the
+or **Keep TDE off** to leave it as it is. A `.g64` needs the
 real drive, since its loader and protection live in the raw tracks, so loading
 one turns TDE on without asking. D71 and D81 turn it off to use the virtual
 drive. With TDE off, D64/D71/D81 support loading, saving and the command channel.
@@ -131,13 +129,17 @@ and moves the whole [library](GUIDE-MEDIA.md#library-dialog) between browsers.
 
 ### Discover demos, intros and music with Assembly64
 
-Use **Assembly64**, expanded by default at the top of the right column, to
-explore demos, intros, music, graphics and diskmags. Demos is selected initially.
-Enter a demo title or a favorite scene group in Group / producer, choose a
-Type and Source if needed, and press Enter or the search icon. Click **LOAD D64**
-(or the matching format) for a single compatible file, or click the title to
-choose from the production's files. **EXPLORE** opens the full browser;
-**REFINE SEARCH** below quick results continues your search there.
+The **Assembly64** card, open by default at the top of the right column,
+explores demos, intros, music, graphics and diskmags:
+
+1. Demos is selected to start with. Type a demo title, or a favorite scene group
+   in Group / producer.
+2. Choose a Type and Source if needed, and press Enter or the search icon.
+3. Click **LOAD D64** (or the matching format) for a single compatible file, or
+   click the title to choose from the production's files.
+
+**EXPLORE** opens the full browser. **REFINE SEARCH** below quick results
+continues your search there.
 
 Search needs a connection. Leave **Save selected file to Library** enabled to
 make the loaded file available later with **LOAD LIB**, including offline.
@@ -157,8 +159,7 @@ matrix. A few keys are remapped so the C64-only ones are reachable:
 
 Not sure where a symbol lives? **KEY MAP** shows a clickable on-screen
 keyboard, and the [Key Map reference](GUIDE-INTERFACE.md#key-map) lists the full
-mapping.
-Need to get a BASIC listing in quickly? **📋 PASTE** types your clipboard into
+mapping. Need to get a BASIC listing in quickly? **📋 PASTE** types your clipboard into
 the machine.
 
 ---
@@ -174,9 +175,9 @@ The C64 has two control ports. Assign each on the
   stick lower left, two buttons lower right.
 - **[Key Joystick 1 / 2](GUIDE-INPUT.md#key-joystick)**: two keyboard sticks, so
   two people can share a keyboard. **1** is the arrow keys with **J** / **K** to
-  fire, on Port 2 where most games expect it; **2** is WASD with **C** / **V**.
+  fire, on Port 2 where most games expect it. **2** is WASD with **C** / **V**.
 - **Mouse (1351)**: the proportional GEOS-style mouse. Click the screen to
-  capture the pointer; left button fires, right is up.
+  capture the pointer. The left button fires, the right is up.
 - **Mouse (NEOS)** and **Paddle** for software that expects them. **None**
   leaves the port empty.
 
@@ -190,7 +191,7 @@ Open **MONITOR** in Controls to explore the running machine. Click its small
 live display to pause and inspect the latest completed frame in **Video**.
 See the [Monitor walkthrough](GUIDE-MONITOR.md).
 
-- **⏸ PAUSE** freezes and mutes the machine where it is; press again to resume.
+- **⏸ PAUSE** freezes and mutes the machine where it is. Press again to resume.
 - **↺ RESET** does a hard reset, the same as a power-cycle. Use it if a demo
   wedges.
 - **💾 SAVE STATE** freezes the whole machine (RAM, every chip, and whatever
@@ -199,7 +200,7 @@ See the [Monitor walkthrough](GUIDE-MONITOR.md).
 
 Save states live in this browser, survive reloads, and can be **exported to a
 file** and imported elsewhere, so you can hand a mid-game snapshot to someone on
-another machine. A save state is a permanent bookmark; PAUSE is a temporary
+another machine. A save state is a permanent bookmark. PAUSE is a temporary
 freeze.
 
 ---
@@ -222,8 +223,8 @@ In [⚙ OPTIONS](GUIDE-OPTIONS.md#options):
 - **Sound**: the **SID**, **6581** (warmer filter) or **8580** (cleaner), volume
   with mute, and **DRIVE SOUND** for 1541 motor hum and head clicks. The row
   below enables **SID 2**, selects its model and address, and chooses stereo
-  or mono. Leave SID 2 off for a standard C64; two-SID files configure it
-  automatically while they play.
+  or mono. Leave SID 2 off for a standard C64. Two-SID files set it up
+  while they play.
 
 All of these persist across reloads.
 
@@ -234,7 +235,7 @@ All of these persist across reloads.
 **TDE** is on by default: a real emulated 1541, with its own CPU and DOS, runs
 alongside the C64, so cracked intros, fastloaders, demos and copy-protection
 tricks behave like the real thing. It needs the 1541 ROM from
-[Set up ROMs](#1-set-up-roms); without one the toggle stays disabled.
+[Set up ROMs](#1-set-up-roms). Without it the toggle is disabled.
 
 Off, you get the fast built-in load: instant, fine for plain games, but no SAVE
 and no fastloaders. The toggle is on
@@ -257,7 +258,6 @@ audio blip and no catch-up stutter.
 
 ## Where to next
 
-
 - **[User Guide](USER-GUIDE.md)**: the full reference for every control, card
   and dialog.
 - **[Command line](GUIDE-CLI.md)**: work with media, run programs and export
@@ -268,8 +268,5 @@ audio blip and no catch-up stutter.
   first: it may be the real machine being itself.
 - **[Architecture](ARCHITECTURE.md)**: how the machine is wired together, and
   the way into every chip's deep-dive.
-- **[IEC Devices](GUIDE-MEDIA.md#iec-devices)**: install IEC Printer or another
-  serial-bus plugin, select an address and CONNECT. Drives 8 and 9 keep their
-  own controls, and a user port modem can stay connected at the same time.
-  IEC Printer's Preview / Print button opens the browser print dialog for
-  printing or saving as PDF.
+- **[IEC Devices](GUIDE-MEDIA.md#iec-devices)**: plug in IEC Printer or another
+  serial-bus device.

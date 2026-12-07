@@ -15,14 +15,8 @@ specifications, and gives you something to explore in Live Monitor.
 Imagine a character walking across a game screen. The CPU updates its position,
 the VIC-II fetches its picture, and the SID plays the sound of its footsteps.
 A joystick changes input signals through the control interfaces. Disk or tape
-may supply the next part of the level. The visible result belongs to their
-cooperation, even though Monitor gives each part its own page.
-
-The chapters follow that cooperation from an accessible story to a concrete
-example, key specifications and things to observe. Fun facts connect the
-engineering to the people, physical hardware and programming tricks behind it.
-Use the tables for a quick reference, then follow the component links when an
-explanation leads somewhere else in the machine.
+may load the next part of the level. What you see comes from all of them
+working together, even though Monitor gives each part its own page.
 
 ## Start exploring
 
@@ -31,23 +25,21 @@ explanation leads somewhere else in the machine.
 - **Follow the program:** start with the CPU, then controls and timing.
 - **Follow the data:** explore disk, tape, cartridges and RAM expansion.
 
-Open a chapter from the menu, or choose **About** on a Live Monitor card.
-Clicking the rest of a card opens its inspection section.
-Each About view uses the same chapter as this collection. **Inspect in Monitor**
-opens the matching section. Opening a component pauses on a shared moment,
-so you can compare the chips without the program moving on.
-
 | Where to look | What you are studying |
 | --- | --- |
 | Live | Recent activity and how the components connect. |
 | Memory | Stored bytes, character shapes, bitmap bits and sprite sources. |
-| Video | The captured picture, raster timing and evidence for how pixels were produced. |
+| Video | The captured picture, raster timing and how each pixel was made. |
 | Code and Sound | Recorded instructions, writes and voice changes. |
 | Controls and Storage | Input signals, timers, devices and transfers. |
 
-Choose the play icon to resume activity in a component. Returning to Live resumes
-a pause made by section navigation. Closing Monitor resumes the C64.
-The rounded playback button is separate from the section navigation.
+Open a chapter from the menu, or choose **About** on a Live Monitor card to read
+the same chapter there. Click anywhere else on a card, or choose
+**Inspect in Monitor** in a chapter, to open that component's section. Opening
+a section pauses the C64 at one shared moment, so you can compare the chips
+while the program holds still. Choose the play icon to resume. Going back to
+Live undoes a pause that opening a section made, and closing Monitor resumes
+the C64. The round play button works on its own and does not switch sections.
 
 For the Monitor's controls and workflows, see the
 [Live Monitor guide](GUIDE-MONITOR.md).
@@ -69,6 +61,5 @@ For the Monitor's controls and workflows, see the
 ## Go deeper
 
 The chapters link to original hardware references and this emulator's
-architecture documentation. The hardware story explains what a component can
-do. Live Monitor's readings and captures help you discover what the current
-program actually does with it.
+architecture docs, which show what a chip can do, while Live Monitor shows what
+the running program does with it.

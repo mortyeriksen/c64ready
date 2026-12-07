@@ -9,20 +9,20 @@ The two Complex Interface Adapter chips connect much of the C64's input, timing 
 ## The story
 
 The C64 needs more than a processor, picture and sound. It must find out which
-keys are held, communicate with peripherals and arrange for events to happen
-at useful times. Two 6526 Complex Interface Adapters supply much of that work.
+keys are held, talk to peripherals and make things happen at the right time.
+Two 6526 Complex Interface Adapters do much of that work.
 
-The same chip design takes different roles depending on its wiring. CIA1 is
-closely involved with the keyboard and control ports. CIA2 helps select the
-VIC-II memory bank and connects to the serial bus and user port. A generic
-interface chip becomes a keyboard interface, a video-bank selector or a
-communication helper through the surrounding circuit and software.
+The same chip plays different roles depending on how it is wired. CIA1 handles
+the keyboard and control ports. CIA2 helps select the VIC-II memory bank and
+connects to the serial bus and user port. The circuit around it and the
+software turn one general interface chip into a keyboard reader, a video-bank
+selector or a communication helper.
 
-Each CIA also has programmable timers. They can count while the CPU executes
-other instructions and request attention when an event occurs. The original
+Each CIA also has programmable timers. They count while the CPU runs other
+instructions and can call for attention when an event happens. The original
 [MOS 6526 data sheet](https://www.retrodocs.fr/wp-content/uploads/pdf/MOS-6526.pdf)
 describes the ports, timers, interrupt control, serial register and time-of-day
-clock that make this combination possible.
+clock.
 
 ## How the machine notices a key
 
@@ -31,29 +31,28 @@ of having a dedicated wire all the way to the processor.
 
 1. Software drives a pattern on one side of the matrix.
 2. It reads the other side to find which connections are closed.
-3. Repeating this with different patterns identifies the held keys.
-4. The program decides what those keys mean in the current context.
+3. Repeating this with different patterns finds the held keys.
+4. The program decides what those keys mean right now.
 
-The control ports share some of these connections. This helps explain why input
-is best understood as pin states and wiring before interpreting it as a named
-action. A low signal can mean a pressed switch. It does not mean the interface
-is inactive.
+The control ports share some of these connections. So read input as pin states
+and wiring first, and only then as a named action. A low signal can mean a
+pressed switch. It does not mean the interface is idle.
 
-Timers add a different kind of input: the passage of time. A timer's current
-count, reload value, running flag, pending interrupt and interrupt mask answer
-different questions. A pending event with its interrupt disabled does not have
-the same effect as an enabled request reaching the CPU.
+Timers add another kind of input: the passing of time. A timer's current count,
+reload value, running flag, pending interrupt and interrupt mask each tell you
+something different. A pending event with its interrupt disabled does not reach
+the CPU the way an enabled request does.
 
-CIA1 and CIA2 also reach different CPU interrupt inputs. Follow the
-[machine wiring](MACHINE-ARCHITECTURE.md) when investigating the source of an
-IRQ or NMI, rather than treating all interrupt indicators as interchangeable.
+CIA1 and CIA2 also drive different CPU interrupt inputs. To find where an IRQ
+or NMI came from, follow the [machine wiring](MACHINE-ARCHITECTURE.md) between
+the CIAs, CPU, keyboard, control ports and tape. Interrupt indicators are not
+interchangeable.
 
 ## Fun fact: both interface chips contain a clock and alarm
 
-The 6526 includes a time-of-day clock with tenths of a second and an alarm
-comparison, in addition to its two interval timers. Those are different timing
-facilities. A music routine using a countdown timer does not need to use the
-clock-of-day registers at all. See the time-of-day section of the data sheet.
+Besides its two interval timers, the 6526 has a time-of-day clock with tenths
+of a second and an alarm. These are separate. A music routine that uses a
+countdown timer never needs to touch the time-of-day registers. See the time-of-day section of the data sheet.
 
 ## How it connects
 
@@ -69,20 +68,18 @@ clock-of-day registers at all. See the time-of-day section of the data sheet.
 | Interrupt status and mask | Pending events and enabled interrupt sources are distinct. |
 | Time-of-day and serial functions | Additional timing and communication facilities. |
 
-See the [machine model](MACHINE-ARCHITECTURE.md) for the wiring between CIAs, CPU, keyboard, control ports and tape.
-
 ## Try it in Monitor
 
 1. Choose **Inspect Controls** to see the keyboard matrix, control-port pins and CIA timers.
 2. Choose the play icon to resume, give the live C64 display focus, then press a key or use a controller and watch the input states.
 3. Compare a timer's current count, reload value and running flag before interpreting an interrupt indicator.
-4. Pause and use Code's interrupt evidence to investigate accepted interrupts in the shared frame.
+4. Pause and use Code's interrupt records to look into accepted interrupts in the shared frame.
 
 ## What the readings can tell you
 
-Port pins do not identify the attached device. A joystick, mouse or other controller can share those connections. Likewise, a started timer is a control-bit observation, not a measured interrupt rate.
+Port pins do not tell you which device is plugged in. A joystick, mouse or other controller can use the same pins. A started timer only means its control bit is set. It is not a measured interrupt rate.
 
-Keyboard and control-port input remain connected to the C64 while its live display has focus.
+Keyboard and control-port input reach the C64 while its live display has focus.
 
 ## Continue exploring
 

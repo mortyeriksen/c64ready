@@ -7,27 +7,17 @@
 How to run the tests, what the suite covers, the diagnostic and trace tools, and the
 VICE cross-checking workflow. Run the whole thing any time with `npm test`.
 
-The document is in two parts: first the **test & VICE runbook** (running the
-suite, the diagnostic tools, cross-checking against VICE, coverage, fixtures);
-then, from "Debug console (DevTools)" on, the **DevTools debug and inspection
-surface**: console helpers and live model toggles for triaging behaviour in
-the browser.
+The document is in two parts. First comes the **test & VICE runbook** (running
+the suite, the diagnostic tools, cross-checking against VICE, coverage,
+fixtures). Then, from "Debug console (DevTools)" on, comes the **DevTools debug
+and inspection surface**: console helpers and live model toggles for triaging
+behaviour in the browser.
 
 The suite files are registered in the `TESTS` array of
 `test/all-test.js` and run by `npm test`. Between them they hold a few thousand
 labelled tests, plus some unlabelled internal assertions.
 
 ## Running the suite
-
-Guide screenshots use Phosphor dark. With the dev server running,
-`npm run guide:shots` refreshes the full set, including curated Library and Save
-States examples. The theme gallery keeps each named theme's dark and light views.
-`node tools/guide-setup-shot.mjs` regenerates all three ROM setup tabs and the
-theme picker images for Getting Started. Add `--setup-only` to capture just
-the setup tabs. The Fetch screenshot uses example URLs instead of the local
-deployment defaults.
-`node tools/guide-monitor-shots.mjs` refreshes the eight Live Monitor images
-using the external Nine demo. It also runs with `npm run guide:shots`.
 
 ```bash
 # Full default suite (6-way parallel)
@@ -43,7 +33,7 @@ node test/all-test.js --jobs=1   # force sequential (isolated failure debugging)
 node test/<folder>/<name>-spec-test.js
 ```
 
-`all-test.js` spawns each spec file as its own Node subprocess, so failures are isolated. It prints `PASS / SKIP / FAIL (ms)` per file plus an overall summary, and on failure it echoes the last 15 lines of the offending file. The exit code is non-zero if any file fails; skips never fail the run.
+`all-test.js` spawns each spec file as its own Node subprocess, so failures are isolated. It prints `PASS / SKIP / FAIL (ms)` per file plus an overall summary, and on failure it echoes the last 15 lines of the offending file. The exit code is non-zero if any file fails. Skips never fail the run.
 
 Every file the tests use that is not part of the repository (the ROMs, hardware test programs, and demo fixtures) resolves through `test/external-assets.json`: edit the paths there, or set the per-entry environment variable, to match your machine. Spec tests that depend on such a file SKIP with a note when it is absent, so the suite passes without the optional fixtures. The ROMs are the exception: the runner checks for them up front.
 
@@ -63,9 +53,24 @@ A skipping test exits 0, which on its own is indistinguishable from a pass, so i
 | Directive | Meaning | Reported as |
 | --- | --- | --- |
 | `# SKIP <reason>` at line start | the file did no real work | `SKIP`, listed under **Skipped files** |
-| `ok  - <check> # SKIP <reason>` | the file ran; one check did not | `PASS`, listed under **Partially skipped** |
+| `ok  - <check> # SKIP <reason>` | the file ran, but one check did not | `PASS`, listed under **Partially skipped** |
 
 Both lists print the reason (from `missingNote(key)`, which names the manifest entry and its environment variable), so a green run still shows exactly which fixtures went missing. A test that skips without a directive is reported as a plain `PASS`: that is the bug the directive exists to prevent.
+
+## Guide screenshots
+
+Guide screenshots use Phosphor dark. With the dev server running,
+`npm run guide:shots` refreshes the full set, including curated Library and
+Save States examples. The theme gallery keeps each named theme's dark and light
+views.
+
+`node tools/guide-setup-shot.mjs` regenerates all three ROM setup tabs and the
+theme picker images for Getting Started. Add `--setup-only` to capture just the
+setup tabs. The Fetch screenshot uses example URLs instead of the local
+deployment defaults.
+
+`node tools/guide-monitor-shots.mjs` refreshes the eight Live Monitor images
+using the external Nine demo. It also runs with `npm run guide:shots`.
 
 ## Monitor coverage
 
@@ -92,7 +97,7 @@ load the HTML guides, resolve document links, handle missing pages and keep
 the selected chapter when responses arrive out of order. Dialog size and position
 stay stable during chapter loading on desktop and phone layouts.
 
-## Dialog close controls
+## ROM setup and first-run dialogs
 
 `test/rom-fetch-spec-test.js` checks URL validation, download failures, ROM size
 validation, browser storage and retries that preserve loaded ROMs.
@@ -144,6 +149,8 @@ browser has no such frames), fits phones, and **TRY IT NOW** opens the
 Achievements window. `?ACHIEVEMENTS_PROMO=1` previews it after ROM setup
 without changing its one-time setting.
 
+## Dialog close controls
+
 `test/close-button-spec-test.js` checks accessible names, non-submit activation,
 repeat initialization and title-bar drag isolation. `test/close-button-browser-test.js`
 checks consistent icon and target sizes in scaled and unscaled dialogs on desktop
@@ -183,9 +190,10 @@ is accepted and installation proceeds. Metadata tests reject getters and
 computed expressions without evaluating them.
 
 `test/userport/userport-card-browser-test.js` checks the LED board chooser and
-Custom URL, with the included modem available only in the main Device dropdown, install trust, reload persistence, export and
-removal. It covers dropdown bounds, trust checkbox alignment and device-owned
-relay controls. Scanner tests distinguish binary decoding from code execution,
+Custom URL, install trust, reload persistence, export and removal. It checks
+that the included modem is available only in the main Device dropdown. It
+covers dropdown bounds, trust checkbox alignment and device-owned relay
+controls. Scanner tests distinguish binary decoding from code execution,
 XML namespace identifiers from network URLs and embedded print documents from
 changes to the main page.
 
@@ -199,10 +207,11 @@ switches. Both run with `npm --prefix cli test` and the CLI package build.
 
 `test/iec/iec-device-spec-test.js` checks address reservation and conflicts,
 wired-AND pulls, detached handles, isolated errors, timers, snapshots,
-addressed byte reception, ATN acknowledgement with CLK high and EOI. With local ROMs it runs unmodified KERNAL
-`PRINT#` on the physical IEC lines, both without drives and alongside physical
-drives 8 and 9, and switches between two printer addresses. Existing IEC edge-latency and two-bit drive tests cover shared
-bus timing. The receiver helper is tested against the published serial rules.
+addressed byte reception, ATN acknowledgement with CLK high and EOI. With local
+ROMs it runs unmodified KERNAL `PRINT#` on the physical IEC lines, both without
+drives and alongside physical drives 8 and 9, and switches between two printer
+addresses. The IEC edge-latency and two-bit drive tests cover shared bus
+timing. The receiver helper is tested against the published serial rules.
 
 `test/iec/iec-printer-spec-test.js` checks plugin bus validation and standalone
 loading, MPS pin order, graphics density, repeat columns, position commands,
@@ -211,8 +220,7 @@ text and bitmap feeds, business case, width and partial commands.
 restore, backpressure recovery and Receiving/Idle status.
 `test/iec/iec-card-browser-test.js` checks the shared IEC and User Port install
 review layout on desktop and phone, metadata, findings, replacement and trust,
-independent addresses,
-collision handling, modem coexistence, real KERNAL text and bitmap output,
+independent addresses, collision handling, modem coexistence, real KERNAL text and bitmap output,
 direct browser print invocation, safe two-page PDF output, empty controls,
 activity status, clearing, the IEC card's switch, power-cycle persistence, reload,
 disconnection and phone layout. Browser tests skip without Chromium, and
@@ -223,17 +231,18 @@ live-machine checks skip without local C64 ROMs. All four run in `npm test`.
 `test/drive/d71-format-spec-test.js` covers geometry, split BAM, cross-side
 files, full-disk rollback, formatting, write protection and virtual channels.
 `test/drive/d71-trap-load-spec-test.js` covers KERNAL loading on devices 8/9
-and machine/media restore. Both run in `npm test`; D64/D81 tests cover the
-shared allocation code. Run `node test/assembly64/browser-check.mjs --d71` against
-the dev server for file pickers, TDE routing, format/export, Library and state restore.
+and machine/media restore. Both run in `npm test`. The D64/D81 tests cover the
+shared allocation code. Run `node test/assembly64/browser-check.mjs --d71`
+against the dev server for file pickers, TDE routing, format/export, Library and
+state restore.
 
 ## VIC renderer tests
 
-Compact history, sprite scheduling and fetch-fed graphics have no runtime switches.
-Tracing uses dense history and RAM-based graphics; cartridges also use RAM-based
-graphics. Batching is automatic; tracing and armed collision IRQs select live rendering.
-Test-only reference implementations live in `test/vic2/_vic2-reference-*.js` and are excluded from
-the application build.
+Compact history, sprite scheduling and fetch-fed graphics have no runtime
+switches. Tracing uses dense history and RAM-based graphics, and cartridges also
+use RAM-based graphics. Batching is automatic. Tracing and armed collision IRQs
+select live rendering. Test-only reference implementations live in
+`test/vic2/_vic2-reference-*.js` and are excluded from the application build.
 
 - `vic2-render-history-spec-test.js`: snapshot isolation, pixels and collision/IRQ
   timing on both PAL variants.
@@ -276,8 +285,8 @@ A top-left **COLLISION** label stays visible for 200 ms after the latest
 sprite-to-sprite collision, including while paused. Sprite/graphics overlap
 does not trigger or extend the label.
 These are completed-line buffer snapshots, not the delayed, sticky collision
-registers. Raw framebuffer exports and save states exclude the tint. Default off;
-`?VIC_COLLISION_OVERLAY=0` disables it. Works with WebGL and Canvas 2D.
+registers. Raw framebuffer exports and save states exclude the tint. Default
+off. `?VIC_COLLISION_OVERLAY=0` disables it. Works with WebGL and Canvas 2D.
 
 `node test/vic2/vic2-collision-overlay-spec-test.js` checks classification,
 live/deferred state parity and presentation isolation.
@@ -299,7 +308,7 @@ already enabled. The full run also drives the NEOS mouse from the UI side
 (`neos-check.mjs`): the port select plugs it into the machine, the buttons
 reach it and POTX, motion reaches it under pointer lock, and it follows a port
 swap and a RESET. The harness needs Chrome and local ROMs in
-`roms/`; it mocks Assembly64 and makes no live catalog requests. With the dev
+`roms/`. It mocks Assembly64 and makes no live catalog requests. With the dev
 server on `localhost` instead of 127.0.0.1, pass
 `node test/assembly64/browser-check.mjs --url=http://localhost:5173`. Leave
 the source alone while it runs: the dev server reloads the page on any change
@@ -385,12 +394,12 @@ The VIC-II tests live in `test/vic2/`, the SID ones in `test/sid/`, the CPU
 ones in `test/cpu/`, the CIA ones in `test/cia/`, the 1541, IEC, D64, G64 and
 NBZ ones in `test/drive/`, the datasette, tape, turbo, WAV, DMP and T64 ones in
 `test/tape/`, the interrupt ones in `test/irq/`, and the CLI's in `test/cli/`
-(its own runner, `test/cli/all-test.js`, is what `npm test` in `cli/` runs);
-everything else sits in `test/` itself.
+(its own runner, `test/cli/all-test.js`, is what `npm test` in `cli/` runs).
+Everything else sits in `test/` itself.
 
 | Category | What's locked in |
 | --- | --- |
-| **CPU** | Every opcode and cycle count; legal and illegal cycle audits; Klaus Dormann's exhaustive 6502 functional test (binary resolves via `test/external-assets.json`, skips if absent; the suite's only external-asset test). |
+| **CPU** | Every opcode and cycle count, legal and illegal cycle audits, and Klaus Dormann's exhaustive 6502 functional test (the binary comes from `test/external-assets.json`, and the test skips without it). |
 | **VIC-II core / cycle timing** | Master-cycle ordering, BA/AEC handshake, bad-line and sprite DMA steals, per-cycle bus-kind accounting. |
 | **VIC-II raster + IRQ** | Bauer §3.12 mid-line $D011/$D012 fires, edge-triggered raster IRQ, IRQ pipeline and entry under BA/RDY. |
 | **VIC-II stable raster** | Double-IRQ jitter absorption, stable-raster realignment, BA-contour timing, raster-time spinner and dejitter. |
@@ -399,12 +408,12 @@ everything else sits in `test/` itself.
 | **VIC-II bad-line / FLI / FLD** | Full-line bad-line edge detection, good-line/bad-line transitions, FLI bad-line-every-line, FLD and linecrunch abort, RC-reset timing. |
 | **SID synthesis** | Waveforms, ADSR, ADSR-bug timing, sync, ring mod, test bit, filter mode and cutoff curve, resonance Q, combined waveforms (non-flat byte spread per period), 6581 vs 8580 dim, NOISE+combined LFSR clobbering. |
 | **SID digi / readback / shadow / paddle** | `$D418` DC step, 1-bit PWM digi that survives voices playing underneath (correlation > 0.7), cycle-exact `$D41B`/`$D41C` against a synchronous reference, POTX/POTY 512-cycle sample-and-hold, cycle-sync-on-first-event hook. |
-| **Audio lifecycle / recording** | Foreground/background mute policy; recorder audio uses an independent media clock and tears its bridge down cleanly; browser support is capability-detected; the event backlog is bounded so audio lateness cannot accumulate. |
+| **Audio lifecycle / recording** | Foreground/background mute policy. Recorder audio uses an independent media clock and tears its bridge down cleanly. Browser support is capability-detected. The event backlog is bounded so audio lateness cannot accumulate. |
 | **CIA / 6526** | Timer A/B modes, force-load edge, port arbitration, TOD, IRQ/NMI, SDR stub semantics, VIC bank switch via CIA2 PA. |
 | **Input & UI logic** | Paddle byte builder, 1351 button mapping and POT step of 2 per mouse unit (the real driver arithmetic recovers the delta), NEOS strobe/nibble protocol with right button on POTX and idle reset of the sequencer, light-pen latch, ROM-cache localStorage round trip. |
 | **Shared bus / open-bus** | Open IO1/IO2 and Color-RAM upper-nybble latch reads, `$00/$01` quirk, CPU-internal-cycle bus drive, sprite idle-fetch leak. |
 | **1541 / IEC / D64 / GCR** | 1541 boot, IEC wired-AND and edge-latency model, true drive-clock ratio (including save/restore phase continuity), 2-bit transfer, fast loaders, GCR read path, GCR write-back round trip with write head and write-protect polarity, end-to-end `SAVE` through the real DOS (drives 8 and 9), G64 images (header and table checks, half-track streams, recorded bit rate, DOS LOAD and SAVE from raw tracks, the read circuit: density mismatch, weak-bit noise, per-byte speed maps), nibbler dumps to G64 (LZ stream, NIB table, track cycle and alignment, killer, unformatted and fat tracks, sync reduction, real c64pp dumps when present), SOE gating, no-DOS bootstrap, wildcard LOAD, where a trap-served `$FFD5` LOAD stores the file (secondary address 0 vs. 1, and VERIFY storing nothing), D81 images (layout, BAM, allocation, partitions, error table, the empty-1541 rule, trap loads), and the virtual drive (status, files, directory, writes, commands, blocks) with its KERNAL-level channel test (OPEN, CHKIN, CHRIN, channel 15, SAVE, a D81, TDE on leaving the bus to the 1541). |
-| **Cartridges** | Device-registry loading; Generic / Action Replay / Final Cartridge III / Magic Desk / EasyFlash banking; Ultimax mapping; cartridge I/O, RAM, RESET/FREEZE, and NMI behaviour. |
+| **Cartridges** | Device-registry loading, Generic / Action Replay / Final Cartridge III / Magic Desk / EasyFlash banking, Ultimax mapping, and cartridge I/O, RAM, RESET/FREEZE and NMI behaviour. |
 | **User port and Hayes Modem** | CIA2 port pins against a plugged-in device (wired-AND, PC2 one cycle after a `$DD01` access, FLAG2 into ICR and NMI, timers, error unplugging, save states). Plugin checks, and the install review categories, Base64 information, XML namespaces and encoded-code execution. The modem's 8N1 framing and bit timing, autobaud, Hayes settings, `+++` guard times, Telnet negotiation, phonebook, RTS and DTR. The KERNAL's RS-232 driver against it at 300 and 1200 baud. The LED board example as installed. The browser host's sockets through the relay, and paste pacing. `c64rdy serve` (site proxy, offline cache, relay origin check) and `run --userport`. Speaker synthesis, shared Datasette icons, remembered sound selection, master mute, and unplugging cleanup. The User Port card and its device store in headless Chromium on a dev server of its own (SKIP without Playwright's Chromium). |
 | **RAM Expansion Unit** | 8726 REC register map and readback, stash/fetch/swap/verify transfers, DMA bus arbitration (CPU halted, VIC DMA takes precedence) and the documented transfer rates. |
 | **Datasette** | `.tap` v0/v1/v2 playback, FLAG pulses into CIA1, seeking to a file's lead-in, KERNAL tape LOAD and SAVE, turbo-tape record and load round trip at cycle resolution, `.wav` cassette import (level tracking, edge polarity, sample rates, repair of damaged blocks) and export, DC2N `.dmp` import. |
@@ -415,13 +424,52 @@ everything else sits in `test/` itself.
 
 Run these on demand to dump telemetry. Output is usually written to `/tmp/` or printed to stdout.
 
-The **reference-demo screenshot pass** (`test/commit-screenshots.mjs`) runs the fixed `DEMOS` table headlessly and writes timestamped framebuffer PNGs to a git-ignored output directory, created on demand. It is a human visual check, not a spec test: the filename is plain `.mjs`, `all-test.js` does not gather it, and it makes no assertions. It never deletes old screenshots; successive runs accumulate, so a before/after pair can coexist. After each run it diffs every new shot against the previous run's matching shot and prints which demo seconds changed. Changed shots also get `diff-<demo>-sNN.png` overlays, with unchanged pixels dimmed and changed pixels tinted magenta. Run it only when explicitly requested, including before/after comparisons for render or timing changes.
+The **reference-demo screenshot pass** (`test/commit-screenshots.mjs`) runs the
+fixed `DEMOS` table headlessly and writes timestamped framebuffer PNGs to a
+git-ignored output directory, created on demand. Run it only when explicitly
+requested, including before/after comparisons for render or timing changes.
+
+- It is a human visual check, not a spec test: the filename is plain `.mjs`,
+  `all-test.js` does not gather it, and it makes no assertions.
+- It never deletes old screenshots. Successive runs accumulate, so a
+  before/after pair can coexist.
+- After each run it diffs every new shot against the previous run's matching
+  shot and prints which demo seconds changed.
+- Changed shots also get `diff-<demo>-sNN.png` overlays, with unchanged pixels
+  dimmed and changed pixels tinted magenta.
 
 ```bash
 node test/commit-screenshots.mjs
 ```
 
-The **demo crash/hang status board** (`test/demo-status.mjs`) boots each tracked demo (disc 1) headless and classifies the outcome as `CRASH` (JAM/KIL opcode, PC and time), `runs clean`, or `DISPLAY FROZEN` (a possible silent hang; it is framebuffer-based, since PC sampling cannot tell a silent hang from a healthy interrupt-driven spin). Each verdict prints immediately when its worker finishes, including the disc and elapsed wall time; the final table keeps the complete overview. Each outcome is compared to its expected status (`✓` / `✗ CHANGED`); most entries expect `RUNS`, so the board is first a regression detector over demos that must keep running clean. Each demo loads via the chunked keyboard buffer (the UI path) and runs its per-demo frame budget (around eight minutes of demo time), saving a screenshot **every 10 s** plus the end frame (`<demo>-<YYYYMMDD-HHMMSS>[-sNNN].png`, to a git-ignored output directory created on demand), so a demo's progression, and exactly where it visually breaks, is visible. The demo disk images resolve through the collection roots in `test/external-assets.json`. SID defaults to 8580 to match the UI. Multi-disc demos boot their crash disc directly (for example Mojo disc 4). It is a `*.mjs` tool, so the `all-test.js` runner skips it, like `commit-screenshots.mjs`.
+The **demo crash/hang status board** (`test/demo-status.mjs`) boots each
+tracked demo (disc 1) headless and classifies the outcome:
+
+- `CRASH`: a JAM/KIL opcode, with PC and time.
+- `runs clean`.
+- `DISPLAY FROZEN`: a possible silent hang. The check is framebuffer-based,
+  since PC sampling cannot tell a silent hang from a healthy interrupt-driven
+  spin.
+
+How it runs and reports:
+
+- Each verdict prints as soon as its worker finishes, with the disc and
+  elapsed wall time. The final table keeps the complete overview.
+- Each outcome is compared to its expected status (`✓` / `✗ CHANGED`). Most
+  entries expect `RUNS`, so the board is first a regression detector over
+  demos that must keep running clean.
+- Each demo loads via the chunked keyboard buffer (the UI path) and runs its
+  per-demo frame budget (around eight minutes of demo time).
+- It saves a screenshot **every 10 s** plus the end frame
+  (`<demo>-<YYYYMMDD-HHMMSS>[-sNNN].png`, to a git-ignored output directory
+  created on demand), so a demo's progression, and exactly where it visually
+  breaks, is visible.
+- The demo disk images resolve through the collection roots in
+  `test/external-assets.json`.
+- SID defaults to 8580 to match the UI.
+- Multi-disc demos boot their crash disc directly (for example Mojo disc 4).
+- It is a `*.mjs` tool, so the `all-test.js` runner skips it, like
+  `commit-screenshots.mjs`.
 
 ```bash
 # Crash/hang status board over the tracked demos (screenshots + ✓/✗ vs expected)
@@ -447,7 +495,7 @@ VICE (`x64sc`) is the ground-truth oracle for VIC-II, CPU, sprite and timing que
 
 **Three conventions that bite every time:**
 
-- VICE's monitor `CYC` column is **0-based (0–62)**; our `cycleInLine` and Bauer's spec are **1-based (1–63)**. So **VICE `CYC` = our `cycleInLine − 1`**: a write VICE reports at `CYC 12` lands at our `cycleInLine 13`, the *same* physical cycle. Don't mistake the off-by-one for a timing bug.
+- VICE's monitor `CYC` column is **0-based (0–62)**. Our `cycleInLine` and Bauer's spec are **1-based (1–63)**. So **VICE `CYC` = our `cycleInLine − 1`**: a write VICE reports at `CYC 12` lands at our `cycleInLine 13`, the *same* physical cycle. Don't mistake the off-by-one for a timing bug.
 - Match the two runs by **demo state** (which scene, pose or digit is on screen), never by absolute frame or cycle count. Our boot timing differs from VICE's, so the runs drift apart in wall-clock time.
 - VICE flag polarity is the reverse of common CLI intuition: `-NAME` enables a resource and `+NAME` disables it. For example, `-drive8truedrive` turns true drive on.
 
@@ -459,26 +507,26 @@ node test/ref-compare.mjs <prg> <refPng> [boot=200] [run=80] [refPalette=pepto|c
 
 `test/ref-compare.mjs` boots the KERNAL, loads and runs the PRG, and compares in palette-independent colour-index space. It handles the two common false positives for these references:
 
-- **Palette mismatch.** Testprogs VICE screenshots are usually Pepto, while the emulator default is Colodore. Raw RGB diffs are palette noise; the shared tool quantizes both sides to their own 16-colour palette. If you capture a raw PNG yourself for RGB diffing or eyeballing, set the emulator palette to Pepto first with `setVicPalette('pepto')`.
-- **Crop offset.** VICE PNG row 0 is raster 16 while our framebuffer row 0 is raster 15. The comparator searches small `dx,dy` offsets; `PERFECT (1-line crop offset)` is a pass.
+- **Palette mismatch.** Testprogs VICE screenshots are usually Pepto, while the emulator default is Colodore. Raw RGB diffs are palette noise. The shared tool quantizes both sides to their own 16-colour palette. If you capture a raw PNG yourself for RGB diffing or eyeballing, set the emulator palette to Pepto first with `setVicPalette('pepto')`.
+- **Crop offset.** VICE PNG row 0 is raster 16 while our framebuffer row 0 is raster 15. The comparator searches small `dx,dy` offsets, and `PERFECT (1-line crop offset)` is a pass.
 
 VICE's external Pepto palette still runs through its gamma and contrast curve. Tiny residual index diffs confined to 1px features, where position matches and only colour differs, are usually this curve rather than a rendering bug. For those cases, read the VIC registers over the monitor (`m d027 d02e`, masking colour-register reads with `& 0x0f`) before chasing pixels.
 
 When the shared comparator does not fit (no reference PNG, or you need
 breakpoints and traces rather than pixels), capture raw:
 
-**Capture style A, headless one-shot screenshot** (fast, fully deterministic; best for pixel diffs):
+**Capture style A, headless one-shot screenshot** (fast and fully deterministic, best for pixel diffs):
 
 ```bash
 x64sc -VICIImodel 0 -warp -autostart-warp +drive8truedrive -autostartprgmode 1 \
   -limitcycles <N> -exitscreenshot /tmp/vice.png -autostart "/path/to/demo.prg"
 ```
 
-The PAL screenshot is 384×272, the same crop as our `frameBuffer`, so pixels align directly. `-limitcycles` + `-exitscreenshot` is reproducible; warp + a hand-driven monitor is not. Autostarted PRGs need enough budget to clear boot, injection, RUN, and settle: about 9M cycles for a 9 s run. Around 3M cycles often lands on bare `READY.` before the program has run.
+The PAL screenshot is 384×272, the same crop as our `frameBuffer`, so pixels align directly. `-limitcycles` + `-exitscreenshot` is reproducible, but warp + a hand-driven monitor is not. Autostarted PRGs need enough budget to clear boot, injection, RUN, and settle: about 9M cycles for a 9 s run. Around 3M cycles often lands on bare `READY.` before the program has run.
 
 **Capture style B, monitor** (breakpoints, register and memory watches, single-step): launch with a monitor socket and script it over TCP.
 
-- **Remote text monitor** (`-remotemonitor -remotemonitoraddress ip4://127.0.0.1:PORT`): connect, wait for boot or a `-limitcycles` halt, send newline-terminated commands. `break exec $XXXX` sets a checkpoint; on each hit `r` dumps registers including **LIN/CYC** (raster and cycle-in-line), `m d011 d011` reads memory, `save "<file>" 0 <start> <end>` dumps memory while stopped, `x` resumes, `screenshot "out.png" 2` saves a PNG.
+- **Remote text monitor** (`-remotemonitor -remotemonitoraddress ip4://127.0.0.1:PORT`): connect, wait for boot or a `-limitcycles` halt, send newline-terminated commands. `break exec $XXXX` sets a checkpoint. On each hit `r` dumps registers including **LIN/CYC** (raster and cycle-in-line), `m d011 d011` reads memory, `save "<file>" 0 <start> <end>` dumps memory while stopped, `x` resumes, `screenshot "out.png" 2` saves a PNG.
 - **Binary monitor** (`-binarymonitor -binarymonitoraddress ip4://127.0.0.1:PORT`): a framed binary protocol. Set `exec`/`store`/`load` checkpoints, advance one instruction (then read registers for `LIN`/`CYC`), or store-watch a register. Lower-level, but scriptable to thousands of samples (per-instruction `(PC, LIN, CYC)` traces and per-line register store-watches).
 
 **The workflow that works:**
@@ -486,7 +534,7 @@ The PAL screenshot is 384×272, the same crop as our `frameBuffer`, so pixels al
 1. Reach the scene in VICE: checkpoint the demo's inner-loop routine and advance N hits to a stable frame.
 2. Capture VICE ground truth: a per-instruction `(PC, LIN, CYC)` trace, and/or per-line register stores with their `CYC`, and/or a screenshot.
 3. Build the **same** trace headlessly from our emulator: drive `machine._runMasterCycle()` in a loop (19656 cycles = one PAL frame) and record `(cpu.pc, vic2.raster, vic2.cycleInLine − 1)` at each `cpu.atInstructionBoundary()`. Boot with about 200 warm-up frames before `loadPRG` + `injectRun`, or KERNAL init clobbers the injected RUN.
-4. Diff by **PC**, not by time; the instruction stream is identical. A divergent `CYC` for the same PC points straight at the cycle where our timing differs. A `CYC` *gap* on one side is a CPU stall (bad-line or sprite-DMA BA) that the other side doesn't have.
+4. Diff by **PC**, not by time: the instruction stream is identical. A divergent `CYC` for the same PC points straight at the cycle where our timing differs. A `CYC` *gap* on one side is a CPU stall (bad-line or sprite-DMA BA) that the other side doesn't have.
 
 ### CIA testprogs
 
@@ -513,9 +561,9 @@ node test/reu-testprog-run.mjs <prg> [--size=512] [--image=<file.reu>]
 node test/reu-testprog-sweep.mjs                       # all of them
 ```
 
-Paths come from `test/external-assets.json` (the suite itself, and BluREU's
-`blu.reu`; `reudetect` checks for that data file, not just for the hardware,
-and skips without it).
+Paths come from `test/external-assets.json`: the suite itself, and BluREU's
+`blu.reu`. `reudetect` checks for that data file, not just for the hardware,
+and skips without it.
 
 Both dump the border colour and the decoded text screen, which is how these tests
 report. Run `QuickReuTest-1.1.1` (Wolfgang Moser) first: it prints
@@ -526,14 +574,14 @@ each mismatch.
 
 The SID testprogs are driven headlessly: boot, load, run, then read the border / `$d7ff` verdict. Each program's own captured register stream is also re-rendered through the shipping worklet, to check that the selected engine actually carried it. Anything that fails or looks odd is re-run under VICE 3.10 and compared.
 
-A full sweep covers all 26 folders across both chip models. In outcome: every
-folder with an automatic verdict passes, lands on the real-hardware value, or
-fails exactly as VICE 3.10 does; the failures that remain (`noisewriteback` /
-`wb_testsuite`'s combined-noise family) are a shared reSID limit, not a local
-gap, and the trade-off went to `noiselfsrinit` matching hardware. The
-bitmap-plot and analog-meter programs have no automatic verdict. The standing
-summary lives in [Component status](COMPONENT-STATUS.md); what stays here is
-how to drive the suite and what trips it up.
+A full sweep covers all 26 folders across both chip models. Every folder with
+an automatic verdict passes, lands on the real-hardware value, or fails exactly
+as VICE 3.10 does. The failing ones (`noisewriteback` / `wb_testsuite`'s
+combined-noise family) are a shared reSID limit, not a local gap, and the
+trade-off favours `noiselfsrinit` matching hardware. The bitmap-plot and
+analog-meter programs have no automatic verdict. The standing summary lives in
+[Component status](COMPONENT-STATUS.md). This section covers how to drive the
+suite and what trips it up.
 
 **Gotchas that make this suite look broken when it isn't:**
 
@@ -542,9 +590,27 @@ how to drive the suite and what trips it up.
 - **`bitfade/delaynoise` is timing-dependent.** The same binary returns different values purely from a different frame budget (2.5M–4.4M cycles apart on the 8580), so a single-shot comparison measures sampling noise.
 - **Readme reference values can predate your VICE by years.** `bitfade`'s are from VICE r32106 and list `delayenv3` as `$2c`, where both VICE 3.10 and this emulator give `1`. Re-measure before treating a mismatch as a gap.
 
-**Comparing rendered audio against VICE.** Waveform correlation is the wrong tool: the two sides come from separate machine runs, so phase is unrelated, and short repeating test patterns give a lag search many near-equal maxima. Landmark fingerprinting (Shazam-style: keep spectral peaks, hash peak pairs, then recover the offset from a histogram of hash time-deltas) works instead. It is insensitive to level, and the alignment falls out of the match rather than having to be fitted first. Calibrate before reading any score: a file against itself scores 100 % at zero offset, two *unrelated* tunes score about 17 % at a scattered offset, and two correct implementations of the same audio land around 75 % at one sharp offset. On that scale the WASM engine against VICE reSID scores a **median 71 %** over the six PRG scenes on both models and **84 %** over the wrapped `csid-light-tests` tunes, each at a consistent offset: the signature of the same audio through two implementations.
+**Comparing rendered audio against VICE.** Waveform correlation is the wrong
+tool: the two sides come from separate machine runs, so phase is unrelated, and
+short repeating test patterns give a lag search many near-equal maxima.
+Landmark fingerprinting works instead (Shazam-style: keep spectral peaks, hash
+peak pairs, then recover the offset from a histogram of hash time-deltas). It
+is insensitive to level, and the alignment falls out of the match rather than
+having to be fitted first.
 
-Rendering `.sid` files for such a comparison is the unreliable part. A silent or near-silent render will still produce a plausible-looking score from coincidental hash collisions, so **always check that both sides actually contain audio before trusting a number**. Failure modes seen so far, none of which announce themselves:
+Calibrate before reading any score:
+
+- A file against itself scores 100 % at zero offset.
+- Two *unrelated* tunes score about 17 % at a scattered offset.
+- Two correct implementations of the same audio land around 75 % at one sharp
+  offset.
+
+On that scale the WASM engine against VICE reSID scores a **median 71 %** over
+the six PRG scenes on both models and **84 %** over the wrapped
+`csid-light-tests` tunes, each at a consistent offset: the signature of the
+same audio through two implementations.
+
+Rendering `.sid` files for such a comparison is the unreliable part. A silent or near-silent render will still produce a plausible-looking score from coincidental hash collisions, so **always check that both sides actually contain audio before trusting a number**. Known failure modes, none of which announce themselves:
 
 - A PSID whose `init` runs before the KERNAL has booted stays nearly mute.
 - A driver called as a plain subroutine instead of from an interrupt can sit in its stopped state, rewriting `$D418` to zero every frame. Drive `play` from a raster IRQ, and reinstall the vector after every `init`, since a driver's own init may restore the KERNAL default.
@@ -556,7 +622,7 @@ Rendering `.sid` files for such a comparison is the unreliable part. A silent or
 
 ## Coverage
 
-There is no coverage tool in the dependencies; Node's own V8 coverage is enough.
+There is no coverage tool in the dependencies. Node's own V8 coverage is enough.
 Every test process writes a JSON file into the directory named by
 `NODE_V8_COVERAGE`, and `tools/coverage.mjs` folds them into line coverage per
 `src/` file (a code line counts when any of its characters ran in any process):
@@ -575,8 +641,8 @@ Read the number in two parts:
   blocks and engine-specific branches.
 - **About half of all of `src/`.** The rest has no Node entry point:
   `main.js`, `media.js`, `input.js`, the Retro Vibes scenes, the dialogs,
-  tooltips and splash run only in a browser, and the suite does not drive one;
-  the screenshot and demo tools cover them by hand. Two entries in that list
+  tooltips and splash run only in a browser, and the suite does not drive one.
+  The screenshot and demo tools cover them by hand. Two entries in that list
   are artefacts: `sid-filter.js` and `sid-worklet.js` are exercised, but
   through a loader that evaluates them in a `vm` context, so V8 credits the
   evaluated script rather than the file.
@@ -588,8 +654,8 @@ build the same way: VIC-II construction and render harnesses and a full-frame
 equivalence compare, tape and turbo fixtures, G64 and NIB images built from the
 format layouts, and a small stand-in DOM for the UI tests (elements, classes, a
 selector engine, events, rects the test assigns). The DOM stub does no layout
-and does not pretend to be a browser; what it does not model, the tests do not
-assert on. None of them are registered as tests.
+and does not pretend to be a browser. The tests do not assert on what it does
+not model. None of them are registered as tests.
 
 ## PRG-building helpers
 
@@ -614,7 +680,7 @@ helpers and live model toggles for triaging behaviour in the browser.
 ## Debug console (DevTools)
 
 The running machine is the `machine` global (`window.machine`), and the UI
-facade over it is `window.c64`; the trace and inspection helpers below are
+facade over it is `window.c64`. The trace and inspection helpers below are
 `c64Trace` / `c64Vic` / `c64Bus`.
 
 ```js
@@ -656,7 +722,7 @@ c64Bus.traceDump(64)            // print + return last N entries (oldest first)
 ### SID transport and clock drift
 
 The worklet sends one summary report per second of its own clock. Console
-logging is off by default; opt in with:
+logging is off by default. Opt in with:
 
 ```js
 c64Trace.sidDiag = true    // plain property, unlike avMarkerOn(); a reload clears it
@@ -687,7 +753,8 @@ an order of magnitude larger than most real ones.
   clock re-anchor (init, reset, `resync`, desync snap, backlog fast-forward)
   voids the history. A re-anchor is never reported as a rate.
 - A period with no writes clears `drift` until a fresh window fills.
-  `driftAvg` retains its last reading and span; its anchor survives the gap.
+  `driftAvg` keeps its last reading and span, and its anchor survives the
+  gap.
 - A main-thread stall is a position step, not a rate difference. It shows up as
   a temporary change in `drift` while the step is inside its window, whereas a
   real rate difference persists. Longer `driftAvg` spans dilute the step.
@@ -711,14 +778,14 @@ c64Trace.audioLatency()    // baseLatency + outputLatency of the live path
 The marker persists nothing (no localStorage, no cookie, no window flag), so a
 reload clears it and you have to switch it back on. That is deliberate: a debug
 tap that survives a reload comes back on a later visit as an unexplained flash
-and pip. It also means `avMarkerOn()` is the only way in; assigning
+and pip. It also means `avMarkerOn()` is the only way in: assigning
 `c64Trace.avMarker` does nothing. The rAF loop calls `avMarkerEnabled()` every
 presented frame, so it reads one module-local boolean and nothing else. Do not
-reintroduce a storage or URL lookup behind it.
+put a storage or URL lookup behind it.
 
 Record with the marker on, then find the flashes and the pips in the file and
-compare their times. A growing gap is the audio clock falling behind; a constant
-one is pipeline and device latency:
+compare their times. A growing gap is the audio clock falling behind. A
+constant one is pipeline and device latency:
 
 ```bash
 # Flash times: white frames stand out in per-frame average luma
@@ -733,7 +800,7 @@ device latency shows up live but never in the file.
 
 ### VIC frame trace and state snapshots (Cmd+Shift+S)
 
-**`Cmd+Shift+S` on macOS, `Ctrl+Shift+S` elsewhere** (both work on either), downloads a debug snapshot of the machine: a `c64-snapshot-<timestamp>.json` state dump plus a sibling `c64-snapshot-<timestamp>.png` of the rendered frame. It is handled *before* the "is the machine running" gate, so a JAMmed or paused machine can still be inspected. The JSON embeds the same PNG as `framebufferPng`, so the one file is self-contained; the sibling `.png` is just for quick preview. (Bound in `input.js`; the download itself is `downloadSnapshot()` in `media.js`.)
+**`Cmd+Shift+S` on macOS, `Ctrl+Shift+S` elsewhere** (both work on either), downloads a debug snapshot of the machine: a `c64-snapshot-<timestamp>.json` state dump plus a sibling `c64-snapshot-<timestamp>.png` of the rendered frame. It is handled *before* the "is the machine running" gate, so a JAMmed or paused machine can still be inspected. The JSON embeds the same PNG as `framebufferPng`, so the one file is self-contained. The sibling `.png` is just for quick preview. (Bound in `input.js`. The download itself is `downloadSnapshot()` in `media.js`.)
 
 The snapshot's `vicFrameDebug` block is where the VIC frame trace lands: per-pixel `borderBuffer` / `graphicsPriorityBuffer` / `spriteOwnerBuffer` maps plus per-line register and flag traces (`frameTraceHBorder`, `frameTraceVBorder`, `frameTraceLineD011`, `frameTraceLineD016`, `frameTraceLineD015`, …), indexed `raster * 64 + cycle`. Combined with `framebufferPng` this answers questions like "is this side-border garbage the border being *open* or *closed*?" pixel by pixel.
 
@@ -749,7 +816,7 @@ c64Trace.status()    // check whether it's currently capturing
 
 **Performance.** Tracing selects live per-cycle rendering, dense capture and
 RAM-based graphics, and accumulates whole-frame diagnostic maps. Sprite idle
-skipping and selective fixups remain active. Expect a frame-rate drop with
+skipping and selective fixups stay active. Expect a frame-rate drop with
 tracing enabled. `c64Trace.disable()` restores the normal rendering path.
 
 
@@ -761,7 +828,7 @@ Color RAM reads combine its upper nibble with the stored low nibble and re-drive
 the latch. Writes to `$00/$01` leave the VIC phi1 byte in underlying RAM.
 
 Sprite idle fetches sample the separate VIC internal latch. CPU internal cycles
-perform discarded reads. These behaviours are always enabled; `c64Bus.status()`
+perform discarded reads. These behaviours are always enabled. `c64Bus.status()`
 and bus tracing expose their state.
 
 #### Per-cycle bus trace

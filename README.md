@@ -33,10 +33,10 @@ the drive chattering, the border flashing under a fastloader, a proper CRT glow 
 flat pixels. If you weren't, it should be worth a look anyway. You get the whole machine on
 your desk in 3D or even VR.
 
-Underneath, it is a real emulator. Every chip is written from specs in modern JavaScript and WASM (SID),
-then held to real hardware, with VICE as an oracle alongside the Lorenz and Klaus Dormann
-test suites, C64 hardware test programs, and real games and demos. 2,400+ tests in this repository keep
-it that way.
+Underneath, it is a real emulator. Every chip is written from specs in modern JavaScript and
+WASM (SID), then held to real hardware. VICE serves as an oracle alongside the Lorenz and
+Klaus Dormann test suites, C64 hardware test programs, and real games and demos. 2,600+ tests
+in this repository keep it that way.
 
 **▶ Play it live at [c64ready.com](https://www.c64ready.com)**
 
@@ -45,14 +45,14 @@ it that way.
 ## Features
 
 - **Get started quickly**: it runs in the browser, and installs as an app on desktop or phone if you want (with offline support)
-- **Built for PAL software**: cycle-based CPU and video timing, dual SID sound and a true 1541 with its own CPU for custom fastloaders. See [compatibility limits](docs/KNOWN-ISSUES.md).
-- **See inside the machine**: [Live Monitor (Beta)](docs/GUIDE-MONITOR.md) connects visual activity to plain-language explanations. Pause to explore a frame, its code, graphics, sound and memory.
+- **Built for PAL software**: cycle-based CPU and video timing, dual SID sound and a true 1541 with its own CPU for custom fastloaders. See [compatibility limits](docs/KNOWN-ISSUES.md)
+- **See inside the machine**: [Live Monitor (Beta)](docs/GUIDE-MONITOR.md) connects visual activity to plain-language explanations. Pause to explore a frame, its code, graphics, sound and memory
 - **Retro Vibes**: the C64, drive and monitor as a 3D model with your live screen on the glass, in five nostalgic scenes
 - **Load your collection**: drop a `.d64`, `.d81`, `.g64`, `.nbz`, `.prg`, `.tap`, `.wav`, `.dmp`, `.crt`, `.t64`, `.sid` or `.reu` on the screen and it works out the rest
 - **Play it the way you like**: a gamepad in either port, the keyboard, or a touch joystick on your phone
 - **Call a BBS**: use a C64 terminal with the built-in [Hayes Modem](docs/GUIDE-MEDIA.md#hayes-modem) for TCP/Telnet connections, with a relay supplied by `c64rdy serve`
 - **Make it yours**: arrange the side-panel cards or hide the ones you never touch
-- **Your old cassettes may play again**: automatic recovery functionality for your old tapes, both originals and turbo compilations
+- **Your old cassettes may play again**: automatic recovery for worn tapes, originals and turbo compilations alike
 - **RAM Expansion**: a 1700, 1764, 1750, 1750 XL or up to 16 MB, for the demos that ask for it
 - **Keep and share**: named save states with instant load, and MP4 recording of the whole window
 
@@ -198,16 +198,18 @@ the chat are the one part that talks to a server of ours. Loaded files are match
 the list of games with achievements in the browser, so only those games are looked up. An
 account is a name and a passkey (no email, no password), and its achievements, best scores
 and activity are public. Sign-ins are logged with the IP address and browser for 90 days,
-for the admin only. The chat connects only once it is opened, and the server logs
+for the admin only. The chat connects only once it is opened. The server logs its
 messages, joins, leaves and moderation with the username and IP address for 90 days
 (`CHAT_LOG_DAYS`) so abuse and crime can be investigated. The admin's live view shows only a
-keyed hash of the address. The site sets no cookies and loads no third-party scripts. The only telemetry is a few empty marker pages the
-app requests (`/pwa.html`, `/pwa-installed.html`, `/roms-loaded.html`, `/roms-vice.html`,
-`/returned.html`, and one `/roms-theme-<theme>.html` per built-in theme plus `custom` for
-imported ones, see `src/main.js`) so the host's server-side statistics (Netlify Analytics)
-can count how many sessions run installed or with ROMs, how many return with their ROMs
-already set up, and which theme people set their ROMs up in. They carry no payload and no
-identifier, and an imported theme's name never leaves the browser.
+keyed hash of the address. The site sets no cookies and loads no third-party scripts.
+
+The only telemetry is a few empty marker pages the app requests: `/pwa.html`,
+`/pwa-installed.html`, `/roms-loaded.html`, `/roms-vice.html`, `/returned.html`, and one
+`/roms-theme-<theme>.html` per built-in theme plus `custom` for imported ones (see
+`src/main.js`). The host's server-side statistics (Netlify Analytics) count them. That shows
+how many sessions run installed or with ROMs, how many return with their ROMs already set up,
+and which theme people set their ROMs up in. The pages carry no payload and no identifier,
+and an imported theme's name never leaves the browser.
 
 ## License
 

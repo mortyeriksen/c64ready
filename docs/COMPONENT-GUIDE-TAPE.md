@@ -8,49 +8,47 @@ Tape stores programs as timed signals on a cassette. Loading involves both trans
 
 ## The story
 
-A cassette keeps data in a physical sequence. To reach something later, the
-transport has to move the tape past the head. Position, winding and recognizing
-the start of a recording are therefore part of using the medium, rather than
-background details hidden behind a filename.
+A cassette stores data in order along the tape. To reach something later, the
+tape has to wind past the head. Position, winding and finding the start of a
+recording are part of using tape, not details hidden behind a filename.
 
-Commodore's Datasette connects the cassette mechanism to computer-oriented read,
-write, sense and motor signals. The
+Commodore's Datasette links the cassette mechanism to read, write, sense and
+motor signals the computer understands. The
 [1530 User's Manual](https://retro-bobbel.de/zimmers/cbm/manuals/drives/1530_Datasette_Users_Manual.pdf)
-introduces the controls and loading workflow. Inside the C64, software still
-has to interpret the timing of the arriving pulses.
+covers the controls and how to load. Inside the C64, software has to make sense
+of the timing of the pulses as they arrive.
 
-That leaves room for different recording schemes. A custom loader can use a
-different way to recognize pulses, synchronize with a block or represent data.
-The same cassette transport can therefore serve several kinds of software
-loader. The pulse scope makes this underlying timing visible without assuming
-that every program uses the same encoding.
+That leaves room for different recording schemes. A custom loader can have its
+own way to spot pulses, lock onto a block or encode data. So one cassette
+mechanism can serve many kinds of loader. The pulse scope shows this timing
+without assuming every program uses the same encoding.
 
 ## Follow the timing into the program
 
-The useful information is the interval between pulse events:
+What matters is the time between pulses:
 
-1. Movement past the tape head produces a read signal.
+1. Tape moving past the head produces a read signal.
 2. The C64 receives those events through CIA1's FLAG input.
 3. The loader measures timing and applies its decoding rules.
 4. Decoded bytes are checked, stored or passed to another loading stage.
 
-A repeated pattern of similar pulse lengths might be a synchronization region.
-A varied pattern might contain encoded data. The waveform alone is not enough
-to name a file or assign a bit value, because the interpretation belongs to the
-loader. The [Datasette model](DATASETTE-ARCHITECTURE.md) follows the signal into
-the machine's timing and recording paths.
+A run of similar pulse lengths might be a sync region. A mixed pattern might be
+encoded data. The waveform alone cannot name a file or give a bit its value,
+because only the loader knows how to read it. The
+[Datasette model](DATASETTE-ARCHITECTURE.md) follows the signal into the
+machine's timing, playback and recording paths.
 
-TAP images preserve pulse lengths. For ordinary full-wave TAP entries, the scope
-draws a representative square-wave shape from that duration. The width is useful
-evidence, but the drawn duty cycle is not an oscilloscope measurement of a real
-electrical pin. Recording uses the pulse data being written. See the
+TAP images store pulse lengths. For ordinary full-wave TAP entries, the scope
+draws a square wave of that length. The width is real data. The drawn duty
+cycle is not, since no real pin was measured. While recording, the scope shows
+the pulses being written. See the
 [VICE TAP specification](https://vice-emu.sourceforge.io/vice_17.html).
 
 ## Fun fact: PLAY can stay down while the tape stops
 
-The transport key and the computer-controlled motor are separate. A program can
-stop the motor while PLAY is still engaged. That is why Monitor shows both
-states, and why a stationary tape need not mean that someone pressed STOP.
+The PLAY key and the motor the computer controls are separate. A program can
+stop the motor while PLAY is down. That is why Monitor shows both, and why a
+tape that is not moving does not mean someone pressed STOP.
 The motor, sense and read connections are described in the
 [Datasette signal path](DATASETTE-ARCHITECTURE.md#1-signal-path).
 
@@ -65,20 +63,18 @@ The motor, sense and read connections are described in the
 | Read pulses | Carry the recorded data's timing. |
 | Write signal | Supplies pulses while recording. |
 
-The [Datasette model](DATASETTE-ARCHITECTURE.md) explains pulse playback, recording and the connection to machine timing.
-
 ## Try it in Monitor
 
 1. Open **Storage → Tape** while a tape loader is running.
 2. Choose the play icon to continue loading, then compare the transport key, motor state and tape position with the pulse scope.
 3. Use **Zoom ×2** to look at a shorter timing window. The scope shows pulse counts and timing ranges, without selecting individual pulses.
-4. Pause to keep the displayed window, then compare the loader's Code and Controls evidence.
+4. Pause to keep the window on screen, then compare it with the loader's Code and Controls readings.
 
 ## What the readings can tell you
 
-Tape percentage describes position in the available tape stream. It is not a promise that a particular program is that far through loading. A stream can contain pauses, several files or a loader that interprets data differently.
+Tape percentage is the position in the whole tape stream. It does not mean a given program is that far through loading. A stream can hold pauses, several files or a loader that reads data its own way.
 
-The Monitor observes transport state without moving the tape to another position.
+Monitor reads the transport state without moving the tape.
 
 ## Continue exploring
 

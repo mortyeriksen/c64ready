@@ -8,48 +8,48 @@ The disk drive is a computer beside the computer. It can run its own program whi
 
 ## The story
 
-Commodore put a processor, working memory and disk operating system inside the
-1541. The C64 sends commands over a serial connection, while the drive does the
-mechanical and data-handling work. Its operating system is in the drive's ROM,
-not a program that must occupy the C64's RAM before every disk operation.
+Commodore put a processor, working memory and a disk operating system inside
+the 1541. The C64 sends commands over a serial connection, and the drive does
+the mechanical and data work. Its operating system lives in the drive's ROM,
+so it never has to take up C64 RAM.
 
-The programmable drive opens another possibility. A loader can place code in
-the drive and run a cooperating routine on the C64. The two machines can then
-use a transfer method tailored to the program. Commodore's
+Because the drive is programmable, a loader can put code in the drive and run a
+matching routine on the C64. The two machines can then use a transfer method
+made for that program. Commodore's
 [1541 User's Guide](https://retro-bobbel.de/zimmers/cbm/manuals/drives/1541_Users_Guide.pdf)
-actually documents commands for writing and executing drive memory.
+documents commands for writing and running drive memory.
 
-For a demo, loading and presentation become a coordination problem. Disk work,
-serial communication, decompression, music and graphics must fit together.
-Seeing the drive beside the C64 in Monitor is a reminder that a loader can
-involve two programs and two memories, not just a file slowly appearing in RAM.
+For a demo, loading while the show goes on is a juggling act. Disk work, serial
+transfer, unpacking, music and graphics must all fit together. Seeing the drive
+beside the C64 in Monitor is a reminder that a loader can involve two programs
+and two memories, not just a file slowly filling RAM.
 
 ## Follow a disk read
 
 A file read passes through several layers:
 
-1. The head moves to a track, while the disk rotates beneath it.
-2. The read electronics recover an encoded stream from the magnetic surface.
-3. Drive-side code interprets that stream and finds the required data.
+1. The head moves to a track while the disk spins beneath it.
+2. The read electronics pick up an encoded stream from the magnetic surface.
+3. Code in the drive decodes that stream and finds the data it needs.
 4. The serial protocol carries data to the C64.
 5. The receiving program decides where to store it and whether to unpack it.
 
-The physical encoding is called Group Coded Recording, or GCR. A media-byte rate counts activity at a
-different layer from useful program bytes arriving in C64 RAM. Reading framing,
-waiting for the desired sector to rotate past, or rereading a track can all
-produce behaviour that a simple progress percentage would hide.
+The encoding on the disk is called Group Coded Recording, or GCR. A media-byte
+rate counts bytes on the disk, not program bytes arriving in C64 RAM. Reading
+framing, waiting for the right sector to spin past, or rereading a track all
+take time that a simple progress percentage would hide.
 
 In **true drive** mode, Monitor shows sampled head positions and the drive CPU's
-program counter. In **accelerated** mode, the file/channel rate is more useful
-than a mechanical story. These are different execution paths, so their rates
-should not be treated as measurements of exactly the same stream.
+program counter. In **accelerated** mode, the file/channel rate tells you more
+than a mechanical trace would. The two modes run different code paths, so do not
+compare their rates as if they measured the same stream.
 
 ## Fun fact: the drive has a tiny workshop of its own
 
-The 1541's 2 KB of RAM is just one thirty-second of the C64's 64 KB. Yet code can
-run there. The manual's programming chapter includes `MEMORY-WRITE` and
-`MEMORY-EXECUTE`, making the drive's ability to run uploaded routines an exposed
-feature, rather than something added by an emulator.
+The 1541's 2 KB of RAM is just one thirty-second of the C64's 64 KB, but code
+can run there. The manual's programming chapter lists `MEMORY-WRITE` and
+`MEMORY-EXECUTE`. Running uploaded routines is a documented drive feature, not
+an emulator trick.
 
 ## How it connects
 
@@ -70,13 +70,13 @@ The [drive model](DRIVE-ARCHITECTURE.md) explains the emulator's disk mechanism,
 1. Open **Storage** while a disk program is loading and select **Drive 8** or **Drive 9**.
 2. Choose the play icon to continue loading. In true drive mode, compare the head-position trail with the drive CPU address, motor and LED readings.
 3. In accelerated mode, follow the file/channel rate instead of expecting a mechanical trace.
-4. Compare those observations with Memory changes, without assuming they identify a particular file or destination.
+4. Compare those readings with Memory changes. They do not tell you which file is loading or where it goes.
 
 ## What the readings can tell you
 
-A motor or indicator sample is evidence of that signal. It does not prove a particular sector was read, identify the destination in RAM or measure loading progress.
+A motor or LED sample shows only that signal. It does not tell you which sector was read, where the data went in RAM or how far loading has got.
 
-Accelerated loading can bypass a cycle-level motor timeline. Monitor labels that mode rather than inventing mechanical activity.
+Accelerated loading can skip the cycle-level motor timeline. Monitor labels that mode instead of making up mechanical activity.
 
 ## Continue exploring
 

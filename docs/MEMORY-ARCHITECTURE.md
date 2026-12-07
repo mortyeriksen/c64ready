@@ -15,8 +15,9 @@ is the address-space router: it owns C64 RAM and color RAM, caches the active
 mapping supplied by an attached cartridge device, and decides, for every
 address, whether an access hits RAM, a ROM, an I/O chip, color RAM, a
 cartridge, or the open bus. The I/O chips and cartridge-specific state machines
-live elsewhere; Memory just dispatches to them. See
-the [machine orchestrator](MACHINE-ARCHITECTURE.md) for how Memory is wired into the system.
+live elsewhere. Memory just dispatches to them. See the
+[machine orchestrator](MACHINE-ARCHITECTURE.md) for how Memory is wired into
+the system.
 
 ---
 
@@ -79,7 +80,7 @@ Addresses `$00`/`$01` are the 6510's on-chip I/O port, **not** RAM, so they are
 special-cased at the top of `read`/`write` before the table dispatch:
 
 - **`$00` = DDR**, **`$01` = data latch**. Power-up is `DDR=$00` / latch=`$00`.
-- **Reads return pins, not the latch**: output bits (DDR=1) read the latch; input
+- **Reads return pins, not the latch**: output bits (DDR=1) read the latch, and input
   bits (DDR=0) read the pin. Bits 0,1,2 (LORAM/HIRAM/CHAREN) have pull-ups → 1,
   and bit 4 is the **cassette sense** input (from the datasette). So a raw
   power-up `DDR=$00` reads back as `$17`, which still selects KERNAL+BASIC+I/O,
@@ -87,11 +88,11 @@ special-cased at the top of `read`/`write` before the table dispatch:
 - **Writes store all 8 bits in the latch regardless of DDR** (DDR only gates
   whether a bit *drives* its pin, applied at read time). The KERNAL relies on
   this: it writes `$01` before raising DDR to `$2F`.
-- **Datasette MOTOR** (bit 5, output) is driven from the latch on write; the
+- **Datasette MOTOR** (bit 5, output) is driven from the latch on write. The
   cassette **SENSE** (bit 4, input) feeds the `$01` read.
-- A 6510-specific open-bus quirk: a
-  write to `$00`/`$01` keeps the CPU's data drivers tri-stated, so the byte the
-  VIC drove during phi1 lands in the underlying RAM.
+- A 6510-specific open-bus quirk: a write to `$00`/`$01` keeps the CPU's data
+  drivers tri-stated, so the byte the VIC drove during phi1 lands in the
+  underlying RAM.
 
 **Banking** (`_rebuildMemoryMap`) reads the port **pins** (`(cpuPort & cpuDDR) |
 (0x07 & ~cpuDDR)`) to extract LORAM/HIRAM/CHAREN, then maps each page per the PLA
@@ -107,7 +108,7 @@ truth table:
 
 ROM is a **read shadow**: a page mapped to ROM still takes writes into the RAM
 underneath (ultimax ROM pages drop them instead). Cartridge modes
-(8k/16k/ultimax) override the table above; see §6.
+(8k/16k/ultimax) override the table above (see §6).
 
 ---
 
@@ -117,8 +118,8 @@ underneath (ultimax ROM pages drop them instead). Cartridge modes
 |----------|---------------|-------------------|---------|
 | `read(addr)` | **yes** (device reads clear flags / advance state) | yes | normal CPU reads |
 | `write(addr, val)` | yes | yes (except `$00`/`$01`) | normal CPU writes |
-| `dmaRead(addr)` / `dmaWrite(addr, val)` | yes | yes | an external bus master (the REU); identical to `read`/`write` except the 6510 port at `$00`/`$01` does not answer |
-| `peek(addr)` | **no**, never pokes a device; returns the bus latch for I/O pages | no | VIC sampling the byte a BA-stalled CPU drives (Bauer §3.14.6 invalid c-reads) |
+| `dmaRead(addr)` / `dmaWrite(addr, val)` | yes | yes | an external bus master (the REU). Identical to `read`/`write` except that the 6510 port at `$00`/`$01` does not answer |
+| `peek(addr)` | **no**, never pokes a device. Returns the bus latch for I/O pages | no | VIC sampling the byte a BA-stalled CPU drives (Bauer §3.14.6 invalid c-reads) |
 | `peekForCpu(addr)` | **no** read side effects, but returns the value an I/O **register** read would place on the bus (`_peekIO`) | no | CPU opcode predecode (`peek(pc)`), so decoding doesn't ack a CIA ICR etc. |
 
 The split matters: the CPU decodes the next opcode with `peekForCpu` so the
@@ -143,23 +144,23 @@ When the page table maps a `$Dx` page to the slow path (`null`), `_readSlow` /
 |-------|--------|
 | `$D000-$D3FF` | VIC-II (`addr & 0x3F`) |
 | `$D400-$D7FF` | SID (`addr & 0x1F`) |
-| `$D800-$DBFF` | Color RAM (low nibble; see §7) |
-| `$DC00-$DCFF` | CIA1 (`addr & 0x0F`); joystick ports ANDed in (§8) |
+| `$D800-$DBFF` | Color RAM (low nibble, see §7) |
+| `$DC00-$DCFF` | CIA1 (`addr & 0x0F`), joystick ports ANDed in (§8) |
 | `$DD00-$DDFF` | CIA2 (`addr & 0x0F`) |
-| `$DF00-$DF0A` | attached RAM Expansion, mirrored every 32 bytes to `$DFEA`; consulted **before** the cartridge |
+| `$DF00-$DF0A` | attached RAM Expansion, mirrored every 32 bytes to `$DFEA`, consulted **before** the cartridge |
 | `$DE00-$DFFF` | attached cartridge device's `ioRead` / `ioWrite` / `ioPeek`, or open bus |
 
 An enabled second SID claims its configured 32-byte window before the table's
 normal routing, consistently for read, write and peek. The window must be
-`$20`-aligned in `$D420-$D7E0` or `$DE00-$DFE0`; outside it the primary SID's
-mirrors remain. CPU banking still gates all I/O. Expansion SID addresses require
+`$20`-aligned in `$D420-$D7E0` or `$DE00-$DFE0`. Outside the window the primary
+SID's mirrors stay in place. CPU banking gates all I/O, the window included. Expansion SID addresses require
 an empty cartridge slot, and REU mirrors conflict with every `$DFxx` window.
 
 A missing device returns `_openBusRead()`. `_peekIO` mirrors `_readIO` without
 side effects.
 
 The expansion and the cartridge occupy separate slots (`reu` and `cartridge`),
-so both can be attached at once; on real hardware that combination needs a
+so both can be attached at once. On real hardware that combination needs a
 port expander. The expansion answers only its eleven registers and hands
 everything else to the cartridge, which is conflict-free except for the three
 cartridge types that use IO2 themselves (see KNOWN-ISSUES). The expansion
@@ -172,16 +173,15 @@ touches Memory at three points in all: this `$DF00` register window, the
 
 `cartridges/registry.js` maps CRT hardware-type numbers to device classes.
 `C64Machine.loadCartridge()` parses the container, creates the device, and calls
-`Memory.installCartridge(device)`. Tests and older callers may use
-`setCartridge(cfg)`, which constructs the same devices through a compatibility
-factory.
+`Memory.installCartridge(device)`. Tests may also call `setCartridge(cfg)`,
+which builds the same devices from a config object.
 
 Every device owns its ROM/RAM arrays, registers, I/O decoding, serialization,
 and reset/freeze lifecycle. It publishes only a small mapping cache:
 `mode`, active `romLo`/`romHi`, optional writable ROML target, and an optional
 exceptional ROML read hook. `applyMapping()` copies these stable values into
 Memory and rebuilds the page table. Normal reads therefore retain the direct
-typed-array hot path; only I/O and exceptional electrical behavior call the
+typed-array hot path. Only I/O and exceptional electrical behavior call the
 device.
 
 Registered devices:
@@ -197,7 +197,7 @@ Registered devices:
 
 Per-device electrical exceptions (Action Replay's IO1 bus-byte clocking and its
 `$22` ROML read hook among them) live with the devices in `src/cartridges/*`.
-ROM regions follow the read-shadow rule (§3); a device can explicitly publish a
+ROM regions follow the read-shadow rule (§3). A device can explicitly publish a
 writable ROML target for cartridge RAM.
 
 ### The RAM Expansion's `$FF00` snoop
@@ -216,12 +216,12 @@ write fast path is untouched whenever no transfer is waiting.
 
 ## 7. Color RAM
 
-Color RAM (`$D800-$DBFF`, 1 KB) is only **4 bits wide**; the upper nibble is
-open bus. On read, `_readIO` composes `(externalDataBus8 & 0xF0) | (colorRam &
-0x0F)` (the upper nibble is typically the byte the VIC fetched in phi1 of this
-cycle), and re-drives the latch with that
-composed value. Writes store only the low nibble. This is byte-faithful to how
-demos read color RAM during open side borders.
+Color RAM (`$D800-$DBFF`, 1 KB) is only **4 bits wide**. The upper nibble is
+open bus. On read, `_readIO` composes
+`(externalDataBus8 & 0xF0) | (colorRam & 0x0F)` and re-drives the latch with
+that composed value. The upper nibble is typically the byte the VIC fetched in
+phi1 of this cycle. Writes store only the low nibble. This is byte-faithful to
+how demos read color RAM during open side borders.
 
 ---
 
@@ -229,8 +229,8 @@ demos read color RAM during open side borders.
 
 `externalDataBus8` models the C64 data bus (D0-D7) when no device is actively
 driving it. CPU reads, CPU writes other than `$00/$01`, and VIC chip-bus fetches
-update it (the VIC holds a `mem` back-reference
-so its g-/c-/sprite-accesses re-drive the latch). An **open-bus read**
+update it (the VIC holds a `mem` back-reference so its g-/c-/sprite-accesses
+re-drive the latch). An **open-bus read**
 (`$DE00-$DFFF` with no cart device, or the high nibble of color RAM) samples this
 latch instead of returning a fixed value. `_openBusRead` returns the latch.
 
@@ -246,14 +246,17 @@ Two layers, matching the hardware:
 
 - **`reset()`**: cold boot / power-up. Seeds DRAM with **VICE's characteristic
   init pattern** (`mem[addr] = $FF iff ((addr>>1) ^ (addr>>2)) & 1`) and color
-  RAM with the 4-bit version; demos that read uninitialized RAM (e.g.
+  RAM with the 4-bit version. Demos that read uninitialized RAM (e.g.
   OrbitUntold's depacker reading it as back-references) depend on this exact
   pattern. Then calls `softReset()`.
 - **`softReset()`**: a `/RESET` line pulse. Resets the CPU port to its power-up
-  default and the cartridge registers (EasyFlash: bank 0, ultimax, RAM cleared;
-  Magic Desk and Action Replay: bank 0, 8k; FC3 latch and generic mapping
-  preserved), then **rebuilds the dispatch table** so the CPU's first read after
-  reset, the `$FFFC` vector, lands in KERNAL ROM. DRAM is **not** touched: real
+  default and resets the cartridge registers:
+  - EasyFlash: bank 0, ultimax, RAM cleared.
+  - Magic Desk and Action Replay: bank 0, 8k.
+  - FC3 latch and generic mapping are preserved.
+
+  It then **rebuilds the dispatch table** so the CPU's first read after reset,
+  the `$FFFC` vector, lands in KERNAL ROM. DRAM is **not** touched: real
   `/RESET` doesn't either, and the KERNAL boot does its own RAM init.
 
 `loadROM(data, baseAddr)` is a simple bulk copy into RAM (used for raw ROM loads).
@@ -267,37 +270,41 @@ Two layers, matching the hardware:
 
 ---
 
+## Monitor byte observation
+
+Nullable scalar observers count two things: CPU reads served by the active
+cartridge ROM arrays, and DMA reads and writes on the C64 side. Peeks, VIC
+reads and inspection copies do not count. Cartridge RAM and device-specific I/O
+are not part of the ROM-read count. REU verification counts reads, and a swap
+counts both bus accesses. The facade detaches the observers whenever Monitor is
+not visible. Observers are not serialized and do not change mapping or bus
+values.
+
+Rebuilding past RAM contents needs a complete snapshot taken at a frame
+boundary plus the recorded CPU or REU writes. Host writes through PRG loading,
+keyboard buffering, command injection or accelerated serial/load traps mark the
+active recording incomplete. Monitor then reports past RAM as unavailable
+instead of filling the gaps with current memory.
+
+---
+
 ## 11. Key invariants & gotchas (quick reference)
 
-- **The page table is the hot path; rebuild only on state change.** Banking is
-  never re-decoded per access; `_rebuildMemoryMap` fires on CPU-port writes,
+- **The page table is the hot path. Rebuild only on state change.** Banking is
+  never re-decoded per access. `_rebuildMemoryMap` fires on CPU-port writes,
   cartridge swaps, and ROM assignment.
 - **Banking reads port *pins*, not the latch**: input bits float to their
   pull-ups, which is why power-up `DDR=$00` still boots into KERNAL.
-- **`$00`/`$01` are the CPU port, not RAM**: special-cased before the table;
-  reads return pins (incl. cassette sense), writes latch all 8 bits.
+- **`$00`/`$01` are the CPU port, not RAM**: special-cased before the table.
+  Reads return pins (incl. cassette sense), and writes latch all 8 bits.
 - **`peek` vs `peekForCpu` vs `read`**: only `read` has device side effects and
-  drives the bus; predecode/VIC-sampling use the peeks to avoid acking I/O.
+  drives the bus. Predecode/VIC-sampling use the peeks to avoid acking I/O.
 - **ROM is a read shadow** (§3): writes fall through to the underlying RAM
   (except ultimax, which drops them).
-- **Color RAM is 4-bit**; the upper nibble is open bus (the VIC phi1 byte).
+- **Color RAM is 4-bit.** The upper nibble is open bus (the VIC phi1 byte).
 - **`externalDataBus8` is shared with the VIC**: VIC fetches drive it too, which
   is how open-bus reads and the color-RAM upper nibble stay byte-faithful.
-- **`reset()` seeds DRAM with the VICE XOR pattern; `softReset()` preserves RAM.**
-- The memory map is the source of truth for **what is visible**; see
-  the [machine orchestrator](MACHINE-ARCHITECTURE.md) for **who drives the bus when** (phi1/phi2).
-
-## Monitor byte observation
-
-Nullable scalar observers count CPU reads served by the active cartridge ROM
-arrays and C64-side DMA reads and writes. Peeks, VIC reads and inspection copies
-do not increment them. Cartridge RAM and device-specific I/O are outside the
-ROM-read metric. REU verification counts reads, while swaps count both bus
-accesses. The facade detaches observers outside a visible Monitor.
-Observers are not serialized and do not change mapping or bus values.
-
-Historical RAM reconstruction requires a complete frame-boundary snapshot and
-recorded CPU or REU writes. Host writes through PRG loading, keyboard buffering,
-command injection or accelerated serial/load traps mark the active provenance
-recording incomplete. The Monitor then reports historical RAM as unavailable
-instead of filling gaps with current memory.
+- **`reset()` seeds DRAM with the VICE XOR pattern. `softReset()` preserves RAM.**
+- The memory map is the source of truth for **what is visible**. See the
+  [machine orchestrator](MACHINE-ARCHITECTURE.md) for **who drives the bus
+  when** (phi1/phi2).

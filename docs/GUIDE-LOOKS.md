@@ -9,51 +9,50 @@ play. Part of the [User Guide](USER-GUIDE.md).
 
 ## Themes
 
-A theme sets the interface's colours, and can lay a faint pattern on the page
-behind the panels. **Classic** is the default, and seven more are built in.
-Each has a pattern of its own: Classic a large, subtle grid, GEOS a dither
-like its desktop, Breadbin a woven crosshatch, Phosphor scanlines in dark
-mode and green-bar paper in light, Out Run a finer grid, Commando dots,
-Art Deco rows of fans and Lookout Point twinkling stars in dark mode and
-waves in light. The gallery below shows each in dark mode on the left and
-light mode on the right; step through it with **Previous** and **Next**. The screen, the CRT looks and Retro Vibes keep their
-own colours whatever the theme, and you can import your own too. On a first
-visit, the welcome screen wears one of the built-in themes at random, and the
-app keeps that theme when you leave it. Once your ROMs are loaded, a visual
-picker appears once to let you choose another. The documentation follows your selected theme
-and dark or light appearance too.
+A theme sets the interface's colours and lays a faint pattern on the page
+behind the panels. **Classic** is the default, seven more are built in, and you
+can import your own. The screen, the CRT looks and Retro Vibes keep their own
+colours whatever the theme. The documentation follows your theme and its dark
+or light appearance.
+
+On a first visit, the welcome screen wears a built-in theme picked at random,
+and the app keeps it when you leave. Once your ROMs are loaded, a visual picker
+appears once so you can choose another.
+
+The gallery shows each theme in dark mode on the left and light mode on the
+right. Step through it with **Previous** and **Next**.
 
 <!-- gallery themes -->
 
-**Phosphor**: An amber monitor in dark mode, green-bar printer paper in light.
+**Phosphor**: An amber monitor with scanlines in dark mode, green-bar printer paper in light.
 
 ![Phosphor: amber on black in dark mode, black ink on white paper ruled in green over a green-bar page in light mode.](/guide/theme-phosphor.webp)
 
-**Classic**: The C64's own blue, from the boot screen.
+**Classic**: The C64's own blue, from the boot screen, over a large, subtle grid.
 
 ![Classic: deep VIC blue in dark mode, white Paper panels with blue text in light mode.](/guide/theme-classic.webp)
 
-**GEOS**: Black on white, like the C64's own desktop.
+**GEOS**: Black on white over a dither, like the C64's own desktop.
 
 ![GEOS: white on black in dark mode, black on white in light mode.](/guide/theme-geos.webp)
 
-**Breadbin**: The machine itself: brown keys in dark mode, the beige case in light.
+**Breadbin**: The machine itself: brown keys in dark mode, the beige case in light, over a woven crosshatch.
 
 ![Breadbin: brown keyboard with cream text and orange accents in dark mode, the beige case outlined in key brown with red and blue accents in light mode.](/guide/theme-breadbin.webp)
 
-**Out Run**: The sunset over the road: neon night in dark mode, a pink and orange sky in light.
+**Out Run**: The sunset over the road: neon night in dark mode, a pink and orange sky in light, over a fine grid.
 
 ![Out Run: a magenta horizon glow over violet night with yellow and cyan accents in dark mode, a pink-to-orange sunset sky with lilac panels and magenta edges in light mode.](/guide/theme-outrun.webp)
 
-**Commando**: Night road and muzzle flash in dark mode, khaki and olive drab in light.
+**Commando**: Night road and muzzle flash in dark mode, khaki and olive drab in light, over dots.
 
 ![Commando: sand on dark brown with orange accents in dark mode, khaki outlined in olive drab with muzzle-flash orange accents in light mode.](/guide/theme-commando.webp)
 
-**Art Deco**: Gold and jade: ivory type on peacock midnight in dark mode, navy ink on ivory paper in light.
+**Art Deco**: Gold and jade: ivory type on peacock midnight in dark mode, navy ink on ivory paper in light, over rows of fans.
 
 ![Art Deco: ivory text on deep peacock blue with gilt borders, gold and jade accents in dark mode, navy ink on ivory paper ruled in gilt with gold and jade accents in light mode, rows of fans on the page in both.](/guide/theme-artdeco.webp)
 
-**Lookout Point**: A pirate's lookout: the night watch under twinkling stars in dark mode, the sea by day in light.
+**Lookout Point**: A pirate's lookout: the night watch under twinkling stars in dark mode, the sea by day in light, over rows of waves.
 
 ![Lookout Point: moonlit lavender text on a starry indigo sky with campfire-amber main buttons in dark mode, indigo ink on twilight lavender with solid indigo main buttons over rows of waves in light mode.](/guide/theme-lookout.webp)
 
@@ -65,19 +64,16 @@ Imported themes appear as extra cards with their own colours and a diamond icon.
 
 ![Choose your look, with eight illustrated theme cards and Keep current and Apply theme buttons.](/guide/theme-picker.webp)
 
-**IMPORT** loads a theme
-file, which then stays in this browser; **REMOVE** takes an imported one
-out again. **EXPORT** saves the current theme with every colour filled in,
-so exporting Classic gives you a complete file to start your own from. The
-one exception is the button colours (see **Buttons** below): a theme that
-leaves them out exports without them, so they keep following its other
-colours as you edit.
+**IMPORT** loads a theme file, which then stays in this browser. **REMOVE**
+takes an imported one out again. **EXPORT** saves the current theme with every
+colour filled in. The one exception is the button colours (see **Buttons**
+below): a theme that leaves them out exports without them, so they keep
+following its other colours as you edit.
 
-A theme file is JSON. Here is the start of one, with Classic's colours; the
-`…` lines stand for the rest. A complete file has 155 colours per mode, 137
-without the button colours and the pattern ink, but a theme only needs the
-ones it changes.
-Export Classic to get the whole file to edit.
+A theme file is JSON. Here is the start of one, with Classic's colours. The `…`
+lines stand for the rest. A theme only needs the colours it changes. A full
+file has 155 colours per mode (137 without the button colours and the pattern
+ink). Export Classic for a full file to edit.
 
 ```jsonc
 {
@@ -126,31 +122,32 @@ Export Classic to get the whole file to edit.
   file lists them all), and each value a plain colour: `#rgb`, `#rrggbb`,
   `#rrggbbaa`, `rgb()` or `rgba()`. Any colour you leave out keeps its Classic
   value for that mode.
-- **Buttons**: buttons have colours of their own, `button-bg` for the face and
-  `button-text`, `button-dim`, `button-accent`, `button-accent2`,
-  `button-green`, `button-amber` and `button-red` for the labels. Leave them
-  out and buttons use the theme's `control-bg`, `text`, `dim` and accent
-  colours, the same as the fields; set them to give buttons a look of their
-  own. The main actions, **LOAD ANY**, drive 8's **LOAD** and Assembly64's
-  **EXPLORE**, have a set of their own again, `primary-bg`, `primary-text`,
+- **Buttons**: buttons have colours of their own. `button-bg` is the face,
+  and the labels use `button-text`, `button-dim`, `button-accent`,
+  `button-accent2`, `button-green`, `button-amber`, `button-red`. Left out,
+  buttons use the theme's `control-bg`, `text`, `dim` and accent colours, like
+  the fields.
+- **Main buttons**: **LOAD ANY**, drive 8's **LOAD** and Assembly64's
+  **EXPLORE** have a set of their own: `primary-bg`, `primary-text`,
   `primary-dim`, `primary-accent`, `primary-accent2`, `primary-green`,
-  `primary-amber`, `primary-red` and `primary-border`; left out, they are the
+  `primary-amber`, `primary-red`, `primary-border`. Left out, they use the
   button colours and the border.
 - **Stripes**: `accent-stripe` colours stripes laid over a fill, such as the
   Monitor's memory pages a captured screen was read from. Left out, it is the
   theme's `accent` at 30% opacity.
 - **Keys**: key labels, and the keys you can press in Control Ports and
   **KEY MAP**, are neutral tints of the theme's `text` colour. `kbd-bg`,
-  `kbd-border`, `kbd-hover` and `kbd-ink` no longer change anything; a theme
-  that sets them still imports.
+  `kbd-border`, `kbd-hover` and `kbd-ink` have no effect, but a theme that sets
+  them imports fine.
 - **Page pattern**: the optional `look` names a pattern for each mode, drawn
   on the page behind the panels: `dither`, `bars`, `scanlines`, `grid`,
-  `dots`, `fans`, `weave`, `stars`, `waves` or `none`, with a `size` of `small`, `medium` (the default)
-  or `large`. It is drawn in `pattern-ink`, which has to be faint, an alpha of
-  0.15 or less such as `rgba(0, 0, 0, 0.08)`, so the header text over it stays
-  readable; left out, the pattern uses the theme's `text` colour at 0.07. On
-  a system set to ask for more contrast the page stays plain. A file in the
-  older `c64ready-theme/1` format still imports, with no pattern.
+  `dots`, `fans`, `weave`, `stars`, `waves` or `none`, with a `size` of
+  `small`, `medium` (the default) or `large`. It is drawn in `pattern-ink`,
+  which has to be faint (an alpha of 0.15 or less, such as
+  `rgba(0, 0, 0, 0.08)`) so the header text over it stays readable. Left out,
+  the pattern uses the theme's `text` colour at 0.07. On a system set to ask
+  for more contrast, the page stays plain. A file in the version 1 format
+  (`c64ready-theme/1`) imports too, with no pattern.
 - **Twinkle**: add `"twinkle": true` to a mode's look and its pattern
   twinkles. With `stars`, a few bright stars at a time flash and fade, each
   flash somewhere new. Other patterns flash a fainter copy of themselves the
@@ -159,8 +156,9 @@ Export Classic to get the whole file to edit.
   keeps the pattern still, and so does the full-screen display.
 - **Checks**: a file with an unknown name, a value that is not a colour, a
   pattern or size that is not on the list, a `twinkle` that is not `true` or
-  `false`, an ink stronger than 0.15, or a missing `name` or `modes` is refused, and the message says which. Importing a
-  file with the same name as an imported theme replaces it.
+  `false`, an ink stronger than 0.15, or a missing `name` or `modes` is
+  refused, and the message says which. Importing a file with the same name as
+  an imported theme replaces it.
 
 ---
 
@@ -192,7 +190,7 @@ available over the 3D scene.
 ### Scenes
 
 The **🎬** button cycles through five scenes. Each strip in the gallery shows
-the scene from the default view, up close, and from a low angle; step through
+the scene from the default view, up close, and from a low angle. Step through
 them with **Previous** and **Next**.
 
 <!-- gallery scenes -->
@@ -244,25 +242,27 @@ What the headset knows about your room stays on the device.
 ## Recording
 
 Capture the whole browser window, with sound, to an `.mp4` video using the
-**● RECORD** button in [Controls](GUIDE-INTERFACE.md#controls), enabled once the machine is
-powered on. Click it, pick the window (or screen) to share in the browser prompt,
-and the button becomes **⏹ STOP RECORDING**. Press stop and the file downloads
-as `c64ready-<date-and-time>.mp4`.
+**● RECORD** button in [Controls](GUIDE-INTERFACE.md#controls), enabled once
+the machine is powered on. Click it, pick the window (or screen) to share in the
+browser prompt, and the button becomes **⏹ STOP RECORDING**. Press stop and
+the file downloads as `c64ready-<date-and-time>.mp4`.
 
-- **It records everything on screen**, [fullscreen](GUIDE-INTERFACE.md#controls) and
-  [Retro Vibes](#retro-vibes) included: share **"Entire Screen"** in the
+- **It records everything on screen**, [fullscreen](GUIDE-INTERFACE.md#controls)
+  and [Retro Vibes](#retro-vibes) included. Share **"Entire Screen"** in the
   browser's prompt for those, since a window or tab share does not follow the
   picture into fullscreen. The button lives in the side panel, so start
-  recording *before* you enter those modes; to stop from inside them, use the
+  recording *before* you enter those modes. To stop from inside them, use the
   browser's "Stop sharing" control, or leave the mode and press
   **⏹ STOP RECORDING**.
 - **The audio is the emulator's own output**, tapped directly, so it stays clean
   and in sync even while the machine is muted.
 - **The video has a resolution ceiling**, set by **RECORDER** in
-  [Options ▸ Other](GUIDE-OPTIONS.md#other), 1080p by default. Without it, a HiDPI display would
-  record far more pixels than the C64 picture needs. A larger surface is scaled
-  down to fit, aspect ratio intact; a smaller one is recorded as it is; **NATIVE**
-  removes the ceiling. Browsers that ignore the request record at native size.
+  [Options ▸ Other](GUIDE-OPTIONS.md#other): 720p, 1080p (the default), 1440p,
+  4K or **NATIVE**. Without it, a HiDPI display would record far more pixels
+  than the C64 picture needs. A larger surface is scaled down to fit, aspect
+  ratio intact. A smaller one is recorded as it is. **NATIVE** removes the
+  ceiling. A new ceiling applies from the next recording, not the one running.
+  Browsers that ignore the request record at native size.
 - **Desktop Chrome and Safari** (and other Chromium browsers such as Edge, Opera,
   Brave). Elsewhere the button explains why instead of recording.
 - **Safari may end the capture when the page loses focus**, for example on a

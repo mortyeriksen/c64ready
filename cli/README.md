@@ -1,8 +1,9 @@
-# C64 READY. CLI — the command line for your cassettes, cartridges and disks
+# C64 READY. CLI: the command line for your cassettes, cartridges and disks
 
 You have a stack of C64 cassettes recorded as WAV files, or a folder of `.tap`,
-`.d64`, `.d71`, `.d81`, `.g64`, `.nbz`, `.crt` and `.prg` files, and you want to convert, inspect, repair and
-run them in batches, without dragging each 285 MB recording through a browser.
+`.d64`, `.d71`, `.d81`, `.g64`, `.nbz`, `.crt` and `.prg` files. You want to
+convert, inspect, repair and run them in batches, without dragging each 285 MB
+recording through a browser.
 `c64rdy` is the [C64 READY.](https://c64ready.com) tape and disk engine with a
 terminal in front of it: the same decoder, the same repairs, the same listings,
 scriptable and with no dependencies at all.
@@ -33,18 +34,19 @@ npx c64rdy run side-a.tap --frames 2000 --roms roms --all --collage --anim --fps
 
 **The digitizer** has a shoebox of cassettes and a sound card. `wav2tap` turns
 each recording into a `.tap`, mending the damage a worn tape leaves and saying
-where it couldn't; `dir` and `loadtest` tell you what survived. One quoted
+where it couldn't. `dir` and `loadtest` tell you what survived. One quoted
 wildcard converts a whole shelf, and a damaged tape is a result, not a crash.
 
 **The player** has a folder of downloaded games and wants to see one run.
-`run` boots a `.prg`, `.tap`, `.d64`, `.d71`, `.d81`, `.g64`, `.crt` or `.t64` headless and saves a PNG
-of the screen, or with `--all` a PNG for every program on a side at once, so
-you can tell a working dump from a broken one without opening an emulator.
+`run` boots a `.prg`, `.tap`, `.d64`, `.d71`, `.d81`, `.g64`, `.crt` or `.t64`
+headless and saves a PNG of the screen, or with `--all` a PNG for every
+program on a side at once. You can tell a working dump from a broken one
+without opening an emulator.
 
 **The archivist** moves programs between the era's containers. `tap2d64`,
-`t642d64`, `disk2prg` and the `prg2*` family convert in every direction that is
-honest, each printing the directory it produced, so a tape becomes a disk
-becomes a `.prg` and back with the bytes accounted for at every step.
+`t642d64`, `disk2prg` and the `prg2*` family convert in every direction the
+formats allow, each printing the directory it produced. A tape becomes a disk
+becomes a `.prg` and back, with the bytes accounted for at every step.
 
 **The tinkerer** builds tapes and disks from parts. `disk new`/`add` assemble a
 `.d64` from loose `.prg` files, `prg2tap` and `prg2turbo` write real (and fast)
@@ -72,7 +74,7 @@ c64rdy --version
 | --- | --- |
 | **Recordings into tapes** | `wav2tap`, `dmp2tap`, `tapfix`, `tapcat` |
 | **Tapes into anything** | `tap2wav`, `tap2d64`, `tap2prg`, `tap2t64` |
-| **`.t64` archives** | `t642d64`, `t642prg`, `t642tap` out; `disk2t64` in |
+| **`.t64` archives** | `t642d64`, `t642prg` and `t642tap` out, `disk2t64` in |
 | **D64/D71 into D81** | `disk2d81` |
 | **Nibbler dumps into disks** | `nbz2g64` |
 | **Programs into containers** | `prg2d64`, `prg2crt`, `prg2tap`, `prg2turbo` |
@@ -116,23 +118,30 @@ c64rdy sid2prg tune.sid --song 2 -o player.prg
 c64rdy sid2wav tune.sid --seconds 180 --roms roms
 ```
 
-Both accept multiple inputs, quoted wildcards and `--out-dir`. `sid2wav` defaults
-to three minutes at 44,100 Hz, with the SID model from the tune header (8580 when
-unspecified). It supports `--sample-rate`, `--model 6581|8580` and `--song`.
-Two-SID files use their header address and chip models, with SID 1 on the left
-and SID 2 on the right. `--model` overrides both models. `sid2prg` reports the
-second address required by the exported program.
-Rendering is PAL, through the player's Safe view and the emulator's reSID engine.
+- Both commands accept multiple inputs, quoted wildcards and `--out-dir`.
+- `sid2wav` records three minutes at 44,100 Hz by default. It takes the SID
+  model from the tune header (8580 when unspecified).
+- `sid2wav` supports `--sample-rate`, `--model 6581|8580` and `--song`.
+- Two-SID files use their header address and chip models, with SID 1 on the
+  left and SID 2 on the right. `--model` overrides both models.
+- `sid2prg` reports the second address required by the exported program.
+- Rendering is PAL, through the player's Safe view and the emulator's reSID
+  engine.
+
 The [CLI guide](https://github.com/mortyeriksen/c64ready/blob/main/docs/GUIDE-CLI.md#sid-music-player-programs-and-audio)
 details the options and supported tunes.
 
 ## The ROMs
 
 Commands that boot a machine need the C64's KERNAL, BASIC and character ROMs:
-`run`, `loadtest`, `tap2d64`, `tap2prg --via-machine`, `prg2tap`, `t642tap` and
-`loader`, plus `sid2wav`. `run` on a `.g64` also needs the 1541 ROM (`1541.bin`): a raw disk only boots through the emulated drive. `sid2prg` needs no ROMs. `prg2turbo` also needs them when using `--loader`, including the
-`--drive` mode. The ROMs are copyrighted and are not bundled. Tell it once
-where they are and it remembers:
+`run`, `loadtest`, `tap2d64`, `tap2prg --via-machine`, `prg2tap`, `t642tap`,
+`loader` and `sid2wav`. `run` on a `.g64` also needs the 1541 ROM
+(`1541.bin`), because a raw disk only boots through the emulated drive.
+`prg2turbo` needs the ROMs only with `--loader`, `--format` or `--drive`.
+`sid2prg` needs none.
+
+The ROMs are copyrighted and are not bundled. Tell the tool once where they
+are and it remembers:
 
 ```
 c64rdy roms ~/c64/roms
@@ -162,7 +171,7 @@ source material the tool is built on.
 ## License
 
 GPL-3.0-or-later. © Morten Øien Eriksen. This package bundles part of the
-C64 Ready emulator; the third-party materials it builds on (reSID and the
+C64 Ready emulator. The third-party materials it builds on (reSID and the
 rest) are credited in
 [NOTICE.txt](https://github.com/mortyeriksen/c64ready/blob/main/NOTICE.txt).
 

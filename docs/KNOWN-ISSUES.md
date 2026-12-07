@@ -5,7 +5,7 @@
 # Known Issues
 
 What is missing, approximate or still rough in C64 READY. For what works, see
-the [Features](FEATURES.md) overview; for how each chip stands against the real
+the [Features](FEATURES.md) overview. For how each chip compares with the real
 hardware, see [Component status](COMPONENT-STATUS.md).
 
 Found something broken? Note the demo and where it breaks, and
@@ -19,22 +19,22 @@ Found something broken? Note the demo and where it breaks, and
 
 ## Demos & games in general
 
-- **NTSC-only productions won't run**: the machine is PAL.
 - On **slower phones and tablets**, the heaviest demos may drop visible frames
   or slow down.
 
 ## Graphics boundaries with cartridges or tracing
 
-With a cartridge attached or tracing enabled, mid-line memory or video-bank
-changes can affect the wrong pixels. Normal rendering passes these boundary
-tests. See the [VIC-II architecture](VIC2-ARCHITECTURE.md#fetch-fed-graphics).
+With a cartridge attached, or with frame tracing turned on (a developer
+setting), a program that switches memory or video bank partway through a line
+can draw a few wrong pixels. Otherwise these switches draw correctly. See the
+[VIC-II architecture](VIC2-ARCHITECTURE.md#fetch-fed-graphics).
 
 ## Hardware not emulated
 
-- **NTSC machines**: only the PAL C64 is modelled. NTSC raster geometry and
-  timing are out of scope, so NTSC-only software is too.
-- **Three-SID tunes** are not supported. Two-SID tunes play in Safe view only;
-  their Voices view is unavailable. Expansion addresses `$DE00-$DFFF` need an
+- **NTSC machines**: only the PAL C64 is modelled, so NTSC-only demos and
+  games won't run.
+- **Three-SID tunes** are not supported. Two-SID tunes play in Safe view only,
+  with no Voices view. Expansion addresses `$DE00-$DFFF` need an
   empty cartridge slot, and `$DF00-$DFFF` cannot share an attached REU.
 - **Cartridge families beyond the five in the Features list and
   ACIA modem cartridges** (SwiftLink) are not implemented.
@@ -50,27 +50,26 @@ tests. See the [VIC-II architecture](VIC2-ARCHITECTURE.md#fetch-fed-graphics).
 - IEC Printer implements an MPS command subset, with browser text fonts and
   approximate character mapping. Reverse text, full PETSCII graphics and printer
   ROM fonts are not supported. Print Shop compatibility depends on its selected
-  printer driver and disk version, its Epson output uses different commands.
+  printer driver and disk version. Its Epson output uses different commands.
   Jobs hold up to 512 KB, and each print action shows at most 100 Letter pages.
   The browser controls the print dialog and available PDF destinations.
   Headless CLI runs export SVG or HTML, with PDF saving through a browser.
 
 ## Unmodelled hardware quirks
 
-Deliberate simplifications inside otherwise-emulated chips, each a
-model-specific glitch or corner case with negligible impact on practical
-software:
+A few rare chip glitches are not reproduced. No known software depends on
+them.
 
-- **6569 fetch-address glitch**: an obscure video-fetch artifact of the original
-  6569 (not the 8565) is not reproduced. No known demo depends on it.
-- **C64C glue-logic glitches**: two variant-specific banking glitches exist in
-  the code but are off by default, because real chips are unstable about them.
+- **6569 fetch-address glitch**: a video-fetch glitch of the original 6569 (not
+  the 8565).
+- **C64C glue-logic glitches**: two banking glitches of some C64C boards. They
+  are off by default, because real chips don't show them reliably.
 
 ## File formats
 
 - **`.p00`** downloads from the Assembly64 browser but does not load.
-- **`.nib`**, the uncompressed nibbler dump, does not load; only its
-  compressed form, `.nbz`, does. The CLI's `info` reads either.
+- **`.nib`**, the uncompressed nibbler dump, does not load. Its compressed
+  form, `.nbz`, does. The CLI's `info` reads either.
 
 ## G64 disk images
 
@@ -81,9 +80,9 @@ software:
 
 ## D71 and D81 disk images
 
-- D71 and D81 uses the virtual drive. Loaders that upload drive code or use 1571
-  hardware/burst mode are unsupported. Existing virtual-drive file-type and
-  command limitations apply.
+- D71 and D81 use the virtual drive. Loaders that upload drive code or use 1571
+  hardware/burst mode are unsupported. The virtual drive's file-type and
+  command limits apply.
 
 ## D81 disk images
 
@@ -96,8 +95,8 @@ None of these affect ordinary loading:
 1. **GEOS disks**: filenames render as text, but the per-entry GEOS info bytes
    are ignored.
 2. **40-track images**: tracks 36-40 count only for the three known
-   BAM-extension layouts; an unrecognised one leaves those tracks alone rather
-   than guessing.
+   BAM-extension layouts. An unrecognised layout leaves those tracks alone
+   rather than guessing.
 
 ## SID tunes
 
@@ -133,7 +132,7 @@ program on real hardware can read back.
 Collection data files rather than in the tune, so there is no total and no
 scrubber.
 
-**NTSC tunes run about 17% slow**, like any NTSC software here; the player says
+**NTSC tunes run about 17% slow**, like any NTSC software here. The player says
 so on screen.
 
 ## Keyboard shortcuts
@@ -142,9 +141,9 @@ so on screen.
   RESET, FULL, SIZE, RECORD, LOAD and the save-state library are mouse or touch
   only. The ones that exist are listed under **App shortcuts** in the **KEY
   MAP** dialog.
-- **F9-F11 are C64 keys** (RUN/STOP, C=, CLR/HOME), so the browser's own F11
-  fullscreen does not reach it while running; use the FULL button. F12 is
-  RESTORE.
+- **F9-F11 are C64 keys** (RUN/STOP, C=, CLR/HOME), so F11 does not switch
+  the browser to fullscreen while the C64 runs. Use the FULL button instead.
+  F12 is RESTORE.
 
 See the [key map and shortcut list](USER-GUIDE.md#keyboard-shortcuts).
 
@@ -152,7 +151,7 @@ See the [key map and shortcut list](USER-GUIDE.md#keyboard-shortcuts).
 ## VR (WebXR), experimental
 
 - **Enter VR** in the 3D viewer needs a real headset or the desktop WebXR
-  emulator; phones and iOS have no WebXR. The neon post-processing (bloom and
+  emulator. Phones and iOS have no WebXR. The neon post-processing (bloom and
   grade) is skipped in VR, so the look is flatter there.
 
 ## AR (WebXR), experimental

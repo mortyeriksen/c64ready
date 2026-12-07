@@ -15,30 +15,30 @@ catalog. Part of the [User Guide](USER-GUIDE.md).
 | --- | --- |
 | **▶ LOAD ANY** | Picks any C64 file (`.prg`, `.d64`, `.d71`, `.d81`, `.g64`, `.nbz`, `.crt`, `.tap`, `.t64`, `.sid`, `.wav`, `.dmp` or `.reu`) and does the right thing with it. With the machine off, it powers it on first, as dropping a file on the screen does. |
 | **📂 LOAD LIB** | Opens the [Library dialog](#library-dialog) of files you've loaded before, cached in this browser. |
-| **📂 LOAD STATE** | Opens the [Save states dialog](#save-states-dialog) to restore a frozen machine; also imports / exports state files. |
+| **📂 LOAD STATE** | Opens the [Save states dialog](#save-states-dialog) to restore a frozen machine. It also imports and exports state files. |
 | **💾 SAVE STATE** | Freezes the *whole* machine (RAM, every chip register, and whatever disk / tape / cartridge is inserted) into a named slot stored in this browser (browse them later with LOAD STATE). |
 
 ### Save states dialog
 
 ![The Save States dialog with a filter box and three saved states, each with a thumbnail of the frozen frame, its name and age, and a ✎ rename, ⤓ export and ✕ delete button, above the IMPORT, EXPORT and CLEAR ALL buttons.](/guide/save-states-loaded.webp)
 
-Opened with **📂 LOAD STATE**. Frozen machine snapshots (full RAM, chip
-registers and inserted media) saved in this browser. Each row carries a
-thumbnail of the frozen frame, the state's name and how long ago it was saved.
+Open it with **📂 LOAD STATE**. It lists the machine snapshots (full RAM, chip
+registers and inserted media) saved in this browser. Each row shows a
+thumbnail of the frozen frame, the state's name and how long ago you saved it.
 
-Restoring makes the machine *become* the snapshot, so its media replaces
-whatever is inserted now, the expansion port included. A state saved without a
-cartridge therefore removes the one you have in: its ROM would land under a
-program that never ran with it there. If that happens, put the cart back from
-the [Library](#library-dialog), or save states with the cartridge already
-inserted, so it comes back on its own.
+Restoring turns the machine into the snapshot, media and all. Whatever is
+inserted now is swapped out, cartridge included. So a state saved with no
+cartridge takes out the one you have in, because a program that never ran with
+that cartridge shouldn't suddenly find its ROM there. To get it back, insert it
+again from the [Library](#library-dialog). Or save your states with the
+cartridge already in, and it comes back by itself.
 
 | Control | What it does |
 | --- | --- |
 | **Filter…** | Narrows the list by save-state name as you type. |
 | *List item* | Click to restore that state. From the keyboard the list is one Tab stop: **↑** / **↓** move between states, **←** / **→** reach a state's ✎, ⤓ and ✕, and **Enter** restores. |
 | **✎** (on a row) | Renames that save state. |
-| **⤓** (on a row) | Downloads that single state as a `.c64state` file; bring it to another browser or machine and pull it back in with **📥 IMPORT**. |
+| **⤓** (on a row) | Downloads that single state as a `.c64state` file. Take it to another browser or machine and bring it back in with **📥 IMPORT**. |
 | **✕** (on a row) | Deletes that save state. |
 | **📥 IMPORT** | Imports state files (`.c64state`, `.c64states`, `.json`). |
 | **📤 EXPORT** | Exports your saved states to a file. |
@@ -88,17 +88,17 @@ The primary 1541 floppy drive (IEC device 8).
 
 | Control | What it does |
 | --- | --- |
-| **💾 LOAD** | Inserts a `.d64`, `.d71`, `.d81` or `.g64` disk image (or drop one on the screen); a `.nbz` nibbler dump becomes a `.g64` on the way in. A `.prg` works too; see [Loading a .prg](#loading-a-prg). |
+| **💾 LOAD** | Inserts a `.d64`, `.d71`, `.d81` or `.g64` disk image (or drop one on the screen). A `.nbz` nibbler dump becomes a `.g64` on the way in. A `.prg` works too: see [Loading a .prg](#loading-a-prg). |
 | **💾 BLANK** | Inserts a **blank, unformatted** disk (shows 0 blocks free). Format it (with **FORMAT**, or from BASIC with `N:name,id`) before you can save to it. |
 | **⏏ EJECT** | Removes the disk. |
 | **NEXT DISK / INSERT FIRST** | Inserts the next queued disk without resetting or autorunning. Also **Cmd+Shift+8** or **Ctrl+Shift+8** when no dialog or text field owns the keys. |
 | **QUEUE (count)** | Opens the drive 8 queue to reorder, insert or remove disks, clear the queue or enable looping. |
-| **🔒 / 🔓** | Write-protect toggle. Loaded disks start **protected** (🔒); click to allow the drive to write (🔓). A freshly inserted blank disk starts writable. |
-| **🧹 FORMAT** | Erases the inserted disk to an empty format (asks for a name). Disabled while the disk is write-protected (🔒). Formatting a `.g64` replaces it with a standard blank `.d64`; D71 and D81 retain their formats. |
-| **⤓ .D64** | Downloads the disk, with your changes, as a `.d64` file; for other disk formats the button reads **.D71**, **.D81** or **.G64** and downloads one. **Enabled once the disk has changes** to save; disables again after you export. |
+| **🔒 / 🔓** | Write-protect toggle. Loaded disks start **protected** (🔒). Click to let the drive write (🔓). A freshly inserted blank disk starts writable. |
+| **🧹 FORMAT** | Erases the inserted disk to an empty format (asks for a name). Disabled while the disk is write-protected (🔒). Formatting a `.g64` replaces it with a standard blank `.d64`. D71 and D81 keep their formats. |
+| **⤓ .D64** | Downloads the disk, with your changes, as a `.d64` file. For other disk formats the button reads **.D71**, **.D81** or **.G64** and downloads that. **It lights up once the disk has changes** and dims again after you export. |
 | **TDE: OFF / ON** | With **True Drive Emulation** on, the real 1541 handles `LOAD` over the IEC bus, needed for custom fastloaders. With it off, a built-in drive serves the disk image directly: `LOAD` is instant, and files, the directory, the command channel and `SAVE` work through the KERNAL, but loaders that drive the hardware themselves won't. Remembered between sessions. |
 | **Drive LED** | Lights while the drive is active. |
-| **▼ *n* files** | Expands the directory: disk name, blocks free, and the file list. It updates itself when the running program changes the disk. Click a **PRG** or **USR** row to load and run that file; SEQ and REL rows are data, so they stay dim. From the keyboard, Tab into the list, use **↑** / **↓** and press **Enter**. |
+| **▼ *n* files** | Expands the directory: disk name, blocks free, and the file list. It updates itself when the running program changes the disk. Click a **PRG** or **USR** row to load and run that file. SEQ and REL rows are data, so they stay dim. From the keyboard, Tab into the list, use **↑** / **↓** and press **Enter**. |
 | **🔍** | Opens the [Directory zoom](GUIDE-INTERFACE.md#directory-zoom) viewer: enlarged, filenames only, so PETSCII directory art reads clearly. |
 
 ### Disk queue
@@ -119,17 +119,17 @@ files from Library does not remove queued disks. A reload restores the list
 without inserting anything. Drive 9 has no queue.
 
 **When you need TDE.** True Drive Emulation runs a real 1541 on the bus. You
-need it for `.g64` and `.nbz` images (raw tracks; it turns on by itself) and
-for fastloaders and copy protections that drive the hardware directly. You do
-not need it for `LOAD`, `SAVE`, files, the directory or the command channel on
-a `.d64`, `.d71` or `.d81`: with TDE off a built-in drive serves those from the image
-instantly, where TDE loads at the real drive's speed, and it needs no 1541
-ROM. D71 and D81 always use the built-in drive.
+need it for `.g64` and `.nbz` images (raw tracks, so it turns on by itself)
+and for fastloaders and copy protections that drive the hardware directly. You
+don't need it for `LOAD`, `SAVE`, files, the directory or the command channel
+on a `.d64`, `.d71` or `.d81`. With TDE off, a built-in drive serves those from
+the image instantly and needs no 1541 ROM. With TDE on, they load at the real
+drive's speed. D71 and D81 always use the built-in drive.
 When in doubt, try TDE off first and turn it on if a disk does not load.
 
 **Loading with TDE off.** When the 1541 ROM is available, loading a `.d64`
 asks whether to turn TDE on before inserting the disk. **Turn TDE on** enables it
-for that drive and remembers the setting; **Keep TDE off** continues loading
+for that drive and remembers the setting. **Keep TDE off** carries on loading
 with it off. This applies to the drive's LOAD picker, LOAD ANY, drag-and-drop,
 Library and Assembly64. No prompt appears when TDE is already on or the drive
 ROM is missing.
@@ -137,28 +137,28 @@ ROM is missing.
 **Raw disk images.** A `.g64` holds every track exactly as the original floppy
 recorded it, half-tracks and non-standard layouts included, so copy protections
 that check the disk surface pass as on a real 1541. It needs TDE, so inserting
-one turns TDE on for that drive when the 1541 ROM is available; without the
+one turns TDE on for that drive when the 1541 ROM is available. Without the
 ROM, the built-in load can only serve the standard sectors it finds on the
 disk. The directory, click-to-load and export work as for a `.d64`. A `.nbz`
 nibbler dump becomes a `.g64` on the way in and is kept as one.
 
 **1571 disk images.** A `.d71` holds two sides, 70 tracks and 1328 free blocks.
 It uses the virtual drive: insertion turns TDE off for that device. LOAD, SAVE,
-files and block commands work on both sides; formatting and export keep D71.
+files and block commands work on both sides, and formatting and export keep
+D71.
 Loaders that require 1571 hardware are unsupported.
 
 **1581 disk images.** A `.d81` is a 1581 disk: 80 tracks, 3160 blocks free
 when empty, the same `LOAD` commands. A 1541 cannot read one, so the emulator
-serves it directly: inserting a `.d81` turns TDE off for that drive, and it
+serves it directly. Inserting a `.d81` turns TDE off for that drive, and it
 stays off after you eject. The directory, click-to-load, FORMAT and export
 work as for a `.d64`, and programs `SAVE` to it and use its command channel
 as on a 1581.
 
-**Writing to disk.** The drive writes back to the `.d64`, `.d71` or `.d81`, through its supported drive path: `SAVE` a program, scratch
-or rename a file, and the change lands on the disk. Writing needs the disk unlocked
-(🔓); loaded disks are protected until you allow it. Modified disks **auto-save to
-your browser Library** so they survive a reload, and the **⤓ .D64** button enables so
-you can download a copy; it goes quiet again once you have.
+**Writing to disk.** `SAVE`, scratch and rename write straight to the `.d64`,
+`.d71` or `.d81`. Unlock the disk first (🔓), since loaded disks start
+protected. Changed disks **save to your Library automatically**, so they
+survive a reload, and **⤓ .D64** lights up until you download a copy.
 
 With no disk inserted, **LOAD**, **BLANK** and **QUEUE** are available.
 **INSERT FIRST** enables after you add disks to the queue:
@@ -181,9 +181,9 @@ page or switch **TDE** on again.
 The disk arrives write-protected. Flip the tabs to `SAVE` onto it.
 
 With **AUTORUN** on, BASIC programs and machine-code programs with a BASIC
-`SYS` stub start through `RUN`. Other machine-code PRGs are left at `READY.`;
-the status line suggests a `SYS` address, but the program's instructions are
-the authority for its entry point.
+`SYS` stub start through `RUN`. Other machine-code PRGs are left at `READY.`.
+The status line suggests a `SYS` address, but the program's own instructions
+have the final say on where it starts.
 
 Without a 1541 ROM, the program loads directly into RAM. This fallback resets
 the machine first unless it is still at a fresh boot. With **AUTORUN** on, it
@@ -206,7 +206,7 @@ connect it to the C64. It reads, writes, and formats just like drive 8.
 | **Power switch** | Connects / disconnects device 9. Turning it on opens a confirmation dialog first (see the warning below). |
 | **💾 LOAD / 💾 BLANK / ⏏ EJECT** | Insert / insert-blank / remove a `.d64`, `.d71`, `.d81`, `.g64` or `.nbz` as device 9. |
 | **🔒 / 🧹 FORMAT / ⤓ .D64** | Write-protect toggle, format, and export, the same as [drive 8](#disk-drive-8). |
-| **TDE: OFF / ON** | True Drive Emulation for device 9 (needs the 1541 ROM); off, the built-in drive serves it. |
+| **TDE: OFF / ON** | True Drive Emulation for device 9 (needs the 1541 ROM). With it off, the built-in drive serves the disk. |
 
 Loading a `.d64` with TDE off offers to enable it for drive 9, using the same
 [prompt as drive 8](#disk-drive-8). The choice affects only the selected drive.
@@ -250,8 +250,8 @@ Add RAM Expansion with **+**, or load a `.reu` image to show it automatically.
 ![The RAM Expansion card switched on, with a Generic 16 MB unit selected, LOAD, BLANK and .REU buttons, and a loaded blu.reu image.](/guide/ram-expansion.webp)
 
 A Commodore RAM Expansion Unit, the box that plugs into the expansion port and
-gives the C64 a bank of extra memory. The C64 cannot see that memory directly;
-a controller inside the unit shifts blocks between it and normal C64 memory,
+gives the C64 a bank of extra memory. The C64 can't see that memory directly.
+A controller inside the unit shifts blocks between it and normal C64 memory,
 about a megabyte a second, with the processor stopped while it works. GEOS and
 a good number of demos ask for one. As on the real machine, it shares
 `$DF00-$DFFF` with an Action Replay, Final Cartridge III or EasyFlash
@@ -282,22 +282,22 @@ it stays lit for a moment after each one.
 | **⤓ .REU** | Downloads the current contents as a `.reu` image. |
 
 You can also drop a `.reu` straight onto the screen, or pick one with **LOAD
-ANY** in the Load card; both work like the card's own LOAD button. Unlike the
-other file types, local expansion loads do not automatically enter the Library.
-Assembly64 can save a selected REU image there, and **LOAD LIB** restores it offline. If no expansion
-is fitted, dropping an image fits one; if the image is bigger than the unit you
-have, you get the smallest unit that holds it rather than a truncated load.
+ANY** in the Load card. Both work like the card's own LOAD button. Unlike
+other file types, an REU image you load from your computer doesn't go into the
+Library. Assembly64 can save one there, and **LOAD LIB** restores it offline.
+If no expansion is fitted, dropping an image fits one. If the image is bigger
+than your unit, you get the smallest unit that holds it, not a cut-off load.
 
 Changing the unit swaps the hardware, so whatever was in expansion RAM goes
 with it. The contents are included in save states, so a snapshot taken partway
 through a demo resumes properly.
 
-A cartridge can stay inserted while an expansion is fitted; on real hardware
+A cartridge can stay inserted while an expansion is fitted. On real hardware
 that combination needs a port expander. Two limits:
 
 - **Action Replay, Final Cartridge III and EasyFlash** use the same corner of
   the expansion port as the RAM Expansion, so those three don't get along with
-  it; the other cartridges are fine.
+  it. Other cartridges are fine.
 - **With one of those three, the port holds whichever you insert first**:
   switching the expansion on says so.
 
@@ -450,20 +450,20 @@ In the order they sit on the deck:
 | --- | --- |
 | **📼 LOAD** | Inserts a `.tap`, a `.wav` recording or a `.dmp` dump of a cassette (a `.tap` can also be dropped on the screen). |
 | **⏏** | Removes the tape. |
-| **🔒 / 🔓** | The write-protect tabs. Protected blocks the **REC** key, exactly like a cassette with its tabs broken out. A tape you load arrives protected; a blank one does not. |
+| **🔒 / 🔓** | The write-protect tabs. Protected blocks the **REC** key, just like a cassette with its tabs broken out. A tape you load arrives protected. A blank one doesn't. |
 | **⤓ .TAP** | Downloads the tape as a `.tap` file, recording and all. |
 | **⤓ .WAV** | Downloads the tape as audio. Play it into a real C64 and it loads. |
 | **📼 BLANK** | Inserts a fresh blank tape to record onto, after asking you to name it (up to 12 characters). |
 | **⏹ STOP** | Releases whichever key is down. |
 | **⏮ START** | Jumps straight back to the start of the tape, instantly and with no winding. The one button a real 1530 doesn't have. |
 | **▶ PLAY** | Presses PLAY. In BASIC, type `LOAD` then press PLAY and the machine reads the tape. |
-| **⏺ REC** | Presses RECORD. `SAVE"NAME",1` from the C64 then writes to the tape. RECORD engages PLAY with it, so both keys light up; that is the mechanism, not a glitch. |
+| **⏺ REC** | Presses RECORD. `SAVE"NAME",1` from the C64 then writes to the tape. RECORD engages PLAY with it, so both keys light up. That's how the deck works, not a glitch. |
 | **⏪ REW** / **⏩ FF** | **Hold** to wind, let go to stop. They release themselves if the tape reaches an end. |
 
 ### The bar
 
-The bar shows tape position and turns red while recording; the dot beside it
-lights when the motor runs; the three-digit counter and the timer track the
+The bar shows tape position and turns red while recording. The dot beside it
+lights when the motor runs, and the three-digit counter and the timer track the
 tape. It is also a scrubber: click or tap anywhere on it to move the tape
 there, drag along it to hunt, and hover first to preview: the timer shows the
 tape time under your pointer without moving anything. With the bar focused,
@@ -471,16 +471,16 @@ tape time under your pointer without moving anything. With the bar focused,
 
 A tape under a pressed key is moving past the head, so the key comes up first:
 clicking while it plays means stop here, and while it records it means stop,
-keep what was written, and move. Scrubbing is refused while RECORD is engaged;
-a real deck can't move the head mid-write either.
+keep what was written, and move. Scrubbing is blocked while RECORD is engaged,
+since a real deck can't move the head mid-write either.
 
 ### Saving to tape
 
-Press **📼 BLANK**, then **⏺ REC**, then `SAVE"NAME",1` in BASIC. Recording is
-instead of playing: the tape is written from wherever the head is and anything
-past that point is overwritten, as a real head erases as it goes. When you're
-done, **⏹ STOP** and **⤓ .TAP** to keep the file; a recorded tape is also
-folded into the Library automatically, so a reload doesn't lose it.
+Press **📼 BLANK**, then **⏺ REC**, then `SAVE"NAME",1` in BASIC. Recording
+writes from wherever the head is and overwrites anything past that point, as a
+real head erases as it goes. When you're done, press **⏹ STOP** and **⤓ .TAP**
+to keep the file. A recorded tape also goes into the Library automatically, so
+a reload doesn't lose it.
 
 ### Winding
 
@@ -501,11 +501,11 @@ file's own checksum passes. Nothing is invented: a file that cannot be proved
 is left alone and struck through in the listing. On the eight worn cassettes
 this was built against, it went from 66 of 129 programs loading to 121 of 130.
 [Tape restoration](TAPE-RESTORATION.md) explains how it works and how to get
-the most from a transfer; the full method is on the
+the most from a transfer. The full method is on the
 [Datasette architecture](DATASETTE-ARCHITECTURE.md) page.
 
-It takes a while (a 30-minute side is a few hundred megabytes of audio, read
-several times over); a dialog says which pass it is on, and the emulator keeps
+It takes a while: a 30-minute side is a few hundred megabytes of audio, read
+several times over. A dialog says which pass it is on, and the emulator keeps
 running behind it. The Status card reports what came out: how long the tape
 was, how many files, and whether any needed mending.
 
@@ -526,7 +526,7 @@ since until then there is no signal to hear or see.
 The window is about 20 ms of tape, and the readout under it says what the deck
 is doing and what has just gone past: how many pulses, and the shortest and
 longest of them in C64 cycles. A KERNAL tape settles at 384, 528 and 688, the
-three widths the format is built from; a turbo tape uses two much shorter
+three widths the format is built from. A turbo tape uses two much shorter
 ones. The scope is independent of the speaker, works while recording (there
 the trace is what has just been written), and a deck that is not moving draws
 a flat line.
@@ -544,10 +544,10 @@ written in, its size, and the time it starts. **Click a row to wind the tape to
 that file**: the head lands at the start of its lead-in, ready for the loader.
 A filename **struck through** could not be read whole: the file stays in the
 listing and the head can still be wound to it, but it will not load. Hover it
-to see why; the note under the list counts them and says what was mended on
+to see why. The note under the list counts them and says what was mended on
 the way in. Turbo tapes are read too, in the formats the
-[Datasette architecture](DATASETTE-ARCHITECTURE.md) page lists; a tape written
-by a loader that isn't known yet says so rather than listing anything.
+[Datasette architecture](DATASETTE-ARCHITECTURE.md) page lists. A tape written
+by a loader that isn't known yet says so instead of listing anything.
 
 ---
 
@@ -555,16 +555,16 @@ by a loader that isn't known yet says so rather than listing anything.
 
 ![The C64 SID player running Double Dragon with two stacked oscilloscope traces and blue SID1 ENV 3 and SID2 ENV 3 bars](/guide/sid-player.webp)
 
-A `.sid` is a tune, not a program — so it is wrapped in one. The file arrives
-with a player written in 6502 in front of it, and the C64 runs the tune's own
-driver on the real chip, which is why tunes timed by CIA interrupts, by the
-raster, or playing digi samples all work the same way they do on hardware.
+A `.sid` is a tune, not a program, so C64 READY. wraps one around it: a small
+6502 player goes in front of the file. The C64 then runs the tune's own driver
+on the emulated SID chip. That's why tunes timed by CIA interrupts or the
+raster, and tunes that play digi samples, all work just as they do on hardware.
 
-The player draws its own screen. The title, author and year come out of the
-file's header, along with the chip the tune was written for and its clock; an
-NTSC tune is flagged in red, because this machine is PAL and it will run about
-17% slow. The oscilloscope is voice 3, the one voice a program on a real C64 can
-read back.
+The player draws its own screen. You see the title, author and year from the
+file's header, plus the chip and clock the tune was written for. An NTSC tune
+is flagged in red: this machine is PAL, so it plays about 17% slow. The
+oscilloscope shows voice 3, the one voice a program on a real C64 can read
+back.
 
 | Key | |
 | --- | --- |
@@ -574,20 +574,21 @@ read back.
 | **`F7`** | Start the song again. |
 | **`F1`** | Switch between the two views. |
 
-**`F1`** shows all three voices — waveform, frequency and ADSR each, plus the
-filter and volume. None of that is readable on real hardware, so the player gets
-it by catching the driver's writes before they reach the chip, and a tune that
-plays digi samples will not survive the trick. If a tune sounds wrong in this
-view, press **`F1`** to go back. Tunes marked `RSID` — files that say they need a
-real C64 — start in the safe view for that reason.
+**`F1`** shows all three voices: waveform, frequency and ADSR for each, plus
+the filter and volume. Real hardware can't read any of that back, so the player
+catches the driver's writes on their way to the chip. Tunes that play digi
+samples don't survive that trick. If a tune sounds wrong in this view, press
+**`F1`** to go back. Tunes marked `RSID` (files that say they need a real C64)
+start in the safe view for that reason.
 
-Switching into the three-voice view starts the song again, because what the
-driver set up before the switch was never seen.
+Switching to the three-voice view restarts the song, because the player never
+saw what the driver set up before the switch.
 
-Two-SID tunes ask to enable or readdress SID2 when needed. Confirm to play;
-cancel leaves playback and settings unchanged. They use Safe view with two
-half-height scopes and separate ENV 3 bars, SID 1 above SID 2, with no F1 voice view. Hardware choices
-last for the session.
+A tune for two SIDs asks before it turns SID2 on or moves its address. Confirm
+to play it, or cancel to leave playback and settings as they were. These tunes
+play in the safe view with two half-height scopes and separate ENV 3 bars, SID 1
+above SID 2. They have no F1 voice view. The SID2 settings you confirm last for
+the session.
 
 ## Assembly64
 
@@ -595,79 +596,82 @@ Explore the C64 demoscene: demos, intros, music, graphics, diskmags and the
 people who make them. Find a production by title, browse a group's releases,
 or discover something new in the catalog.
 
-Assembly64 starts expanded at the top of the right column. Media load starts
-below Control Ports in the left column; saved panel arrangements take precedence.
+Assembly64 starts open at the top of the right column, and Media load sits
+below Control Ports in the left column. If you've arranged the panels yourself,
+your layout wins.
 
 ### Quick search
 
 ![The Assembly64 control with Group / producer set to lft and matching demo results.](/guide/assembly64-control.webp)
 
-- Enter a production title, a **Group / producer**, or both. For example, enter
-  `lft` in Group / producer to explore that creator's demos.
-- Narrow the search with **Source** and **Type**. Demos is selected initially;
-  choose Intros, Music, Graphics or another available category to explore more.
-- Press Enter or the search icon to show up to ten results.
-- A single supported file offers **LOAD D64**, **LOAD CRT**, **LOAD TAP**,
-  **LOAD REU** or **LOAD PRG**. Click the title or producer to see all files.
-- **REFINE SEARCH** transfers the current search to the browser. **CLEAR**
-  clears the results and restores the quick-search defaults.
+- Type a production title, a **Group / producer**, or both. For example, type
+  `lft` in Group / producer to see that creator's demos.
+- Narrow it down with **Source** and **Type**. Demos is picked to start with.
+  Choose Intros, Music, Graphics or another category to see more.
+- Press Enter or the search icon for up to ten results.
+- A result with one supported file offers **LOAD D64**, **LOAD CRT**, **LOAD
+  TAP**, **LOAD REU** or **LOAD PRG**. Click the title or producer to see all
+  its files.
+- **REFINE SEARCH** takes your search into the browser. **CLEAR** empties the
+  results and puts the quick search back to its defaults.
 
 ### Explore and refine
 
 ![The Assembly64 Browser showing demo search results for Group / producer lft.](/guide/assembly64-browser.webp)
 
 - **EXPLORE** opens the **Assembly64 Browser** with Demos sorted by Newest.
-  It starts independently of the quick search.
+  It starts fresh, separate from the quick search.
 - Search by title or group/producer, then adjust type, source and sorting.
-- **ADVANCED** provides additional supported filters. It shares the browser's
-  search state; **SHOW RESULTS** applies the filters and **Reset** clears them.
+- **ADVANCED** has more filters and shares the browser's search. **SHOW
+  RESULTS** applies them and **Reset** clears them.
 - **LOAD MORE** adds ten results.
 - Tab moves through the control and dialogs. A list of results is a single
   Tab stop: **↑** / **↓** move between results, **←** / **→** between a result's
   buttons, **Home** / **End** to the first or last. Escape closes the top dialog.
-  Typing in either quick text field stays there; clicking other quick controls
-  returns keyboard input to the emulator. When a field or dialog owns input,
-  the screen shows "Click the screen to capture the keyboard" over the picture.
+- What you type in either quick text field stays there. Clicking any other
+  quick control hands the keyboard back to the emulator. While a field or
+  dialog has the keyboard, the screen shows "Click the screen to capture the
+  keyboard" over the picture.
 
 ### Charts
 
 - **Charts** in the browser lists the top-rated demos, one-file demos, games,
   music, graphics or tools, ranked by the average of CSDb visitors' votes.
-  Pick a chart above the list; each release opens and loads as it does in
+- Pick a chart above the list. Each release opens and loads just as it does in
   Explore.
 
 ### Favorites and saved searches
 
-- Use a production's star to bookmark it. **FAVORITES** opens your bookmarks
-  independently of the quick search.
-- Name and save a search to return to a group's demos, intros or music later.
-- Favorites and named searches are stored in this browser, with no account
-  required. A favorite does not store the media offline.
+- Click a production's star to bookmark it. **FAVORITES** opens your
+  bookmarks, separate from the quick search.
+- Name and save a search to come back to a group's demos, intros or music later.
+- Favorites and saved searches live in this browser, with no account needed. A
+  favorite doesn't keep the media for offline use.
 
 ### Loading and saving
 
-Open a production's details to see its complete file list.
+Open a production's details to see all its files.
 
-- **DOWNLOAD** saves a file to your computer, including unsupported formats.
-- **LOAD** opens compatible PRG, D64, CRT, TAP and REU files in the emulator.
-  SID and unsupported disk formats are available for download.
-- **QUEUE** adds a disk to drive 8’s queue, regardless of the selected drive.
+- **DOWNLOAD** saves a file to your computer, whatever its format.
+- **LOAD** opens PRG, D64, CRT, TAP and REU files in the emulator. SID files
+  and other disk formats can be downloaded.
+- **QUEUE** adds a disk to drive 8’s queue, whichever drive is selected.
 - **SAVE TO LIB** stores compatible files in Library. Files already there show
   **SAVED IN LIB**, and **LOAD** opens them from Library instead of downloading
   them again. **DOWNLOAD** always fetches a fresh copy, and a ZIP is always
   downloaded so you can choose from it.
-- D64 files default to drive 8, write protected, following the app's autorun
-  setting. Choose drive 9 or mount only when needed. Loading a disk can offer
-  to enable True Drive Emulation for compatibility.
-- ZIP archives offer supported contents to choose from. Only the selected
-  media file is saved to Library.
+- D64 files go to drive 8, write protected, and follow the app's autorun
+  setting. Choose drive 9 or **MOUNT ONLY** when you need to. Loading
+  a disk can offer to turn on True Drive Emulation for compatibility.
+- A ZIP lets you pick from the files inside it that the emulator supports.
+  Only the file you pick is saved to Library.
 
-A successful load closes the dialogs. Download progress fills the file or
-quick-result card background. A verified original-release link appears when
-its metadata is available.
+A successful load closes the dialogs. While a file downloads, its card (or the
+quick-result card) fills up to show progress. A verified link to the original
+release appears when its details are available.
 
 ### Offline use
 
 - Searches and new downloads need a connection.
-- Favorites and named searches remain visible offline.
-- Previously saved media opens through **LOAD LIB**, without a connection.
+- Favorites and saved searches stay visible offline.
+- Media you saved earlier opens through **LOAD LIB** with no connection.

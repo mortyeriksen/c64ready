@@ -6,7 +6,7 @@
 
 A tour of every panel, dialog and button in **C64 READY.** For a walkthrough
 from blank screen to running demo, start with
-[Getting Started](GETTING-STARTED.md); for what the machine can do, see
+[Getting Started](GETTING-STARTED.md). For what the machine can do, see
 [Features](FEATURES.md).
 
 <!-- gallery overview label="Theme" -->
@@ -43,8 +43,9 @@ Four regions: the **header** (branding, links and **ACHIEVEMENTS**), the
 Commando Arcade loaded.
 
 The panel is two columns at the default **2X**, narrows as the picture grows,
-and is a single column at **MAX**. On a phone it moves [below the screen](GUIDE-INTERFACE.md#mobile-support). Most of
-it stays greyed out until the ROMs load and you power on.
+and is a single column at **MAX**. On a phone it moves
+[below the screen](GUIDE-INTERFACE.md#mobile-support). Most of it stays greyed
+out until the ROMs load and you power on.
 
 ---
 
@@ -69,17 +70,17 @@ fills the browser window and follows your selected theme. See the
 
 ![The "New version available." toast: the message, a Reload button, and a Later… button.](/guide/update-toast.webp)
 
-C64 READY. is a Progressive Web App, so it refreshes itself in the background.
-It looks for a newer version when it starts, every ten minutes, and each time
-you come back to it. When one has been downloaded and is ready to run, a toast
-appears at the bottom of the screen:
+C64 READY. is a Progressive Web App, so it updates itself in the background.
+It checks for a new version when it starts, every ten minutes, and each time
+you come back to it. Once one is downloaded and ready, a toast appears at the
+bottom of the screen:
 
 | Button | What it does |
 | --- | --- |
 | **Reload** | Applies the update and reloads into the new version. |
-| **Later…** | Dismisses the toast and keeps your current session running; the update applies automatically the next time you launch the app. |
+| **Later…** | Dismisses the toast and keeps your session running. The update applies the next time you launch the app. |
 
-Your running machine is never swapped out from under you; nothing changes until
+Your running machine is never swapped out from under you. Nothing changes until
 you choose **Reload** (or relaunch later).
 
 ---
@@ -97,14 +98,13 @@ on every platform.
 | **V** | Pastes the clipboard into the C64 as keystrokes, same as **PASTE**. |
 | **F** | Opens **CRT SETTINGS** (also a button in [Options](GUIDE-OPTIONS.md#options)): the six looks and a slider for every setting behind them, remembered per look, with **Reset preset**. Drag it by its title bar. Press again, or **Esc**, to close. |
 | **Y** | Switches to the next [theme](GUIDE-LOOKS.md#themes), the same as **THEME** in Options. The status line shows which one. |
-| **Z** | Zooms the VIBES button to 10x, so the little pixel demo running inside it can be watched properly: magnified, and running at your display's refresh rate. It stays a working button: clicking it opens [Retro Vibes](GUIDE-LOOKS.md#retro-vibes). Press it again (or **Esc**) to send it back. |
+| **Z** | Zooms the VIBES button 10x so you can watch its little demo, at your display's refresh rate. It still works as a button and opens [Retro Vibes](GUIDE-LOOKS.md#retro-vibes). Press again or **Esc** to shrink it. |
 | **X** | Opens [Retro Vibes](GUIDE-LOOKS.md#retro-vibes) in Studio mode: the 3D scene and the C64 READY. logo, nothing else. Press it again to bring the controls back. The mode is remembered between visits. |
 
-Only those letters are borrowed. **Ctrl** on its own is a real C64 key and still
+Only those letters are borrowed. **Ctrl** on its own is a real C64 key and
 reaches the machine, and a text box keeps its own keys.
 
-The same list is in the **KEY MAP** dialog under *App shortcuts*, which is
-generated from the shortcuts themselves and so is always current. It adds
+The **KEY MAP** dialog lists the same shortcuts under *App shortcuts*. It adds
 **S**, a debug snapshot, handy when reporting a bug.
 
 ### Reserved keys
@@ -114,12 +114,12 @@ generated from the shortcuts themselves and so is always current. It adds
 | **Esc** | Closes the topmost dialog, or the 3D viewer. Also leaves fullscreen, which the browser does itself. |
 | **F9–F12** | RUN/STOP · C= · CLR/HOME · RESTORE (see [Key Map](GUIDE-INTERFACE.md#key-map)). |
 
-Everything else on the physical keyboard is passed straight through to the C64
-per the [Key Map](GUIDE-INTERFACE.md#key-map) while the screen has focus. Tab
-moves from the screen to the rest of the interface, where **Enter** and
-**Space** press the focused button and the keys stay with it; click the screen,
-or Tab back to it, to type on the C64 again. A mouse click on a button hands the
-keyboard straight back to the screen.
+While the screen has focus, every other key goes straight to the C64 per the
+[Key Map](GUIDE-INTERFACE.md#key-map). Tab moves from the screen to the rest of
+the interface. There, **Enter** and **Space** press the focused button, and the
+keys stay with the interface. To type on the C64 again, click the screen or Tab
+back to it. Clicking a button with the mouse hands the keyboard straight back to
+the screen.
 
 ### Keyboard and accessibility
 

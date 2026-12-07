@@ -5,4 +5,4 @@ The emulator brings the whole breadbin to life: the 6510 CPU with every illegal 
 
 Every chip is held as close as possible to the real hardware, checked against hundreds of cycle-exact test programs alongside a growing unit-test suite of 2,600+ labeled tests.
 
-Below, **Overview & guides** is for using the emulator; **Architecture & internals** goes inside it, chip by chip.
+Below, **Overview & guides** is for using the emulator. **Architecture & internals** goes inside it, chip by chip.

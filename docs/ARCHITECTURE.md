@@ -6,7 +6,7 @@
 
 A schematic, top-down view of the whole emulator: the components, how they are
 wired, the threading model, and the four data flows (video, audio, disk, input).
-This is the index document; each subsystem has its own deep-dive:
+This is the index document. Each subsystem has its own deep-dive:
 
 | Subsystem | Source | Deep-dive |
 |-----------|--------|-----------|
@@ -76,9 +76,9 @@ This is the index document; each subsystem has its own deep-dive:
  └────────────────────────┘
 ```
 
-The **main thread** runs the machine and UI; the **audio worklet thread** does
-SID synthesis. They communicate through one lock-free
-`SharedArrayBuffer` ring (which is why the page needs COOP/COEP headers).
+The **main thread** runs the machine and UI. The **audio worklet thread** does
+SID synthesis. They communicate through one lock-free `SharedArrayBuffer` ring,
+which is why the page needs COOP/COEP headers.
 WAV import also uses a temporary worker (`src/media/wav-import-worker.js`) for
 decoding and repair, with a main-thread fallback if the worker cannot start.
 The service worker (`src/sw.js`) handles offline caching and app updates.
@@ -94,8 +94,8 @@ a timer and each time the app comes back to the front.
 | Component | File | Role |
 |-----------|------|------|
 | **CPU** | `cpu.js` | MOS 6510. Micro-op engine: one bus access per cycle, full official + illegal opcode set, NMOS interrupt quirks. Also drives the 1541's 6502. |
-| **VIC-II** | `vic2.js` + `vic2-{tables,line,sprites,render}.js` | MOS 6569 video. One class across five files (core/registers, tables, line & border state machine, sprites, rendering). Cycle-incremental renderer → 384×272 framebuffer; bad lines, sprites, collisions, borders, raster IRQ; steals bus cycles (BA/AEC). |
-| **CIA1** | `cia.js` | MOS 6526. Timers A/B, keyboard matrix (Port A col / Port B row), datasette FLAG, **IRQ** source, 50 Hz TOD. (The joystick-port bits are AND-merged into the `$DC00/$DC01` reads by Memory, not `cia.js`; see §4.) |
+| **VIC-II** | `vic2.js` + `vic2-{tables,line,sprites,render}.js` | MOS 6569 video. One class across five files (core/registers, tables, line & border state machine, sprites, rendering). Cycle-incremental renderer → 384×272 framebuffer. Handles bad lines, sprites, collisions, borders and the raster IRQ, and steals bus cycles (BA/AEC). |
+| **CIA1** | `cia.js` | MOS 6526. Timers A/B, keyboard matrix (Port A col / Port B row), datasette FLAG, **IRQ** source, 50 Hz TOD. Memory, not `cia.js`, AND-merges the joystick-port bits into the `$DC00/$DC01` reads (see §4). |
 | **CIA2** | `cia.js` | MOS 6526. Timers A/B, **NMI** source, VIC bank select (Port A bits 0-1), the IEC serial bus port. |
 | **Memory** | `memory.js` | Address-space router: RAM, KERNAL/BASIC/CHAR ROMs, per-page banking, `$D000-$DFFF` I/O routing, open-bus latch, color RAM, cartridges. |
 
@@ -107,19 +107,18 @@ a timer and each time the app comes back to the front.
 | **VIA6522** | `6522.js` | The two VIAs inside the drive (serial bus + mechanics). |
 | **GCRDisk / D64** | `gcr.js` / `media/d64.js` | D64 image parser + on-demand GCR bitstream encoder (VICE-matched layout). |
 | **Datasette** | `datasette.js` | C2N tape: plays `.tap` pulses as CIA1 FLAG edges. |
-| **SID worklet** | `sid-worklet.js` | 3 voices + filter + mixing in the audio thread; consumes the SAB ring. Two selectable engines (Options ▸ Sound): the reSID model compiled to WASM from `rust/sid/` (default) and the same reSID port in JS (bit-identical, ~6× more CPU). |
-| **SID voice** | `sid-voice.js` | One oscillator+envelope; shared by the worklet and the main-thread "shadow" voices that serve cycle-exact `$D41B/$D41C` reads. |
+| **SID worklet** | `sid-worklet.js` | 3 voices + filter + mixing in the audio thread, fed from the SAB ring. Two selectable engines (Options ▸ Sound): the reSID model compiled to WASM from `rust/sid/` (default) and the same reSID port in JS (bit-identical, ~6× more CPU). |
+| **SID voice** | `sid-voice.js` | One oscillator+envelope, shared by the worklet and the main-thread "shadow" voices that serve cycle-exact `$D41B/$D41C` reads. |
 | **drive-sounds** | `drive-sounds.js` | Cosmetic head-step / motor sound effects. |
 
 ### Host / UI / loaders (main thread, not part of the cycle loop)
 
-`index.html` loads `main.js`, the entry point. The UI layer is a thin
-orchestrator plus focused modules: `main.js`
-imports and wires them, injecting the core hooks each needs through `initInput()`
-/ `initMedia()` so the feature modules never import each other or `main.js`; the
-module graph stays acyclic. Shared, reassigned singletons live in `state.js` as
-ES-module live bindings (read directly, written through setters); every DOM
-handle lives in `dom.js`.
+`index.html` loads `main.js`, the entry point. `main.js` is a thin
+orchestrator. It imports the feature modules and hands each its core hooks
+through `initInput()` / `initMedia()`, so no feature module imports another or
+`main.js`, and the module graph stays acyclic. Shared, reassigned singletons
+live in `state.js` as ES-module live bindings (read directly, written through
+setters). Every DOM handle lives in `dom.js`.
 
 The UI never touches a chip. Every module reaches the machine through
 **`machine-facade.js`**, the `c64` live binding in `state.js` (rebuilt with each
@@ -128,48 +127,75 @@ ports, read-only views of the tape, drives and REU, and the console tools
 under `c64.debug`. Device protocols that run on the machine's clock, such as
 the NEOS mouse's strobe sequencer, live in the machine itself. The boundary is
 what would let the machine move to another language or a worker without
-touching the UI; `test/machine-facade-spec-test.js` fails if a UI module
+touching the UI. `test/machine-facade-spec-test.js` fails if a UI module
 reaches past it. See the [machine orchestrator](MACHINE-ARCHITECTURE.md).
 
-The load-bearing modules: **`main.js`** owns the machine lifecycle, the rAF
-frame loop + framebuffer blit, and the auto-load sequencer; **`input.js`** owns
-every input path (physical keyboard → CIA1 matrix, control ports, the
-app-shortcut registry); **`media.js`** owns file/state loading, drag-and-drop,
-and the "what media is inserted" caches; **`roms.js`**, **`media/crt.js`** and
-**`cartridges/`** handle ROM loading and the cartridge device registry;
-**`debug.js`** installs the DevTools console helpers. The lazy-loaded three.js
-pieces (the attract-mode animation and the Retro Vibes viewer) have their own
-[deep-dive](RETROVIBES-ARCHITECTURE.md). §9 routes the rest.
+The load-bearing modules:
+
+- **`main.js`** owns the machine lifecycle, the rAF frame loop + framebuffer
+  blit, and the auto-load sequencer.
+- **`input.js`** owns every input path (physical keyboard → CIA1 matrix,
+  control ports, the app-shortcut registry).
+- **`media.js`** owns file/state loading, drag-and-drop, and the "what media is
+  inserted" caches.
+- **`roms.js`**, **`media/crt.js`** and **`cartridges/`** handle ROM loading
+  and the cartridge device registry.
+- **`debug.js`** installs the DevTools console helpers.
+
+The lazy-loaded three.js pieces (the attract-mode animation and the Retro Vibes
+viewer) have their own [deep-dive](RETROVIBES-ARCHITECTURE.md). §9 routes the
+rest.
 
 ---
 
 ### Live Monitor
 
-Live, Code, Memory, Video, Sound, Controls and Storage follow **see what’s
-happening → understand it in plain language → inspect the technical evidence**.
-`src/monitor/` owns the UI and deterministic analysis. It accesses the machine
-through `MachineFacade`. The host owns playback, audio and input.
+Live, Code, Memory, Video, Sound, Controls and Storage all follow one path:
+**see what’s happening → understand it in plain language → inspect the
+technical detail**. `src/monitor/` owns the UI and the analysis, which is
+deterministic. It reaches the machine through `MachineFacade`. The host owns
+playback, audio and input.
 
 | Layer | Responsibility |
 | --- | --- |
-| Recent activity | A facade-owned bounded ring records actual SID writes and completed accelerated LOAD destinations only while Monitor is visible. Eight emulated seconds are retained, with explicit overflow and fresh epochs after interruptions. |
-| Shared snapshot | `inspection-snapshot.js` reuses read-only register, control, storage and memory buffers at 1, 10, 25 or 50 samples/s. The browser remembers the rate, defaulting to 10. Pause forces one final read, then navigation reuses it. Input changes, `refresh()` or `c64-monitor-refresh` invalidate paused data without clocking. Histories consume every sample, presentation is capped at 10 Hz and Live prose uses two-second windows. |
-| Shared recording | One complete detached frame feeds Video, Code and historical evidence. Requests run about once per second while visible and running, except during component About dialogs. Changing sections does not request another capture. |
-| Analysis | Views derive explanations from recorded evidence. Hidden views do not draw. Frame stories, illustrated summaries and Bauer reports are calculated on demand and cached for the frame. Summaries rank diverse findings into three-card pages, using matched pixels or known control changes. Memory decodes sampled VIC-visible bytes. Screen cells show codes or colour nibbles, while raw bitmap bits remain readable in invalid modes. An optional static reconstruction is separate from recorded Video. Renderer-source samples remain distinct from timed bus fetches. PAL phase predictions are labelled separately from verified capture evidence. |
-| Navigation | Links carry the recording, cycle and source address or instruction origin. Current settings stay separate from historical evidence. Selections survive automatic refreshes. Captured sprite previews open Memory details, with visible-pixel links into Video rather than guessing a byte from the first slot fetch. |
+| Recent activity | While Monitor is visible, a bounded ring in the facade records each SID write and the destination of each completed accelerated LOAD. It keeps eight emulated seconds, reports overflow, and starts a fresh epoch after each interruption. |
+| Shared snapshot | `inspection-snapshot.js` reuses read-only register, control, storage and memory buffers and samples at 1, 10, 25 or 50 samples/s. The browser remembers the rate (default 10). Pausing forces one final read, and navigation then reuses it. Input changes, `refresh()` and `c64-monitor-refresh` mark paused data stale without clocking the machine. Histories take every sample, the display redraws at most 10 times a second, and Live prose uses two-second windows. |
+| Shared recording | One complete detached frame feeds Video, Code and the history views. While Monitor is visible and the machine runs, it asks for a new one about once per second, except while a component's About dialog is open. Changing sections does not ask for another. |
+| Analysis | Views build their explanations from the recording. Hidden views do not draw. See the list below. |
+| Navigation | Links carry the recording, the cycle, and the source address or the instruction it came from. Current settings are shown apart from recorded history. Selections survive automatic refreshes. A captured sprite preview opens its Memory details, and its visible pixels link into Video instead of guessing a byte from the first slot fetch. |
 
-The original display, keyboard, touch controls and header sign move into Monitor
-and return on close. The display keeps its renderer, input handlers and 384:272
-aspect ratio. Clicking it, selecting a story stop or starting replay pauses the host. Pause retains the
-last complete recording and cancels unfinished work. Paused entry clocks at most
-two frames through the facade for one shared recording, without resuming the host.
-Component entry from running playback takes a bounded capture and pauses. Component
-navigation reuses it, and Live resumes navigation-owned pauses. Manual pause
-choices retain ownership. Replay never clocks the machine. Sound steps through recorded SID writes and
-reconstructs both chips from the frame-start registers, without audio synthesis.
-Missing writes suppress later reconstructed settings. Closing releases recordings, and hiding stops
-sampling and capture.
-Reset and restore allow recording to restart while running.
+How the views analyse a recording:
+
+- Frame stories, illustrated summaries and Bauer reports are worked out on
+  demand and cached for the frame.
+- Summaries rank varied findings into pages of three cards, based on matched
+  pixels or known control changes.
+- Memory decodes the sampled bytes the VIC can see. Screen cells show codes or
+  colour nibbles, and raw bitmap bits stay readable in invalid modes.
+- An optional static reconstruction is kept apart from the recorded Video.
+- Samples of where the renderer took its data stay separate from timed bus
+  fetches.
+- PAL phase predictions are labelled apart from what the capture actually
+  shows.
+
+When Monitor opens, the original display, keyboard, touch controls and header
+sign move into it. They return when it closes. The display keeps its renderer,
+input handlers and 384:272 aspect ratio.
+
+Clicking the display, choosing a story stop or starting a replay pauses the
+host. A pause keeps the last complete recording and cancels unfinished work.
+Opening Monitor while paused clocks at most two frames through the facade to
+make one shared recording, and the host stays paused. Opening a component while
+the machine runs takes one bounded capture and then pauses. Moving between
+components reuses that capture. Going back to Live resumes a pause that
+navigation started, but a pause you chose yourself stays until you resume.
+
+Replay never clocks the machine. Sound replay steps through the recorded SID
+writes and rebuilds both chips from their registers at frame start, without
+synthesising audio. Once a write is missing, Sound does not show the settings it
+would rebuild after it. Closing Monitor releases its recordings, and hiding it
+stops sampling and capture. A reset or a state restore lets recording start
+again while the machine runs.
 
 About dialogs reuse the chapters in [Inside the C64](INSIDE-THE-C64.md).
 Help opens in content-sized dialogs, while pixel explanations and rule accordions
@@ -189,11 +215,28 @@ machine's memory. It is vendored unmodified in `native/rcheevos/rcheevos/`.
 | --- | --- |
 | Native | `native/rcheevos/c64_cheevos.c` is a thin glue over `rc_runtime` and `rc_hash`. `build.sh` compiles it with clang to `wasm32-wasip1` (without the disc, console-ROM, zip and encrypted-file hashers), and `tools/embed-rcheevos-wasm.mjs` checks the module and embeds it as base64 in `src/achievements/rcheevos-wasm-blob.js`, so the app's build needs no C compiler. |
 | Loader | `src/achievements/rcheevos.js` instantiates the module with stub WASI imports (it never touches files or clocks) and exposes `hash(bytes)` (for a C64 file, its MD5), `activateAchievement`, `activateLeaderboard`, `doFrame(ram)`, `reset` and `clear`. |
-| Engine | `src/achievements/engine.js`. On each `c64-media` event (`media/now-loaded.js`) it hashes the loaded files and compares them, in the browser, with the hashes from `/api/games`. Only a match is looked up, so no other file leaves the machine. The game's unlocked achievements are left out, the rest and its leaderboards go to rcheevos, and after every emulated frame `main.js` calls `frame(c64.ram())`. rcheevos reads the raw 64 KB of RAM, not the CPU's banked view. Its events become unlocks and leaderboard posts (`src/achievements/api.js`), and a set's *notices* (a state the player should know about, such as a trainer) are conditions armed under ids above 1,000,000,000 and re-armed after each trigger. A set's *game over* is armed the same way, at 1,000,000,000 itself, and opens attract mode (`attract.js`), which a posted score then no longer does. |
+| Engine | `src/achievements/engine.js` matches loaded games, arms their conditions in rcheevos and turns its events into unlocks and leaderboard posts. See the list below. |
 | Game lifetime | Another file of the same game (a tape side) carries the game on. Ejecting its cartridge, or a reset with none of its files loaded, ends it. A machine reset calls `rc.reset()`, so every condition waits to be false again. |
 | Off switch | Options ▸ Other ▸ ACHIEVEMENTS. Off, `main.js` holds `achievementsLive = null`, so the frame loop and resets never reach the engine, and the engine ignores media events. |
 | Server | `server/games.mjs` loads the sets in `server/sets/*.json` at start (`checkSet` validates their shape) into `node:sqlite` (`server/db.mjs`). It retires games whose sets are gone, and serves the games, unlocks, leaderboards, activity and profiles. `server/accounts.mjs` holds the WebAuthn passkey accounts and recovery codes, and `server/chat.mjs` keeps only the mentions (`@Title`) of games it knows. Unlocks and new bests go to the activity feed, not the chat. |
 | UI | `src/online/window.js` is the Achievements window, a `ui/floating-window.js` that floats, docks, or fills a phone. `src/achievements/browse.js` draws its views, and `src/chat/window.js` its CHAT tab. |
+
+The engine in detail:
+
+- On each `c64-media` event (`media/now-loaded.js`) it hashes the loaded files
+  and compares them, in the browser, with the hashes from `/api/games`. Only a
+  match is looked up, so no other file leaves the machine.
+- It leaves out the game's unlocked achievements and hands the rest, with the
+  game's leaderboards, to rcheevos.
+- After every emulated frame `main.js` calls `frame(c64.ram())`. rcheevos reads
+  the raw 64 KB of RAM, not the CPU's banked view.
+- rcheevos events become unlocks and leaderboard posts
+  (`src/achievements/api.js`).
+- A set's *notices* (a state the player should know about, such as a trainer)
+  are conditions armed under ids above 1,000,000,000 and re-armed after each
+  trigger.
+- A set's *game over* is armed the same way, at 1,000,000,000 itself, and opens
+  attract mode (`attract.js`). Posting a score does not.
 
 Each set has a spec test in `test/achievements/` that parses every condition
 through the same rcheevos module and drives it with synthesized RAM laid out as
@@ -203,10 +246,10 @@ says how to write one.
 ## 3. The master cycle (timing backbone)
 
 Everything is driven by `machine._runMasterCycle()`, called 19656 times per
-frame (312 raster lines × 63 cycles; at the 985248 Hz PAL clock that is a
-~19.95 ms frame, ≈50.125 Hz, close to but not exactly 1/50 s). The **phase order
-models real hardware's phi1 (VIC/CIA) → phi2 (CPU)
-split** and is the single most important correctness invariant in the codebase:
+frame (312 raster lines × 63 cycles). At the 985248 Hz PAL clock that is a
+~19.95 ms frame (≈50.125 Hz, close to but not exactly 1/50 s). The **phase
+order models real hardware's phi1 (VIC/CIA) → phi2 (CPU) split** and is the
+single most important correctness invariant in the codebase:
 
 ```
    per master cycle (abridged):
@@ -221,7 +264,7 @@ The full annotated cycle (every step, in order, with the rationale for each)
 is the [machine orchestrator](MACHINE-ARCHITECTURE.md) §3. Key consequences:
 - **A CPU write this cycle is visible to VIC/CIA only next cycle.**
 - **Bus stalling**: the VIC's BA/AEC lines (and REU DMA) stall the CPU on the
-  exact cycles real hardware would; the rules live in the
+  exact cycles real hardware would. The rules live in the
   [machine orchestrator](MACHINE-ARCHITECTURE.md) §4.
 - **Interrupts are applied from the previous cycle's pending state**: that lag
   *is* the modelled IRQ/NMI latency, staged per source to match the VICE oracle.
@@ -244,13 +287,13 @@ the [VIC-II](VIC2-ARCHITECTURE.md).
 
 The VIC-II records cycle state with compact history, schedules stable sprites by
 output interval, and renders graphics from captured fetch bytes. Eligible lines
-batch output until line end; CPU observers trigger immediate catch-up. Tracing
+batch output until line end. CPU observers trigger immediate catch-up. Tracing
 and armed collision IRQs select live rendering. Cartridge and tracing lines use
 the RAM-reading graphics path. See the [VIC-II](VIC2-ARCHITECTURE.md) §8 and §14.
 
 The finished framebuffer uses a WebGL presenter with an automatic 2D fallback.
 CRT presets use a shader when supported and CSS overlays otherwise. Presentation
-switches remain available for diagnostics; see [Performance](PERFORMANCE-ANALYSIS.md).
+switches stay available for diagnostics. See [Performance](PERFORMANCE-ANALYSIS.md).
 
 ### Audio  (CPU → SID → speakers): crosses the thread boundary
 ```
@@ -263,7 +306,7 @@ The shadow voices duplicate just the oscillator+envelope on the main thread so
 cycle-exact voice-3 readback (RNG loops, model detection) works without the
 worklet's millisecond latency. Full sound-generation detail (waveforms, combined
 waveforms, filter, ADSR, DAC, 6581-vs-8580 differences) is in
-the [SID](SID-ARCHITECTURE.md); the thread/ring plumbing is in
+the [SID](SID-ARCHITECTURE.md). The thread/ring plumbing is in
 the [machine orchestrator](MACHINE-ARCHITECTURE.md) §7.
 
 ### Disk  (D64 → drive → C64)
@@ -295,7 +338,7 @@ the [1541 drive](DRIVE-ARCHITECTURE.md).
 
 The CPU's view of `$0000-$FFFF` is bank-switched by the 6510 port (`$01`) and the
 cartridge lines. `Memory` precomputes a 256-entry per-page dispatch table so each
-access is a single typed-array load; only I/O and the CPU port take a slow path.
+access is a single typed-array load. Only I/O and the CPU port take a slow path.
 
 ```
   $0000-$0001  6510 I/O port (DDR / data)          ← banking control + datasette
@@ -317,7 +360,7 @@ the [memory & banking](MEMORY-ARCHITECTURE.md).
 
 In Ultimax mode the VIC also gets its own window into cartridge ROMH: a PLA
 path separate from the CPU's `$E000-$FFFF` mapping, relied on by freezer
-cartridges; see [memory & banking](MEMORY-ARCHITECTURE.md) §6 and the
+cartridges. See [memory & banking](MEMORY-ARCHITECTURE.md) §6 and the
 [VIC-II](VIC2-ARCHITECTURE.md) §4.
 
 ---
@@ -330,7 +373,7 @@ cartridges; see [memory & banking](MEMORY-ARCHITECTURE.md) §6 and the
                                                 │      ─► CPU IRQ pin  (maskable, I flag)
   CIA2 timers ──────────────────► irqHandler ──────► CPU NMI pin  (edge, non-maskable)
 ```
-The machine stages each source independently so net latency is uniform; the CPU
+The machine stages each source independently so net latency is uniform. The CPU
 then applies the NMOS recognition rules (I-flag shadow, branch-delay, the
 acknowledge race). Details split across the
 [machine orchestrator](MACHINE-ARCHITECTURE.md) §5 and the
@@ -347,7 +390,7 @@ acknowledge race). Details split across the
             └─ _resetChips()      CIA/VIC/SID reset, CPU fetches $FFFC vector,
                                   reset drive + datasette, sync IEC bus
 ```
-`reset()` is a cold power cycle (RAM regenerated); `softReset()` is a `/RESET`
+`reset()` is a cold power cycle (RAM regenerated). `softReset()` is a `/RESET`
 pulse (RAM preserved). Program entry points: PRG injection (fakes the KERNAL
 post-LOAD state), disk auto-LOAD, cartridge, or tape.
 
@@ -355,18 +398,18 @@ post-LOAD state), disk auto-LOAD, cartridge, or tape.
 
 ## 8. Fidelity strategy
 
-Why the timing is this fussy, and how it is kept honest:
+Why the timing is this fussy, and how it is checked:
 
-- **Cycle-exact, phi-aware ordering** is the foundation; demos rely on
+- **Cycle-exact, phi-aware ordering** is the foundation: demos rely on
   CPU↔VIC↔CIA interactions resolving on the right half-cycle.
-- **Open-bus modelling** via the shared data-bus latch; torture-class programs
+- **Open-bus modelling** via the shared data-bus latch: torture-class programs
   read floating-bus values.
 - **A real 1541** (not just a load trap): fastloaders bit-bang the IEC bus and
   count cycles.
 - **Chip-variant toggles**: VIC 6569 / 8565, SID 6581 / 8580, because
   demos detect the chip and branch.
 - **VICE as the oracle**: behaviour is cross-checked against VICE and pinned by a
-  large registered spec-test suite (`test/*-test.js`, run via `npm test`); most
+  large registered spec-test suite (`test/*-test.js`, run via `npm test`). Most
   reference demos are byte-identical frame-for-frame. Risky/unmodelled edge cases
   are documented rather than force-fixed (see [Known Issues](KNOWN-ISSUES.md)).
 
@@ -384,12 +427,14 @@ Why the timing is this fussy, and how it is kept honest:
   [machine orchestrator](MACHINE-ARCHITECTURE.md).
 - **Disk / fastloader / GCR** → `drive1541.js` & friends +
   [1541 drive](DRIVE-ARCHITECTURE.md).
-- **Frame loop / audio init / machine lifecycle / prefs / PWA** → `main.js`;
-  **keyboard / joystick / gamepad / mouse** → `input.js`; **file & state loading,
-  snapshots, disk directory** → `media.js`; **confirm/prompt dialogs** →
-  `dialogs.js`; **DOM refs** → `dom.js`; **shared runtime state** → `state.js`;
-  **console debug tools** → `debug.js`; **the UI's way into the machine** →
-  `machine-facade.js`.
+- **Frame loop / audio init / machine lifecycle / prefs / PWA** → `main.js`.
+- **Keyboard / joystick / gamepad / mouse** → `input.js`.
+- **File & state loading, snapshots, disk directory** → `media.js`.
+- **Confirm/prompt dialogs** → `dialogs.js`.
+- **DOM refs** → `dom.js`.
+- **Shared runtime state** → `state.js`.
+- **Console debug tools** → `debug.js`.
+- **The UI's way into the machine** → `machine-facade.js`.
 - **Achievements** → `achievements/engine.js` and `rcheevos.js`, the sets in
   `server/sets/` + [Achievements](#achievements) above.
 - **CIA timers / keyboard / TOD** → `cia.js`. **SID synthesis** → `sid-worklet.js`

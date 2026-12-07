@@ -8,23 +8,22 @@ Memory gives the program somewhere to keep instructions, pictures and working va
 
 ## The story
 
-The name C64 advertises its 64 KB of RAM. That memory has to hold a program's
-instructions, variables, pictures, music data and temporary work. Saving space
-in one place makes room for something else, so representation matters as much
-as capacity.
+The 64 in C64 stands for its 64 KB of RAM. That memory holds a program's
+instructions, variables, pictures, music and scratch work. Space saved in one
+place makes room for something else, so how data is stored matters as much as
+how much there is.
 
-RAM is writable working storage. ROM holds built-in contents and supplies things
-the machine should already know when it starts: the BASIC
-interpreter, KERNAL routines and character shapes. The CPU has only 65,536
-addresses, so all that RAM, ROM and hardware cannot have separate permanent
-places in its address space. Banking changes which device answers a read at
-particular addresses. It does not move the bytes around.
+RAM is working storage you can write to. ROM holds what the machine should
+already know when it starts: the BASIC interpreter, KERNAL routines and
+character shapes. The CPU has only 65,536 addresses, so RAM, ROM and hardware
+cannot each have their own fixed place. Banking changes which device answers a
+read at certain addresses. It does not move the bytes around.
 
-The video chip has its own memory view. A CPU read and a VIC-II fetch with a
-similar-looking address can therefore come from different sources. This is why
-an unexplained hex dump can be misleading. First identify the reader and the
-mapping, then interpret the bytes. The [memory model](MEMORY-ARCHITECTURE.md)
-describes these overlapping views.
+The video chip has its own view of memory. A CPU read and a VIC-II fetch at a
+similar-looking address can come from different places. That is why a bare hex
+dump can mislead. First find out who is reading and how memory is mapped, then
+read the bytes. The [memory model](MEMORY-ARCHITECTURE.md) describes these
+overlapping views, with address decoding and banking in the emulator.
 
 ## How a byte becomes a character
 
@@ -35,23 +34,23 @@ A normal text screen separates the choice of character from its shape:
 3. The current row of the pattern supplies eight bits of shape information.
 4. Colour settings decide how those bits appear on the display.
 
-Changing a screen code replaces one character. Changing a character pattern can
-alter every cell using that pattern. This is a powerful way to animate repeated
-details without rewriting every pixel separately. A custom character set can
-contain bricks, leaves or parts of a logo just as easily as letters.
+Changing a screen code replaces one character. Changing a character pattern
+changes every cell that uses it. That makes it easy to animate repeated details
+without redrawing each pixel. A custom character set can hold bricks, leaves or
+parts of a logo just as easily as letters.
 
-The same RAM can later be reused for something entirely different. A loader may
-replace an old picture with music data, or a demo may reuse a workspace between
-parts. Memory does not carry a permanent label saying “graphics” or “code”.
-Monitor's configured-source outlines provide context, while captured fetches
-show how particular bytes were actually used.
+The same RAM can later hold something else entirely. A loader may replace a
+picture with music data, or a demo may reuse a work area between parts. Memory
+has no fixed label saying “graphics” or “code”. Monitor's outlines show where
+the chips are set to read from, and captured fetches show how the bytes were
+really used.
 
 ## Fun fact: eight sprite pointers hide beside the text screen
 
 A screen matrix reserves 1,024 bytes, while 40 × 25 visible cells use only 1,000.
-The final eight bytes of that matrix hold sprite pointers. Changing the selected
-screen matrix can therefore change where the VIC-II obtains all eight pointers,
-even if the text itself is unimportant. Commodore documents both areas in its
+The last eight bytes of that matrix hold sprite pointers. So moving the screen
+matrix also moves where the VIC-II reads all eight pointers, even when the text
+itself does not matter. Commodore documents both areas in its
 [Programmer’s Reference Guide, page 133](https://www.devili.iki.fi/Computers/Commodore/C64/Programmers_Reference/Chapter_3/page_133.html).
 
 ## How it connects
@@ -66,8 +65,6 @@ even if the text itself is unimportant. Commodore documents both areas in its
 | Colour RAM | A separate source of colour information. |
 | VIC view | A selected 16 KB window with its own ROM visibility. |
 
-The [memory model](MEMORY-ARCHITECTURE.md) explains address decoding and banking in the emulator.
-
 ## Try it in Monitor
 
 1. Watch which squares change on Live.
@@ -78,9 +75,9 @@ The [memory model](MEMORY-ARCHITECTURE.md) explains address decoding and banking
 
 ## What the readings can tell you
 
-Bright squares show observed differences between samples. A byte that changes and returns before the next sample can be missed. Repeated changes to one address count once in the displayed interval.
+Bright squares show bytes that differ between samples. A byte that changes and changes back before the next sample can be missed. Several changes to one address count once in the shown interval.
 
-Outlines identify configured video sources. They do not prove that the VIC fetched every outlined byte. Use a captured frame in Video to investigate actual recorded fetches.
+Outlines show where the video chip is set to read. The VIC may not fetch every outlined byte. Use a captured frame in Video to see the recorded fetches.
 
 ## Continue exploring
 

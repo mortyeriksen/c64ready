@@ -8,52 +8,51 @@ SID settings describe a small synthesizer. A program changes pitch, waveform, en
 
 ## The story
 
-The SID was designed with musical instruments in mind. Bob Yannes was an
-electronic-music enthusiast before designing it, and wanted a synthesizer chip
-that could interest instrument manufacturers. In his
+The SID was designed with musical instruments in mind. Bob Yannes loved
+electronic music before he designed it, and he wanted a synthesizer chip that
+instrument makers would care about. In his
 [interview with Andreas Varga](https://trondal.com/c64sid/yannes.html), he explains
-how development time and chip area constrained the design.
+how development time and chip area limited the design.
 
-That musical approach is visible in the controls. A voice has an oscillator to
-create a repeating waveform and an envelope to shape its level over time. The
-voices can then be routed through a shared filter. Music software supplies the
-sequence of settings, rather like a performer choosing notes and articulation.
+You can see that musical thinking in the controls. A voice has an oscillator
+that makes a repeating waveform and an envelope that shapes its level over
+time. The voices can then go through a shared filter. Music software feeds in
+the settings, much like a player choosing notes and phrasing.
 
-A voice is not permanently assigned to one instrument. A player routine may
-reuse it for bass, percussion or an effect, changing settings quickly enough to
-suggest a richer arrangement. Learning to follow those changes is more useful
-than assuming each of the three boxes represents one unchanging instrument.
+A voice is not tied to one instrument. A player routine may use it for bass,
+drums or an effect, switching settings fast enough to sound like more parts
+than there are. Follow those changes rather than reading each of the three
+boxes as one fixed instrument.
 
 ## Follow a single note
 
 A simple note gives you a path through the whole chip:
 
 1. A frequency value sets the oscillator's pitch.
-2. A waveform selection determines the basic shape and harmonic content.
-3. Opening the gate starts the envelope's attack and decay behaviour.
-4. While the gate remains open, the envelope approaches its sustain level.
-5. Closing the gate starts the release, so the sound can continue afterwards.
+2. A waveform selection sets the basic shape and harmonics.
+3. Opening the gate starts the envelope's attack and decay.
+4. While the gate stays open, the envelope settles at its sustain level.
+5. Closing the gate starts the release, so the sound fades out after it.
 
-Pulse width changes the shape of the pulse waveform. Filter cutoff changes
-which frequency regions pass through the selected filter mode. Resonance
-emphasizes the region around the cutoff. These controls can make a held note
-change character even when its pitch stays still.
+Pulse width changes the shape of the pulse waveform. Filter cutoff sets which
+frequencies pass through the selected filter mode. Resonance boosts the
+frequencies around the cutoff. These controls can change a held note's
+character while its pitch stays the same.
 
-The filter belongs to the chip, not to each voice independently. Its routing
-bits select which voices enter it. Read the three voice panels together with
-the filter and volume controls to understand the complete sound path.
+The filter belongs to the chip, not to each voice. Its routing bits pick which
+voices go through it. Read the three voice panels together with the filter and
+volume controls to see the whole sound path.
 
-With two SIDs, there are two sets of these resources. Follow each chip's three
-voices and filter separately, then consider how their outputs are mixed. A
-second chip does not turn the first chip's shared filter into six independent
-filters.
+With two SIDs, you get two of everything. Follow each chip's three voices and
+filter on their own, then see how the two outputs mix. Two chips mean two
+filters, not six.
 
 ## Fun fact: the design reached beyond the C64
 
-Yannes later co-founded Ensoniq. In the interview, he contrasts SID's separate
+Yannes later co-founded Ensoniq. In the interview, he compares SID's separate
 oscillators with later Ensoniq chips that shared oscillator hardware over time
-to support many more voices. The C64's sound chip belongs to a broader story
-of digital synthesizer design, not just game sound effects.
+to play many more voices. The C64's sound chip is part of the wider story of
+digital synthesizers, not just game sound effects.
 
 ## How it connects
 
@@ -77,9 +76,9 @@ The [SID model](SID-ARCHITECTURE.md) explains audio generation and the register 
 
 ## What the readings can tell you
 
-A bright trace means the voice's gate bit is set. It does not measure loudness. A voice can continue its release after the gate closes, and a selected waveform does not prove an audible output.
+A bright trace means the voice's gate bit is set. It does not show loudness. A voice keeps sounding through its release after the gate closes, and a selected waveform is not always audible.
 
-Dual-SID information is kept separate so each chip's voices and model remain identifiable.
+With two SIDs, each chip's readings stay separate, so you can always tell which chip, voice and model you are looking at.
 
 ## Continue exploring
 

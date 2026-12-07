@@ -18,10 +18,10 @@ It's a Commodore 64 rebuilt from the silicon up, running right in your browser. 
 ## What it does
 
 - **Runs the demos that stump other emulators.** The wildest custom fastloaders load and run, cycle for cycle. → [the 1541 drive](/docs/drive-architecture.html)
-- **Backed by 2,400+ labeled tests**, covering the CPU, VIC-II, SID, CIA, PLA, drive, datasette, cartridges, input, save states, and integration edge cases. → [the test suite](/docs/testing.html)
+- **Backed by 2,600+ labeled tests**, covering the CPU, VIC-II, SID, CIA, PLA, drive, datasette, cartridges, input, save states, and integration edge cases. → [the test suite](/docs/testing.html)
 - **Save state, resume anytime.** Snapshot the exact machine to a file and pick up right where you left off, mid-demo or mid-boss-fight. → [the user guide](/docs/user-guide.html)
 - **Sounds the way it was written.** Both SID chips, 6581 and 8580, filters and all. → [the SID](/docs/sid-architecture.html)
-- **Bring your own everything.** Disk, tape, cartridge or .prg; joystick, gamepad or keyboard. → [getting started](/docs/getting-started.html)
+- **Bring your own everything.** Disk, tape, cartridge or .prg. Joystick, gamepad or keyboard. → [getting started](/docs/getting-started.html)
 
 Curious how it all works? The [technical docs](/docs/) go chip by chip.
 
@@ -41,15 +41,15 @@ Full references and acknowledgements are in [Specifications, source material and
 
 ## Known issues
 
-It's a work in progress: a few small visual glitches remain, and there's more performance to squeeze out. Nearly everything runs faithfully, but now and then you may spot something off. The current list lives in the [known-issues doc](/docs/known-issues.html). The code lives on [GitHub](https://github.com/mortyeriksen/c64ready); please [file an issue](https://github.com/mortyeriksen/c64ready/issues) for anything you run into.
+It's a work in progress: a few small visual glitches remain, and there's more performance to squeeze out. Nearly everything runs faithfully, but now and then you may spot something off. The current list lives in the [known-issues doc](/docs/known-issues.html). The code lives on [GitHub](https://github.com/mortyeriksen/c64ready). Please [file an issue](https://github.com/mortyeriksen/c64ready/issues) for anything you run into.
 
 ## Privacy
 
-Everything runs in your browser. Your ROMs, disks, tapes, cartridges and save states stay in the browser's own storage and are never uploaded. There are no cookies and no third-party scripts. The only thing counted is a few anonymous page hits the app makes, once per launch or ROM setup. Those hits let the hosting service's server-side statistics show how many sessions run installed or with ROMs. They carry no data and no identifier.
+Everything runs in your browser. Your ROMs, disks, tapes, cartridges and save states stay in the browser's own storage and are never uploaded. There are no cookies and no third-party scripts. The only thing counted is a few anonymous page hits, made once per launch or ROM setup, so the host's statistics show how many sessions run installed or with ROMs. They carry no data and no identifier.
 
-[Achievements](/docs/guide-achievements.html) and the [chat](/docs/guide-achievements.html#chat) are the one part that talks to a server of ours. Your files are matched against the list of games with achievements in the browser, so the server never learns what else you load. An account is a username and a passkey, with no email and no password. Your achievements, best scores and activity are public under that username. Sign-ins are logged with your IP address and browser for 90 days, readable only by the moderator. Deleting the account deletes all of it.
+[Achievements](/docs/guide-achievements.html) and the [chat](/docs/guide-achievements.html#chat) are the one part that talks to a server of ours. Your files are matched against the list of games with achievements in the browser, so the server never learns what else you load. An account is a username and a passkey, with no email and no password. Your achievements, best scores and activity are public under that username. Sign-ins are logged with your IP address and browser for 90 days, readable only by the admin. Deleting the account deletes all of it.
 
-The chat connects only once you open it. The chat server logs messages with your username and IP address for 90 days, so abuse and crime can be investigated. Only the moderator reads the log, and it is shared only when the law requires it.
+The chat connects only once you open it. The chat server logs messages with your username and IP address for 90 days, so abuse and crime can be investigated. Only the admin reads the log, and it is shared only when the law requires it.
 
 ## About the author
 

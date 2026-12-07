@@ -21,8 +21,8 @@ The VICE test programs are its test suite, and a headless `x64sc` is what it
 is checked against whenever the two disagree. VICE is the yardstick here, not
 the rival.
 
-This page is meant to help you pick a tool for a task. Both are free, they
-read the same files, and many people will want both.
+This page helps you pick the right one. Both are free, they read the same
+files, and many people will want both.
 
 ![The same moment of the Raster Time demo by Genesis Project in both emulators: on the left C64 READY. in a browser with its control panels, on the right VICE's picture of the C64 screen beside its Tape menu, a yellow lightning bolt between them.](/guide/c64ready-and-vice.webp)
 
@@ -130,8 +130,10 @@ release notes. The C64 READY. column comes from the
 | Printers | MPS-801, 802 and 803, the 1520 plotter and others, to text or picture files | Installable IEC Printer with MPS-style text and bitmap graphics, printed through the browser to paper or PDF |
 | RS-232 and modems | RS-232 on the user port or an ACIA cartridge such as Swiftlink, linked to a serial port, a file or a network socket. A modem means a real one or the external tcpser tool | RS-232 on the user port with a built-in Hayes modem, through a WebSocket relay |
 
-C64 READY.’s [IEC Devices](GUIDE-MEDIA.md#iec-devices) card accepts JavaScript
-plugins alongside the drives. IEC and User Port have independent switches.
+On top of the table above, C64 READY. takes JavaScript device plugins on the
+serial bus next to the drives, through its
+[IEC Devices](GUIDE-MEDIA.md#iec-devices) card. IEC devices and user-port
+devices are switched on and off separately.
 
 ### Display and sound
 
@@ -162,8 +164,8 @@ plugins alongside the drives. IEC and User Port have independent switches.
 | Opening any file | Smart attach works out what a file is, and dropping one on the window starts it | LOAD ANY works out what a file is, and dropping one on the screen puts it in the right slot |
 | Library | Your own folders | Everything you open, kept in the browser and searchable |
 | SID music | VSID, a dedicated player | A `.sid` plays on the emulated C64 in its own player screen |
-| 3D and VR | No | Retro Vibes: the machine in five 3D scenes, from an 80s bedroom to a synthwave neon grid, with experimental VR |
-| Achievements and high scores | No | For 74 games, run on RetroAchievements' rcheevos, with leaderboards, everyone's activity and player profiles. See [Achievements](GUIDE-ACHIEVEMENTS.md) |
+| 3D, VR and AR | No | Retro Vibes: the machine in five 3D scenes, from an 80s bedroom to a synthwave neon grid, with experimental VR and AR |
+| Achievements and high scores | No | For 75 games, run on RetroAchievements' rcheevos, with leaderboards, everyone's activity and player profiles. See [Achievements](GUIDE-ACHIEVEMENTS.md) |
 | Chat | No | One chat for everyone signed in, where a message can carry the loaded game |
 
 ### The projects

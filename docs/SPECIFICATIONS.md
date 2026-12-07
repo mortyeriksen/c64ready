@@ -4,13 +4,13 @@
 
 # Specifications, source material and credits
 
-Three things live on this page: the hardware references the emulator follows,
-subsystem by subsystem; the file formats it reads and writes; and the credits.
-VICE (`x64sc`) is also the runtime cross-check oracle; the diff workflow is
-documented in [Testing](TESTING.md#cross-checking-against-vice-reference-oracle).
+This page lists the hardware references the emulator follows, the file
+formats it reads and writes, and the credits. VICE (`x64sc`) is the runtime
+cross-check oracle (see
+[Testing](TESTING.md#cross-checking-against-vice-reference-oracle) for the
+workflow).
 
-With gratitude to the VICE team. The following was important to the success of
-this project:
+With gratitude to the VICE team. These made the project possible:
 
 - **VICE**: the gold-standard C64 emulator, used as the runtime comparison
   oracle.
@@ -23,7 +23,7 @@ this project:
 - **_Commodore 64 Programmer's Reference Guide_** (Commodore, 1982): the
   register-level description of sprites (§3.5) and the `$01` port / banking
   (§3.3) several spec tests are written against.
-- **_Mapping the Commodore 64_**: Sheldon Leemon (Compute!, 1984); the memory
+- **_Mapping the Commodore 64_**: Sheldon Leemon (Compute!, 1984). The memory
   map the PLA tests check a few entries of.
 
 ## References by subsystem
@@ -43,11 +43,11 @@ this project:
   <https://www.linusakesson.net/scene/nine/explanation.php>
 - **Pepto / Colodore palettes**: Philip "Pepto" Timmermann's measured PAL
   palette (2001) and his Colodore successor. Both ship as the emulator's
-  selectable color palettes (`PALETTES` in `src/vic2-tables.js`); Colodore is the
-  default.
+  selectable color palettes (`PALETTES` in `src/vic2-tables.js`). Colodore is
+  the default.
   <https://www.pepto.de/projects/colorvic/>  ·  <https://www.colodore.com>
 - **Bumbershoot Software**: VIC-II/CPU interaction timing articles ("VIC-II
-  interrupt timing"; VIC-before-CPU same-cycle ordering, BA lead time),
+  interrupt timing", VIC-before-CPU same-cycle ordering, BA lead time),
   corroborating Bauer §3.6.1/§3.8.1.
   <https://bumbershootsoft.wordpress.com/2015/07/26/vic-ii-interrupt-timing-or-how-i-learned-to-stop-worrying-and-love-unstable-rasters/>
 
@@ -62,7 +62,7 @@ this project:
   opcodes: the SH* family's address-high instability and JAM/KIL behavior (as
   also presented in Michael Steil's c64ref).
   <https://www.pagetable.com/c64ref/6502/>
-- **64doc**: John West & Marko Mäkelä's cycle-by-cycle 65xx reference; cited
+- **64doc**: John West & Marko Mäkelä's cycle-by-cycle 65xx reference, cited
   for illegal-opcode semantics (ARR's decimal-mode interaction).
   <https://www.atarihq.com/danb/files/64doc.txt>
 - **Visual6502**: transistor-level 6502 simulation, cross-checked for the
@@ -70,10 +70,11 @@ this project:
   <http://www.visual6502.org>
 - **NESdev wiki, _CPU interrupts_**: the 6502 core's interrupt polling, the
   /NMI edge detector, interrupt hijacking and the no-poll rule for the
-  interrupt sequences themselves (Visual6502-derived; the 6510 shares the core).
+  interrupt sequences themselves (Visual6502-derived, and the 6510 shares the
+  core).
   <https://www.nesdev.org/wiki/CPU_interrupts>
 - **Bruce Clark, _Decimal Mode_**: the definitive tutorial on 6502 BCD
-  arithmetic; the ADC/SBC decimal-mode algorithm follows his analysis.
+  arithmetic. The ADC/SBC decimal-mode algorithm follows his analysis.
   <http://www.6502.org/tutorials/decimal_mode.html>
 - **Adam Vardy, _Extra Instructions Of The 65XX Series CPU_** (1996): the
   illegal-opcode cycle-count table the opcode audit test compares against.
@@ -118,15 +119,15 @@ this project:
     resampler.
   - **The WASM engine** is the same model twice removed: a Rust translation of
     this project's JavaScript (`rust/sid/`, the corresponding source), compiled
-    to WebAssembly and embedded; its output is bit-identical to the JavaScript
-    engine by test.
+    to WebAssembly and embedded. A test checks that its output is
+    bit-identical to the JavaScript engine.
 - **VICE (The VICE Team)**: the port is pinned to reSID **as distributed in
   VICE 3.10's modified `src/resid` tree**.
   <https://vice-emu.sourceforge.io/>
   - **Why VICE's tree**: headless VICE x64sc is this project's byte-level
     regression oracle, and some ported behaviors exist only there (the measured
-    gradual TEST-bit fade of the noise shift register; the improved 8580 filter
-    model VICE's default build compiles). The runtime parameter conventions of
+    gradual TEST-bit fade of the noise shift register, and the improved 8580
+    filter model VICE's default build compiles). The runtime parameter conventions of
     VICE's reSID wrapper (filter bias, resampler passband/gain, output
     amplification) are followed for oracle parity.
   - **Where the pin is recorded**: the exact upstream (official VICE 3.10
@@ -136,13 +137,13 @@ this project:
   by **Tibor Biczo, Andreas Boose, and André Fachat** (reSID THANKS).
 - **reSIDfp / Antti Lankila**: 6581 filter/distortion research and SID
   measurement lineage preserved through reSID citations. No reSIDfp source
-  is ported; the filter stage comes from reSID's `filter8580new` model.
+  is ported. The filter stage comes from reSID's `filter8580new` model.
   <https://github.com/libsidplayfp/libsidplayfp>
 
 ### Memory / PLA / banking
 
-- **"The C64 PLA Dissected"** by Thomas 'skoe' Giesel: 82S100 PLA behaviour;
-  the ground truth for the banking / `$01`-port / Ultimax mapping logic in
+- **"The C64 PLA Dissected"** by Thomas 'skoe' Giesel: 82S100 PLA behaviour,
+  and the ground truth for the banking / `$01`-port / Ultimax mapping logic in
   `memory.js`. Table A.11 also defines the VIC-II's Ultimax view used by
   `vic2.js`: cartridge ROMH at local `$3000-$3FFF`, with DRAM rather than
   character ROM in the remaining VIC windows.
@@ -150,7 +151,7 @@ this project:
 
 ### ROM images
 
-The C64 and 1541 ROMs aren't bundled (they're copyrighted); you supply them
+The C64 and 1541 ROMs aren't bundled (they're copyrighted). You supply them
 once. The emulator was developed and tested against these specific CBM ROM
 revisions:
 
@@ -161,8 +162,8 @@ revisions:
 
 ### Cartridges
 
-- **CRT cartridge image format**: from the CCS64 emulator (Per Håkan Sundell); the
-  64-byte header + CHIP packets that `src/media/crt.js` parses.
+- **CRT cartridge image format**: from the CCS64 emulator (Per Håkan Sundell).
+  The 64-byte header + CHIP packets that `src/media/crt.js` parses.
   <https://ist.uwaterloo.ca/~schepers/formats/CRT.TXT>
 - **Final Cartridge III hardware**: ReplayResources register description plus
   Thomas Giesel's hardware-derived errata define the four 16 KB banks, permanent
@@ -172,9 +173,9 @@ revisions:
   <https://rr.c64.org/wiki/Final_Cartridge_III_Internals_Errata.txt>
 - **Action Replay v4.x/v5/v6 hardware**: the MK5/6 schematic and
   hardware-derived AR6 PLA dump define its 32 KB ROM, 8 KB RAM, mirrored
-  `$DE00` latch, IO2 window, cartridge-kill and latched freezer behavior. In
-  particular, the schematic's missing R/W qualification on IO1 is why a read
-  clocks the current phi1 bus byte into the latch.
+  `$DE00` latch, IO2 window, cartridge-kill and latched freezer behavior. The
+  schematic's missing R/W qualification on IO1 is why a read clocks the
+  current phi1 bus byte into the latch.
   <https://rr.c64.org/wiki/File:Action_Replay_MK5_6.gif>
   <https://rr.c64.org/wiki/File:Ar6pla.rar>
 - **EasyFlash hardware**: Skoe's _EasyFlash Programmer's Reference_ defines
@@ -183,7 +184,7 @@ revisions:
 - **Magic Desk-compatible hardware**: the Universal Cartridge hardware
   description documents the `$DE00` bank latch, 8 KB ROML mapping, and bit-7
   cartridge disable used by this model. Its expanded hardware offers seven
-  bank bits; the emulator implements a six-bit, 64-bank subset.
+  bank bits. The emulator implements a six-bit, 64-bank subset.
   <https://github.com/msolajic/c64-uni-cart>
 
 ### RAM Expansion Unit (1700 / 1764 / 1750)
@@ -263,23 +264,20 @@ loads only after acceptance. See [Build device plugins](DEVICE-PLUGINS.md).
   <https://html.spec.whatwg.org/multipage/timers-and-user-prompts.html#printing>
   <https://www.w3.org/TR/css-page-3/>
 
-IEC Printer uses a fixed 512 KB raw spool. A full spool withholds acknowledgement,
-and Clear job resumes reception of the held byte. Rendering is limited to 100
-Letter pages per print action. Parsing, DOM work and browser storage stay out of
-byte callbacks. Text uses a browser monospace font with approximate character
-mapping. No printer firmware or driver code is ported.
-Letter paper, form feeds and job limits are browser output choices.
-Headless CLI export uses the same MPS decoding and limits. SVG stacks Letter
-pages in one image, HTML uses separate print pages. No PDF library or additional
-printer firmware is ported.
+IEC Printer uses a fixed 512 KB raw spool. A full spool withholds
+acknowledgement, and Clear job resumes reception of the held byte. Rendering is
+limited to 100 Letter pages per print action. Parsing, DOM work and browser
+storage stay out of byte callbacks. Text uses a browser monospace font with
+approximate character mapping. Letter paper, form feeds and job limits are
+browser output choices. Headless CLI export uses the same MPS decoding and
+limits. SVG stacks Letter pages in one image, and HTML uses separate print
+pages. No printer firmware, driver code or PDF library is ported.
 
-Additional devices expose physical ATN/CLK/DATA levels and one emulated-time
-timer per instance. ATN belongs to the C64, plugins only pull or release CLK
-and DATA. Addresses 4 to 30 are available, except 8 and 9, which remain the
-existing drive slots. No drive ROM is required for IEC plugins. The bus folds
-all participants into wired-AND levels, preserving the existing drive-to-C64
-visibility pipeline. Each plugin instance is isolated by address in settings
-and snapshots. Snapshots contain device data, never executable plugin source.
+The plugin bus contract (physical line levels, addresses and the wired-AND bus)
+is in [Build device plugins](DEVICE-PLUGINS.md#iec-device-plugins). IEC plugins
+need no drive ROM. The wired-AND folding keeps the drive-to-C64 visibility
+pipeline unchanged. Each plugin instance is isolated by address in settings and
+snapshots. Snapshots contain device data, never executable plugin source.
 
 ### 1541 disk drive
 
@@ -296,25 +294,25 @@ and snapshots. Snapshots contain device data, never executable plugin source.
 - **D81 disk-image format**: Peter Schepers, _D81 (Electronic form of a physical
   1581 disk)_. `src/media/d64.js` follows it for the image sizes, the header at
   40/0, the BAM at 40/1 and 40/2 and the directory from 40/3, reading and
-  writing alike; the 3160 free blocks of a formatted disk are the 1581 User's
+  writing alike. The 3160 free blocks of a formatted disk are the 1581 User's
   Guide's figure.
   <https://ist.uwaterloo.ca/~schepers/formats/D81.TXT>
 - **Virtual drive (TDE off)**: the KERNAL's serial routines, their ROM entry
   points and the status bits, from the _Commodore 64 Programmer's Reference
-  Guide_ and _Mapping the Commodore 64_; the DOS side (open syntax, commands,
-  error numbers and messages, the status line) from the _1541 User's Guide_ and
-  the _1581 User's Guide_. `src/media/virtual-drive.js` approximates M-R, M-W, M-E
-  and a full disk.
+  Guide_ and _Mapping the Commodore 64_. The DOS side (open syntax, commands,
+  error numbers and messages, the status line) comes from the _1541 User's
+  Guide_ and the _1581 User's Guide_. `src/media/virtual-drive.js` approximates
+  M-R, M-W, M-E and a full disk.
 - **G64 disk-image format**: Peter Schepers, _G64 (GCR-encoded 1541 disk image)_,
   and the VICE manual's description of the same layout. `src/media/g64.js`
   follows them for the header, the half-track offset and speed-zone tables,
-  per-track lengths and the per-byte speed maps; the sector view decodes each
+  per-track lengths and the per-byte speed maps. The sector view decodes each
   whole track with the read-head rules of `src/gcr.js`, ignoring the two off
   bytes after a data block's checksum as the DOS does.
   <https://ist.uwaterloo.ca/~schepers/formats/G64.TXT>
   <https://vice-emu.sourceforge.io/vice_17.html>
 - **NIB and NBZ nibbler dumps**: nibtools by Markus Brenner, Pete Rittwage and contributors
-  defines both (`.nib`: an 8 KB raw 1541 read per half-track; `.nbz`: the same
+  defines both (`.nib` is an 8 KB raw 1541 read per half-track, `.nbz` the same
   as one LZ77 stream), and its nibconv sets the conversion rules that
   `src/media/nib.js` ports. The LZ77 stream is Marcus Geelnard's Basic
   Compression Library format (`lz.c` in nibtools). Credits: `NOTICE.txt`.
@@ -327,38 +325,39 @@ and snapshots. Snapshots contain device data, never executable plugin source.
 - **KERNAL load-message entry points**: the TDE-off load trap calls the ROM's own
   `SEARCHING FOR` (`$F5AF`) and `LOADING` (`$F5D2`) routines instead of imitating
   them. Both addresses were identified from the shipped `901227-03` image, not
-  quoted from a disassembly; `machine.js` re-checks their opening bytes at run
+  quoted from a disassembly. `machine.js` re-checks their opening bytes at run
   time and loads silently on a ROM that doesn't match.
 - **_Inside Commodore DOS_** by Immers & Neufeld (Abacus): background
   reference for CBM DOS internals and the disk format. (The byte-ready and
   PA-latch specifics are cited to _Die Floppy_ and the schematics below.)
   <https://archive.org/details/Inside_Commodore_Dos>
 - **1541 DOS ROM disassembly**: Michael Steil's buildable, annotated source for the
-  251968-01/-02/-03 revisions; ground truth for the true-drive CPU timing.
+  251968-01/-02/-03 revisions, and the ground truth for the true-drive CPU
+  timing.
   <https://github.com/mist64/dos1541>
-- **Sparkle**: trackmo loader by Sparta / OMG; its source and Aloft's install
+- **Sparkle**: trackmo loader by Sparta / OMG. Its source and Aloft's install
   stream informed validation of the drive's byte-ready/SO timing and IEC
   inter-block handshake.
   <https://github.com/spartaomg/Sparkle>
-- **Spindle**: trackmo loader by lft / Linus Åkesson; a compatibility target
+- **Spindle**: trackmo loader by lft / Linus Åkesson. A compatibility target
   whose command-stream cadence shaped the IEC idle-skip hysteresis.
   <https://www.linusakesson.net/software/spindle/v2.php>
-- **Krill's Loader**: IRQ loader by Krill / Plush; its 2-bit IEC transfer
+- **Krill's Loader**: IRQ loader by Krill / Plush. Its 2-bit IEC transfer
   protocol is a compatibility target the bus-coupling tests guard.
   <https://csdb.dk/release/?id=226124>
-- **MOS 6522 (VIA) datasheet**: timers, ports, and handshake lines; the drive's
+- **MOS 6522 (VIA) datasheet**: timers, ports, and handshake lines. The drive's
   two VIA chips (`src/6522.js`) follow it.
   <https://6502.org/documents/datasheets/mos/mos_6522_preliminary_nov_1977.pdf>
 - **_Die Floppy 1541_ / _Die Floppy 1570/1571_**: Karsten Schramm (Markt &
-  Technik); the GCR/sector framing and mechanics chapters of the 1541 book
+  Technik): the GCR/sector framing and mechanics chapters of the 1541 book
   (the drive tests map them), and the VIA2 CA2/SOE gating and byte-ready
   wiring details of the 1570/1571 book (§8.2).
 - **1541 schematics / service manual**: the SYNC 10-bit shift register, the
   byte-ready PA latch, the per-zone cycle counts, the **read/write head select**
   (VIA2 CB2), and the **write-protect sense line** (VIA2 PB4, **active low**:
-  0 = protected, 1 = write enabled). These govern the write path's mode select and
-  write-protect polarity; the latter is cross-checked against the real DOS ROM, which
-  raises error 26 ("WRITE PROTECT ON") when PB4 reads low.
+  0 = protected, 1 = write enabled). These govern the write path's mode select
+  and write-protect polarity. The polarity is cross-checked against the real DOS
+  ROM, which raises error 26 ("WRITE PROTECT ON") when PB4 reads low.
   <https://www.zimmers.net/anonftp/pub/cbm/schematics/drives/new/1541/>
 
 ### Datasette (1530 / C2N) and tape formats
@@ -383,7 +382,7 @@ and snapshots. Snapshots contain device data, never executable plugin source.
   `src/media/tap-audio.js` writes, including `WAVE_FORMAT_EXTENSIBLE`.
   <https://www.mmsp.ece.mcgill.ca/Documents/AudioFormats/WAVE/Docs/riffmci.pdf>
 - **Peter Schepers**: _T64 (Tape image / archive)_: the 64-byte header and
-  32-byte directory entries `cli/t64.mjs` reads and writes; the used-entries
+  32-byte directory entries `cli/t64.mjs` reads and writes. The used-entries
   count and end addresses are not trusted, and memory snapshots are skipped.
   <https://ist.uwaterloo.ca/~schepers/formats/T64.TXT>
 - **Michael Steil (pagetable.com)**: _A Minimal C64 Datasette Program Loader_: the
@@ -393,15 +392,15 @@ and snapshots. Snapshots contain device data, never executable plugin source.
 - **Turbo Tape 64** (Stephan Senz, 64'er / Markt & Technik, 1983): the format
   `src/media/tap-turbo-formats.js` reads: the 211/324 µs pulse pair, `$02` lead-in and
   `$09…$01` countdown as laid out in the Lemon64 thread _The turbo speed tape
-  format explained?_; the block checksum and the clones' timings are this
+  format explained?_. The block checksum and the clones' timings are this
   project's own measurements of tapes written by nineteen Turbo Tape 64 savers.
   <https://www.lemon64.com/forum/viewtopic.php?t=84032>
 
 - **KERNAL saver Timer B timings**: measured against the real `901227-03` ROM,
-  not quoted; published tables disagree in the low bits.
+  not quoted, since published tables disagree in the low bits.
 
 Eight of the turbo formats have no published source to cite. GRL-Supertape
-(Geir Rune Ladehaug, 1986) was measured off tapes it wrote; Novaload, US Gold /
+(Geir Rune Ladehaug, 1986) was measured off tapes it wrote. Novaload, US Gold /
 Datasoft, Gremlin Type 2, Ocean / Imagine, Freeload, Wildload and PROCASS (US
 Gold's own mastering system) were each read out of the loader its own tapes
 carry, by disassembling it. What they turned out to be is in the
@@ -453,7 +452,7 @@ carry, by disassembling it. What they turned out to be is in the
 - **ISO base media / MP4 file format**: ISO/IEC 14496-12 and 14496-14 define
   the fragmented-MP4 structure `src/mp4-remux.js` walks and the progressive,
   indexed file it rebuilds so editors will trim it. The remux does no codec
-  work; the codec configuration is copied through byte for byte.
+  work: the codec configuration is copied through byte for byte.
 - **W3C**: _Portable Network Graphics (PNG) Specification, Third Edition_
   (ISO/IEC 15948): the chunks, CRC-32 and deflated scanlines `cli/png.mjs`
   writes with only zlib, and the APNG chunks (`acTL`, `fcTL`, `fdAT`) that film

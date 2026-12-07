@@ -171,14 +171,16 @@ how clean the signal looks. The files themselves decide.
 
 ## Mending
 
-**Dropouts** briefly weaken or interrupt the signal, and poor tape-to-head contact
-and other playback problems can also blur edges until separate pulses appear
-to merge. Mending recovers what a damaged file said, using evidence retained
-in the recording. Here, *confirmed* means supported by agreeing readings and
-checksum checks, not guaranteed identical to the original. Results supported
-by only one reading, or assembled from partial readings, are marked
-*unconfirmed*, and a file that cannot be recovered is left as it was and
-marked.
+**Dropouts** briefly weaken or interrupt the signal. Poor tape-to-head
+contact and other playback problems can also blur edges until separate pulses
+seem to merge. Mending recovers what a damaged file said from what is left in
+the recording.
+
+- *Confirmed* means agreeing readings and passing checksums back it up. It
+  does not guarantee a match with the original.
+- *Unconfirmed* marks a result from only one reading, or pieced together from
+  partial readings.
+- A file that cannot be recovered is left as it was and marked.
 
 ### A KERNAL file: the second copy
 
@@ -232,11 +234,11 @@ below. Other turbo formats are not mended.
 ### Written back clean
 
 When a recording or a dump is converted, every Turbo Tape 64 data block whose
-bytes check out is rewritten at the exact widths the tape uses elsewhere. A
-lifted or averaged reading shifts widths slightly, a dump carries its own
-deck's speed and spread, and a 1980s loader has a fixed threshold where the
-decoder adapts. Rewriting means
-the tape's own loader reads the block as if it were new.
+bytes check out is rewritten at the exact widths the tape uses elsewhere.
+This matters because a lifted or averaged reading shifts widths slightly, a
+dump carries its own deck's speed and spread, and a 1980s loader has a fixed
+threshold where the decoder adapts. After the rewrite, the tape's own loader
+reads the block as if it were new.
 
 ### What it achieves, and what it cannot
 
@@ -411,9 +413,8 @@ the tape and disassembled.
    ```
 5. **For a side that still fails,** try again from the recording:
    `--channel` to force the other reading, or `--pre-emphasis` for a stronger
-   treble lift. If the listing shows a gap where a file should be, it may
-   reflect tape damage or a playback problem. Another transfer, perhaps on
-   another deck, can sometimes recover more.
+   treble lift. If the listing shows a gap where a file should be, try
+   another transfer, perhaps on another deck.
 6. **See them run:**
    ```
    c64rdy run tapes/side-a.tap --all --collage --anim
@@ -437,8 +438,7 @@ the tape and disassembled.
 | A name struck through (emulator) | Not readable whole: hover for the reason |
 
 *Garbled* is the hopeful one: the signal is there, and a different reading
-may recover it. A *drop* means the capture has a gap, which may reflect tape
-damage or a playback problem. Another transfer can sometimes recover more.
+may recover it. A drop is a gap in the capture: try another transfer.
 
 ---
 

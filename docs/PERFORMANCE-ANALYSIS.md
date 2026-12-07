@@ -4,18 +4,13 @@
 
 # Performance
 
-IEC plugin polling advances a scalar clock and skips work while line levels
-are unchanged and no device timer is due. Changed-line dispatch uses a dense
-array with index loops, no iterator or event objects are allocated per cycle.
-Plugin UI and printer page rendering stay outside the emulation loop.
-
 This is a cycle-accurate C64: every master cycle it clocks the VIC-II, the 6510,
 two CIAs, the SID shadow voices and (when attached) the 1541's 6502. That
 per-cycle fidelity, not demo content, is what sets the cost, so the
 performance story is mostly about keeping the always-on per-cycle machinery
-cheap and allocation-free. Presentation switches live in
-`src/switches.js`; the rendering pipeline is summarised in the
-[master overview](ARCHITECTURE.md) ("Rendering pipeline") and detailed in the [VIC-II](VIC2-ARCHITECTURE.md) §14.
+cheap and allocation-free. Presentation switches live in `src/switches.js`.
+The rendering pipeline is summarised in the [master overview](ARCHITECTURE.md)
+("Rendering pipeline") and detailed in the [VIC-II](VIC2-ARCHITECTURE.md) §14.
 
 ## 1. Cost model
 
@@ -77,37 +72,43 @@ See [Monitor architecture](ARCHITECTURE.md#live-monitor) for ownership and lifec
 
 ## 2. Standing optimizations
 
-The VIC optimizations are permanent, with automatic live and diagnostic paths.
-WebGL and CRT presentation switches remain in `src/switches.js`: use `?NAME=0`
+The VIC optimizations are always on, with automatic live and diagnostic paths.
+WebGL and CRT presentation switches live in `src/switches.js`: use `?NAME=0`
 in the browser or `NAME=0` in Node harnesses.
 
-- **Automatic line batching.** Defers a raster line's
-  pixel emission and replays it in one burst, coalescing runs of unchanged
-  cycles into wide segments through the same segment renderer; any mid-line
-  event the CPU could observe triggers an immediate catch-up, so the output is
-  byte-identical to per-cycle rendering. Tracing and armed collision IRQs
-  select the live path. See the [VIC-II](VIC2-ARCHITECTURE.md) §14.
-- **Compact render history.** Register,
-  matrix/color and sprite payloads record new snapshots only when their source
-  versions change. Each cycle retains three byte indices instead of eleven
-  snapshot references. Diagnostic array access materializes the dense view.
-  Sprite snapshots use one contiguous 96-byte copy with typed field views;
-  diagnostic recording retains separate field copies.
-- **Sprite interval scheduling.** Deferred
-  sprites with stable inputs wait for their next output interval. Input changes
-  wake them immediately; collision drains and end-of-line passes keep their
-  cycle ordering. Live rendering keeps the reference dispatch path.
+- **Automatic line batching.** Defers a raster line's pixel emission and
+  replays it in one burst, coalescing runs of unchanged cycles into wide
+  segments through the same segment renderer. Any mid-line event the CPU could
+  observe triggers an immediate catch-up, so the output is byte-identical to
+  per-cycle rendering. Tracing and armed collision IRQs select the live path.
+  See the [VIC-II](VIC2-ARCHITECTURE.md) §14.
+- **Compact render history.** Register, matrix/color and sprite payloads
+  record new snapshots only when their source versions change. Each cycle
+  keeps three byte indices instead of eleven snapshot references. Diagnostic
+  array access materializes the dense view, and tracing and diagnostic history
+  access keep dense recording. Sprite snapshots use one contiguous 96-byte copy
+  with typed field views. Diagnostic recording keeps separate field copies.
+- **Sprite interval scheduling.** Deferred sprites with stable inputs wait for
+  their next output interval. Input changes wake them immediately. Collision
+  drains and end-of-line passes keep their cycle ordering. Live rendering keeps
+  the reference (per-cycle) sprite dispatch path.
+- **Fetch-fed graphics.** Graphics fetches are immutable. Active fetches
+  record packed samples once, and live/deferred rendering and corrections
+  consume them without rereading graphics RAM. Cartridge and tracing lines use
+  the RAM-reading graphics path. Both graphics sources use the combined
+  color/foreground decoder. RAM/DMA and fetch-configuration writes don't force
+  those lines to render early. Collision observers keep catch-up.
 - **WebGL presenter** (`WEBGL_PRESENTER`, default on). Uploads the finished
   framebuffer as a single texture per displayed frame instead of
-  `putImageData`, saving a per-frame convert+upload on the main thread; most
-  valuable on mobile GPUs. With CRT off the output is byte-exact (1:1 store, CSS
-  scales it), and it falls back to the 2D path automatically when WebGL is
-  unavailable; `?WEBGL_PRESENTER=0` forces the 2D path.
+  `putImageData`, saving a per-frame convert+upload on the main thread. This
+  matters most on mobile GPUs. With CRT off the output is byte-exact (1:1
+  store, CSS scales it). It falls back to the 2D path automatically when WebGL
+  is unavailable, and `?WEBGL_PRESENTER=0` forces the 2D path.
 - **CRT shader** (`CRT_SHADER`, default on). Draws the CRT presets in the
   presenter's fragment shader at device resolution: four texel fetches per
   pixel, no per-frame allocation. Replaces the CSS path's filtered canvas
   under two blended overlays. `?CRT_SHADER=0` forces the CSS overlays, which
-  browsers without WebGL and software rasterisers get anyway;
+  browsers without WebGL and software rasterisers get anyway.
   `?CRT_SHADER_SOFTWARE=1` runs the shader on a software rasteriser (tooling).
 - **Prebuilt CPU opcode / micro-op table** (always on). Each opcode's micro-op
   program is built once at construction and aliased by reference at dispatch,
@@ -116,33 +117,33 @@ in the browser or `NAME=0` in Node harnesses.
   the [6510 CPU](CPU-ARCHITECTURE.md) §4.
 - **Allocation-free hot paths.** The VIC per-cycle path reuses pooled scratch and
   flat typed arrays (pending border-FF transitions, sprite state, segment
-  scratch) and aliases unchanged capture buffers rather than re-copying them
-  through versioned capture and selective rendering; the interrupt sequence and
+  scratch). It aliases unchanged capture buffers rather than re-copying them,
+  through versioned capture and selective rendering. The interrupt sequence and
   the JAM-halt program are prebuilt like opcodes. In steady state the hot loop
   allocates essentially nothing. See the [VIC-II](VIC2-ARCHITECTURE.md) §14 and
   the [6510 CPU](CPU-ARCHITECTURE.md) §4.
 - **Cheap, monomorphic per-cycle work.** Beyond avoiding allocation, the always-on
   path avoids *dead* work and unstable object shapes, both nearly free on desktop
   V8 but real cost on a phone (§4):
-  - the VIC segment renderer scopes its per-column span-buffer fills to the few
-    columns actually painted rather than the full 384-slot width;
-  - graphics collision and sprite priority share one foreground buffer, so
-    graphics rendering and fixups write each foreground value only once;
-  - the VIC shares its BA sample after memory fetches with history capture,
+  - The VIC segment renderer scopes its per-column span-buffer fills to the
+    few columns actually painted rather than the full 384-slot width.
+  - Graphics collision and sprite priority share one foreground buffer, so
+    graphics rendering and fixups write each foreground value only once.
+  - The VIC shares its BA sample after memory fetches with history capture,
     and its canonical AEC result with CPU arbitration, avoiding repeated
-    bus-state calculations within the cycle;
-  - the CIA `read`/`peek` path computes a timer's visible value only for the
-    timer registers, not on every keyboard scan or ICR poll;
-  - the SID sync stage skips its three oscillator probes when no voice has
-    hard-sync enabled;
-  - the two CIAs null-initialise their port callbacks in the constructor so
+    bus-state calculations within the cycle.
+  - The CIA `read`/`peek` path computes a timer's visible value only for the
+    timer registers, not on every keyboard scan or ICR poll.
+  - The SID sync stage skips its three oscillator probes when no voice has
+    hard-sync enabled.
+  - The two CIAs null-initialise their port callbacks in the constructor so
     both instances share one hidden class, keeping the shared hot I/O methods
     monomorphic.
 - **Lean audio-thread hot loop.** The default reSID engine keeps the worklet
   branch-light and monomorphic:
-  - an all-integer per-cycle pipeline: no libm in the loop; the transistor
-    filter/mixer/volume stages are pre-solved lookup tables;
-  - model-dependent tables and DAC references cached on the voice/filter
+  - An all-integer per-cycle pipeline, with no libm in the loop. The
+    transistor filter/mixer/volume stages are pre-solved lookup tables.
+  - Model-dependent tables and DAC references cached on the voice/filter
     objects.
 
   The heavyweight lever is the selectable **WASM
@@ -154,8 +155,13 @@ in the browser or `NAME=0` in Node harnesses.
 - **Drive idle-skip** (automatic). When the IEC bus has been quiet long enough
   and the drive CPU is parked in a known ROM idle loop with the spindle stopped,
   the machine fast-forwards it to the next timer wake instead of clocking every
-  cycle. Menus and load waits cost almost nothing; an actively streaming loader
-  keeps the drive live. See the [1541 drive](DRIVE-ARCHITECTURE.md) §10.
+  cycle. Menus and load waits cost almost nothing, and an actively streaming
+  loader keeps the drive live. See the [1541 drive](DRIVE-ARCHITECTURE.md) §10.
+- **IEC plugin polling.** Advances a scalar clock and skips work while line
+  levels are unchanged and no device timer is due. Changed-line dispatch uses a
+  dense array with index loops, so no iterator or event objects are allocated
+  per cycle. Plugin UI and printer page rendering stay outside the emulation
+  loop.
 - **Lazy three.js chunk.** The 3D "Retro Vibes" scene and the model viewer
   import three.js only on first open, so the library stays out of the initial
   bundle. See [Retro Vibes](RETROVIBES-ARCHITECTURE.md).
@@ -189,70 +195,74 @@ in the browser or `NAME=0` in Node harnesses.
   vertices and leaves the cached shadow maps alone. Starry Plain draws its
   Milky Way once into a texture. See
   [Retro Vibes](RETROVIBES-ARCHITECTURE.md) §2 and §5.
-- **Trophy HUD and toasts.** A running score is painted at most once per
-  display frame and writes only what changed. A hidden HUD formats and writes
-  nothing: only the rank is followed, for the badge on its button, and only
-  once the board's standings are known. The engine finds a running score's
-  board with a loop, not a closure, and keeps the last value it formatted, so
-  a score shown in several places is formatted once a frame. The engine's
-  `game` is a fresh
-  snapshot on every read, so nothing on a per-frame path reads it: attract
-  mode looks at the game only when a board starts or a score is posted, and the
-  Achievements window asks which game is loaded through `gameHash`, which
-  builds nothing. A notice's glow, the points chip's pop, the gold card's foil
-  and the HUD's sweep and slot flash animate only transform and opacity, which
-  the compositor runs without a repaint: a glow is a shadow painted once whose
-  opacity changes, and a moving light is an element moved inside one that
-  clips it (`test/achievements/ach-motion-spec-test.js`). A toast's confetti is
-  drawn on a canvas of character pixels
-  that the page scales up, not one the size of the view at device resolution.
-  An unlock's sparks are one small canvas of spark-sized pixels, stepped in
-  typed arrays, not an element a spark: attract mode's trophies page adds one
-  canvas for each unlocked trophy and measures its tiles once. Text that
-  changes (a counting number, a rank, the HUD's counts) is written in place in
-  its text node, since a node put in or taken out has the page's `body:has()`
-  rules looked through again (about 35 µs in Chromium, against 1 µs for a
-  class or a text written in place), and a count reserves its width in the
-  stylesheet, with no style read back. No stylesheet rule goes on past a
-  `:has()` to a subject without a class, id, attribute or tag, such as
-  `.card:has(.shot) > :not(.shot)`: with `body:has()` in the page, one such
-  rule had every node put in or taken out restyle the whole page, about
-  0.45 ms each, whether or not it matched an element
-  (`test/css-has-spec-test.js`). The Achievements window's GAME tab keeps
-  each part whose content is unchanged when it draws again, so an unlock
-  builds the card and the trophies it moved and leaves the boards alone, and
-  it fetches only what moved on the server: Trophy Hunters for a saved
-  unlock, the board for a posted score, nothing for an unlock made signed out
-  (`test/achievements/game-tab-browser-test.js`). The HUD's slots start their effects
-  again on one layout, not one each. The HUD's arrangements are
-  measured on an unseen copy, and again only when what it holds changes size.
-  Laying it out reads nothing back: the view's size comes from its
-  ResizeObserver and the HUD's own from the fit. The toast draws its close
-  button, since a character missing from its font cost the first toast a
-  system font search of several milliseconds.
+- **Trophy HUD and toasts.**
+  - A running score is painted at most once per display frame and writes only
+    what changed. A hidden HUD formats and writes nothing: only the rank is
+    followed, for the badge on its button, and only once the board's standings
+    are known.
+  - The engine finds a running score's board with a loop, not a closure, and
+    keeps the last value it formatted, so a score shown in several places is
+    formatted once a frame.
+  - The engine's `game` is a fresh snapshot on every read, so nothing on a
+    per-frame path reads it. Attract mode looks at the game only when a board
+    starts or a score is posted. The Achievements window asks which game is
+    loaded through `gameHash`, which builds nothing.
+  - A notice's glow, the points chip's pop, the gold card's foil and the HUD's
+    sweep and slot flash animate only transform and opacity, which the
+    compositor runs without a repaint. A glow is a shadow painted once whose
+    opacity changes, and a moving light is an element moved inside one that
+    clips it (`test/achievements/ach-motion-spec-test.js`).
+  - A toast's confetti is drawn on a canvas of character pixels that the page
+    scales up, not one the size of the view at device resolution.
+  - An unlock's sparks are one small canvas of spark-sized pixels, stepped in
+    typed arrays, not an element per spark. Attract mode's trophies page adds
+    one canvas for each unlocked trophy and measures its tiles once.
+  - Text that changes (a counting number, a rank, the HUD's counts) is written
+    in place in its text node. A node put in or taken out makes the page's
+    `body:has()` rules get looked through again (about 35 µs in Chromium,
+    against 1 µs for a class or a text written in place). A count reserves its
+    width in the stylesheet, with no style read back.
+  - No stylesheet rule goes on past a `:has()` to a subject without a class,
+    id, attribute or tag, such as `.card:has(.shot) > :not(.shot)`. With
+    `body:has()` in the page, one such rule makes every node put in or taken
+    out restyle the whole page, about 0.45 ms each, whether or not it matches
+    an element (`test/css-has-spec-test.js`).
+  - The Achievements window's GAME tab keeps each part whose content is
+    unchanged when it draws again. An unlock builds the card and the trophies
+    it moved and leaves the boards alone. It fetches only what moved on the
+    server: Trophy Hunters for a saved unlock, the board for a posted score,
+    nothing for an unlock made signed out
+    (`test/achievements/game-tab-browser-test.js`).
+  - The HUD's slots start their effects again on one layout, not one each. The
+    HUD's arrangements are measured on an unseen copy, and again only when
+    what it holds changes size. Laying it out reads nothing back: the view's
+    size comes from its ResizeObserver and the HUD's own from the fit.
+  - The toast draws its close button, since a character missing from its font
+    would cost the first toast a system font search of several milliseconds.
 - **Foggy Spotlight's extra passes.** Smoke and contact shadows are built only
   off low-power devices, and the fog switch turns the smoke off. The smoke
   marches at most 800 px wide and the occlusion runs at half resolution with 8
-  samples. Depth of field is not used: it redrew the scene for its depth every
-  frame, most of the scene's frame time, for a blur that barely showed. The
-  floor's baked light is 1024 px and its detail a repeated 1024 px tile, so the
-  scene adds about 23 MiB of textures and 448 KiB of downloads. Once warm, its per-frame code allocates nothing of
-  its own: values that change every frame go into vector uniforms set in place,
-  and the depth-pass hide list is filled by index rather than pushed and cleared.
+  samples. Depth of field is not used: it would redraw the scene for its depth
+  every frame, most of the scene's frame time, for a blur that barely shows.
+  The floor's baked light is 1024 px and its detail a repeated 1024 px tile, so
+  the scene adds about 23 MiB of textures and 448 KiB of downloads. Once warm,
+  its per-frame code allocates nothing of its own: values that change every
+  frame go into vector uniforms set in place, and the depth-pass hide list is
+  filled by index rather than pushed and cleared.
 
-The true PAL drive clock ratio and IEC read-side propagation are permanent
-parts of the hardware model. Disk writes respect each mounted image's
-write-protect state. See the [1541 drive](DRIVE-ARCHITECTURE.md) and
+The true PAL drive clock ratio and IEC read-side propagation are part of the
+hardware model. Disk writes respect each mounted image's write-protect state.
+See the [1541 drive](DRIVE-ARCHITECTURE.md) and
 [machine orchestrator](MACHINE-ARCHITECTURE.md). Mechanical timing experiments
-remain compile-time constants in `drive1541.js`; diagnostic console controls
-are documented in [TESTING](TESTING.md).
+are compile-time constants in `drive1541.js`. Diagnostic console controls are
+documented in [TESTING](TESTING.md).
 
 ### Assembly64 requests
 
 Catalog work stays outside the emulation loop. Each tab permits three concurrent
 requests, spaces request starts by 250 ms, shares identical in-flight JSON calls,
 and honors Retry-After without automatic retries. Search pages are cached for
-30 seconds; presets, categories, metadata and file lists for five minutes. The
+30 seconds, and presets, categories, metadata and file lists for five minutes. The
 in-memory cache is bounded to 64 responses and 4 MiB. Binaries are streamed with
 size limits and are never cached by the API client or service worker.
 
@@ -261,11 +271,11 @@ runs on file/channel operations, without adding per-cycle drive emulation.
 
 ## 3. Throughput & footprint
 
-The figures below are approximate and machine-dependent; treat them as orders
+The figures below are approximate and machine-dependent. Treat them as orders
 of magnitude, not benchmarks.
 
 - **Throughput.** Headless (`machine.runFrame()` with no presentation), the
-  core runs comfortably above PAL realtime on an Apple M1-class machine; very
+  core runs comfortably above PAL realtime on an Apple M1-class machine: very
   roughly 1.5–3× depending on content, a near-static screen fastest and a
   sprite-heavy full-frame demo slowest. In the browser, presentation (the WebGL
   texture upload) and SID synthesis run on separate GPU/audio threads on top of
@@ -278,7 +288,7 @@ of magnitude, not benchmarks.
 - **Memory is small and flat.** All ArrayBuffers reachable from the machine
   total ~1.7 MB: the ~1 MB `SharedArrayBuffer` SID event ring (128k
   cycle-stamped entries), the ~408 KB framebuffer (384×272 RGBA), the 64 KB C64
-  RAM, and the per-cycle capture arrays. There is no per-frame growth; retained
+  RAM, and the per-cycle capture arrays. There is no per-frame growth. Retained
   heap stays flat across long runs, with no leaks. Process RSS is dominated by
   the JS engine itself, not by these buffers.
 - **Bundle.** three.js (~700 kB) is code-split into the lazy chunk described in
@@ -304,7 +314,7 @@ forgiving:
   of provably-dead work is therefore a mobile lever in its own right, one that,
   like allocation avoidance, barely registers in a desktop `time` profile.
 - **Throttling and pressure.** Slower cores, thermal throttling and background
-  memory pressure make mobile frame times less predictable; the heaviest
+  memory pressure make mobile frame times less predictable. The heaviest
   full-frame demos may dip below realtime on a phone even where a laptop has
   ample headroom. The WebGL presenter (§2) is chosen partly to spare mobile GPUs
   the `putImageData` path.
@@ -330,8 +340,8 @@ Cross-Origin-Embedder-Policy: require-corp
 ```
 
 Without them `SharedArrayBuffer` is unavailable and the machine constructor
-throws. The Vite dev and preview servers set these headers automatically; a
-production host must send the same. See
+throws. The Vite dev and preview servers set these headers automatically, and
+a production host must send the same. See
 the [machine orchestrator](MACHINE-ARCHITECTURE.md) §7.
 
 ## 6. Measurement Harnesses
@@ -350,12 +360,12 @@ Two traps are worth naming, because both produce confident nonsense:
 
 - **A sampling heap profile measures what survived, not what was allocated.**
   Those profilers hold their samples weakly, so anything already collected is
-  simply gone from the report; profile a longer run and the total can come out
+  simply gone from the report. Profile a longer run and the total can come out
   *smaller*. To measure how much garbage the machine makes, account for it at
   the collections themselves.
 - **Separate warm-up from steady state by changing the run length.** A count
   that lands identically at three thousand frames and at twelve thousand is
-  start-up cost, however alarming its size; only a figure that grows with the
+  start-up cost, however alarming its size. Only a figure that grows with the
   run is something the emulator pays for continuously.
 
 The desktop V8 harness is `tools/perf-workloads.mjs`:
@@ -365,84 +375,17 @@ node --expose-gc tools/perf-workloads.mjs <workload> <mode> [frames]
 ```
 
 The demo files the workloads load come from `test/external-assets.json`
-(`orbit-untold-prg`, `raster-time-demo`, the `c64stuff` collection); edit the
+(`orbit-untold-prg`, `raster-time-demo`, the `c64stuff` collection). Edit the
 paths there or set the per-entry environment variable.
 
-Workloads are `idle`, `orbit`, `rastertime`, `comaload`, and `comarun`; modes
+Workloads are `idle`, `orbit`, `rastertime`, `comaload`, and `comarun`. Modes
 are `time`, `prof`, `alloc`, `allocsites`, `mem`, and `all`. `time` is useful
 for throughput, but V8 can escape-analyze short-lived allocations away. Use
 `allocsites` to see allocation a non-EA engine, such as JavaScriptCore on iOS,
 would still pay for.
 
-Compact render history, sprite interval scheduling and immutable graphics
-fetches are permanent parts of the renderer. Tracing and diagnostic history
-access retain dense recording; live rendering retains per-cycle sprite
-dispatch. Cartridge and tracing lines use the RAM-reading graphics path.
-Both graphics sources use the combined color/foreground decoder. Active
-fetches record packed samples once; live/deferred rendering and corrections
-consume them without rereading graphics RAM. RAM/DMA and fetch-configuration
-writes no longer force those lines to render early. Collision observers retain
-catch-up.
 The disk-trap workload explicitly disables true-drive mode and rejects a run
 whose pending LOAD/RUN never completes.
-
-An AC-powered candidate/baseline/candidate check of compact history, sprite
-intervals and the interior pixel-copy path measured these median frame times
-(Node v25.6.0, 9 batches of 300 frames each):
-
-| Workload | Baseline | Candidate, first / repeat |
-| --- | --- | --- |
-| BASIC READY | 6.135 ms | 5.947 / 5.868 ms |
-| Orbit Untold | 10.218 ms | 9.715 / 9.662 ms |
-| Raster Time | 7.012 ms | 6.774 / 6.767 ms |
-
-These are modest throughput gains, about 3–5%, for the combined change, not
-isolated attribution to each optimization. Desktop WebKit idle measured 5.051 ms
-baseline against 4.996 / 4.999 ms candidate, effectively neutral. These figures
-do not establish a phone performance gain.
-
-Next Round's first 6,000 PAL frames after RUN (true drive, SID 8580, loading
-excluded) were compared on frozen common sources with one change per
-candidate/baseline/candidate triplet. All 39 timed runs matched pixel and
-sampled-state hashes across Node 25.6.0 and desktop WebKit. AC power was used
-with low-power mode off; an inconsistent fetch triplet under background CPU
-load was repeated. Approximate reductions in mean frame time were:
-
-| Change and baseline | Node/V8 | Reduced-JIT WebKit |
-| --- | --- | --- |
-| Sparse history vs dense history | 2.1–3.0% faster | 1.5–2.1% faster |
-| Sprite intervals added to sparse history | 5.3–7.3% faster | 2.7–4.0% faster |
-| Contiguous sprite copies, RAM-based renderer | 3.7–4.2% faster | 3.3–3.7% faster |
-
-These incremental gains are not additive. WebKit used `JSC_useFTLJIT=false`, verified in its
-option dump, with no extra warm-up beyond boot/loading. This limits the JIT
-tiers available; it does not emulate phone hardware or measure input latency.
-Input sampling, frame presentation scheduling and emulated cycle order are
-unchanged by contiguous copying.
-
-V8 allocation sampling across all configurations measured 0.17–0.23 KiB of VIC
-allocation per frame, including runs with escape analysis disabled. There was
-no sustained allocation or deoptimization problem attributable to contiguous
-copying. Occasional missing-feedback bailouts occur as new sprite branches are
-reached during the demo; these are not JSC allocation or deoptimization results.
-
-The combined package (sparse history, sprite intervals, contiguous copies and
-fetch-fed graphics using the combined decoder) was also measured together
-against dense history, per-cycle sprites and RAM-based graphics on the same
-source. Next Round used the same 6,000-frame window and
-candidate/baseline/candidate procedure:
-
-| Engine | Reference mean | Package first / repeat | Mean frame-time reduction |
-| --- | --- | --- | --- |
-| Node/V8 | 10.375 ms | 9.133 / 9.256 ms | 10.8–12.0% |
-| Reduced-JIT desktop WebKit | 8.923 ms | 8.197 / 8.090 ms | 8.1–9.3% |
-
-All six runs matched every pixel and sampled-state hash. These package gains
-are measured directly, not added from the individual comparisons. WebKit's
-FTL tier was disabled in all three runs. The measurements exclude host input,
-presentation and audio synthesis, and do not establish actual phone latency.
-Fetch-fed graphics is permanent; tracing and cartridges retain the
-RAM-reading path.
 
 The Safari/JSC harness is `tools/jsc-perf.mjs` plus
 `tools/jsc-perf-harness.html`:
@@ -457,3 +400,65 @@ SID `SharedArrayBuffer`, launches Playwright WebKit, boots to READY, and times
 9×300-frame idle batches through the real unbundled modules. Treat desktop
 WebKit time as only part of the story: allocation reductions can be neutral on a
 desktop core with an ample nursery and still remove visible jank on a phone.
+
+### Reference measurements
+
+These reference measurements come from candidate/baseline/candidate runs of
+the renderer optimizations in §2 (compact history, sprite intervals,
+contiguous sprite copies and fetch-fed graphics).
+
+An AC-powered check of compact history, sprite intervals and the interior
+pixel-copy path gives these median frame times (Node v25.6.0, 9 batches of
+300 frames each):
+
+| Workload | Baseline | Candidate, first / repeat |
+| --- | --- | --- |
+| BASIC READY | 6.135 ms | 5.947 / 5.868 ms |
+| Orbit Untold | 10.218 ms | 9.715 / 9.662 ms |
+| Raster Time | 7.012 ms | 6.774 / 6.767 ms |
+
+These are modest throughput gains, about 3–5%, for the combined change, not
+isolated attribution to each optimization. Desktop WebKit idle measures
+5.051 ms baseline against 4.996 / 4.999 ms candidate, effectively neutral.
+These figures do not establish a phone performance gain.
+
+The next set covers Next Round's first 6,000 PAL frames after RUN (true drive,
+SID 8580, loading excluded), on frozen common sources with one change per
+candidate/baseline/candidate triplet. All 39 timed runs match pixel and
+sampled-state hashes across Node 25.6.0 and desktop WebKit. The runs use AC
+power with low-power mode off, and an inconsistent fetch triplet under
+background CPU load was repeated. Approximate reductions in mean frame time:
+
+| Change and baseline | Node/V8 | Reduced-JIT WebKit |
+| --- | --- | --- |
+| Sparse history vs dense history | 2.1–3.0% faster | 1.5–2.1% faster |
+| Sprite intervals added to sparse history | 5.3–7.3% faster | 2.7–4.0% faster |
+| Contiguous sprite copies, RAM-based renderer | 3.7–4.2% faster | 3.3–3.7% faster |
+
+These incremental gains are not additive. WebKit uses `JSC_useFTLJIT=false`,
+verified in its option dump, with no extra warm-up beyond boot/loading. This
+limits the JIT tiers available. It does not emulate phone hardware or measure
+input latency. Contiguous copying leaves input sampling, frame presentation
+scheduling and emulated cycle order unchanged.
+
+V8 allocation sampling across all configurations shows 0.17–0.23 KiB of VIC
+allocation per frame, including runs with escape analysis disabled. No
+sustained allocation or deoptimization problem comes from contiguous copying.
+Occasional missing-feedback bailouts occur as new sprite branches are reached
+during the demo. These are not JSC allocation or deoptimization results.
+
+The combined package (sparse history, sprite intervals, contiguous copies and
+fetch-fed graphics using the combined decoder) is also measured as a whole
+against dense history, per-cycle sprites and RAM-based graphics on the same
+source. Next Round uses the same 6,000-frame window and
+candidate/baseline/candidate procedure:
+
+| Engine | Reference mean | Package first / repeat | Mean frame-time reduction |
+| --- | --- | --- | --- |
+| Node/V8 | 10.375 ms | 9.133 / 9.256 ms | 10.8–12.0% |
+| Reduced-JIT desktop WebKit | 8.923 ms | 8.197 / 8.090 ms | 8.1–9.3% |
+
+All six runs match every pixel and sampled-state hash. These package gains are
+measured directly, not added from the individual comparisons. WebKit's FTL
+tier is disabled in all three runs. The measurements exclude host input,
+presentation and audio synthesis, and do not establish actual phone latency.

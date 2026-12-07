@@ -36,7 +36,7 @@ export function create(port, host) {
 ```
 
 IEC handles use physical TTL levels, with DATA in bit 0, CLK in bit 1 and ATN
-in bit 2. One means released, zero means asserted. The C64 owns ATN, plugins
+in bit 2. One means released, zero means asserted. The C64 owns ATN. Plugins
 can pull CLK and DATA low or release them. All participants see the shared
 wired-AND bus, including drives 8 and 9. Cable ordering does not change device
 addresses.
@@ -60,13 +60,15 @@ or delegate to them. Save and restore its state alongside the device state.
 The helper owns the port timer and DATA output. A custom TALK device uses the
 raw pin API instead. SRQ and burst protocols are outside this API.
 
-Returning false from `onByte` withholds acknowledgement. The helper retains
-that byte, `resume()` retries it when the device is ready. Keep these callbacks
-short and allocation-free, put DOM and host storage work in frame hooks or
-panel events. IEC Printer bundles its capture, rendering and print controls
-into one installable file by `npm run build:devices` (also run by
-the app build). IEC Monitor at `/iec/monitor.js` is a smaller example.
-Type declarations are at `/iec/iec-device.d.ts`.
+Returning false from `onByte` withholds acknowledgement. The helper keeps
+that byte, and `resume()` retries it when the device is ready. Keep these
+callbacks short and allocation-free. Put DOM and host storage work in frame
+hooks or panel events.
+
+IEC Printer bundles its capture, rendering and print controls into one
+installable file through `npm run build:devices` (the app build runs it too).
+IEC Monitor at `/iec/monitor.js` is a smaller example. Type declarations are
+at `/iec/iec-device.d.ts`.
 
 An optional `exportOutput(format)` method returns UTF-8 text or a `Uint8Array`
 for `svg` or `html`. The CLI calls it after a run, outside emulated cycles,
@@ -76,13 +78,16 @@ decoder for browser printing and CLI exports. See [CLI devices](GUIDE-CLI.md#iec
 ## User port device plugins
 
 A user port device is one JavaScript file that plugs into the emulated C64's
-user port, where programs reach it through CIA2 as on real hardware. The
-built-in Hayes Modem is one too: export it from **MANAGE** to read a full
-device. **FROM URL…** offers the LED board plugin and **Custom URL**. The included
-modem is selected in the main Device dropdown. The LED board goes through the
-install review before joining that dropdown. The modem source is
-`src/userport/devices/modem.js`. Printing is provided by the separate IEC Devices
-card.
+user port, where programs reach it through CIA2 as on real hardware.
+
+The built-in Hayes Modem is a user port device too. You select it in the main
+Device dropdown. Its source is `src/userport/devices/modem.js`, and you can
+export it from **MANAGE** to read a full device.
+
+**FROM URL…** offers the LED board plugin and **Custom URL**. The LED board
+goes through the install review before it joins the Device dropdown.
+
+Printing lives in the separate IEC Devices card.
 
 ### The file
 
@@ -108,8 +113,8 @@ export function create(port, host) {
 ```
 
 `create` runs every time the device is plugged in: on power-on, after a reset
-of the machine and after loading a save state. Version 1 devices still run.
-Version 2 added the serial lines.
+of the machine and after loading a save state. Version 1 devices run
+unchanged. Version 2 adds the serial lines.
 
 ### The port
 
@@ -189,25 +194,33 @@ or [IEC Devices](GUIDE-MEDIA.md#iec-devices) card. The same id again replaces th
 version. Each browser, and each origin, keeps its own list.
 
 Device code has the app's full powers, with no sandbox: the C64 reads a pin
-mid-cycle, and only code running alongside it can answer in time. The install
-dialog lists source patterns and capabilities for review: network access,
-storage, keyboard and form listeners, run-time code, reaching into the emulator,
-service workers, navigation, code that is harder to review, changes outside the
-panel, workers and device APIs. Base64 decoding is informational, since it can
-restore saved binary data without executing code. XML namespace identifiers
-are not network destinations. IEC Printer reports its embedded print document and browser print dialog.
-These findings describe capabilities, not an author’s intent. Use
-`host.openSocket` and `host.storage` for networking and settings. `c64rdy serve --device` prints the same check. Publish your
-file's SHA-256 so users can compare it. `?USERPORT_SAFE=1` starts the app with
-no user port code loaded. `?IEC_SAFE=1` does the same for IEC plugins.
+mid-cycle, and only code running alongside it can answer in time.
+
+The install dialog lists source patterns and capabilities for review: network
+access, storage, keyboard and form listeners, run-time code, reaching into the
+emulator, service workers, navigation, code that is harder to review, changes
+outside the panel, workers and device APIs. These findings describe
+capabilities, not an author’s intent. A few notes on what it reports:
+
+- Base64 decoding is informational, since it can restore saved binary data
+  without executing code.
+- XML namespace identifiers are not network destinations.
+- IEC Printer reports its embedded print document and browser print dialog.
+
+`c64rdy serve --device` prints the same check. Use `host.openSocket` and
+`host.storage` for networking and settings. Publish your file's SHA-256 so
+users can compare it.
+
+`?USERPORT_SAFE=1` starts the app with no user port code loaded. `?IEC_SAFE=1`
+does the same for IEC plugins.
 
 ## Networking
 
 A device owns its network controls inside `host.panel`. The modem uses
-`host.relay` to render and save its Relay field. IEC Printer and the LED board have no
-relay control. Relay preferences are per device, with the previous shared
-setting inherited until a device saves its own choice. Empty selects the local
-app relay. Changing it affects new sockets, leaving existing calls alone.
+`host.relay` to render and save its Relay field. IEC Printer and the LED board
+have no relay control. Relay preferences are per device: a device that has not
+saved its own choice uses the shared relay setting. Empty selects the local app
+relay. A change applies to new sockets and leaves open calls alone.
 
 `openSocket` goes through the relay configured by the device, which
 `c64rdy serve` provides. Any relay of the form

@@ -61,16 +61,17 @@ The **GAME** tab shows:
   unlocked it.
 
 A notification tells you when you unlock one. When a game ends, your score is
-posted and the leaderboard keeps your best. Signed out, you see unlocks, and
-they and your scores are saved when you sign in on this page.
+posted and the leaderboard keeps your best. Signed out, you still see your
+unlocks. Sign in on this page and they are saved, with your scores.
 
 Some games notice a trainer or cheat, such as unlimited lives, and C64 READY.
 says so when it is on.
 
-Only hardcore play counts in public. Loading a save state, or a trainer a game
-notices, makes the game softcore until you reset the machine: what you unlock
-stays on your own page, but not in Trophy Hunters or the activity, and scores
-are not posted. Results that look unlikely wait for a check before they show.
+Only hardcore play counts in public. Loading a save state, or a trainer the game
+notices, makes the game softcore until you reset the machine. In softcore, what
+you unlock shows on your own page only, not in Trophy Hunters or the activity,
+and scores are not posted. Results that look unlikely wait for a check before
+they show.
 
 With more than one game loaded, the one you are playing counts: a cartridge,
 else the last one you put in. A game stays on while you turn its tape over or
@@ -120,14 +121,19 @@ comes back when you can try again.
 
 ### Attract mode
 
-When a game ends, its high-score screen fills the window and cycles the board
-you played, every other board you have a result on (your finished speedruns
-and your score), Trophy Hunters and your trophies, as an arcade does between
-games. OutRun on route A shows route A first, then the other routes you have
-finished. A game without a
-score, such as The Last Ninja, shows it at its GAME OVER. Click the bars
-under it to pick a page. Press **Space** to continue, or play again or click
-beside it.
+When a game ends, its high-score screen fills the window, as an arcade does
+between games. It cycles through:
+
+- the board you played
+- every other board you have a result on (your finished speedruns and your
+  score)
+- Trophy Hunters
+- your trophies
+
+OutRun on route A shows route A first, then the other routes you have finished.
+A game without a score, such as The Last Ninja, shows the screen at its GAME
+OVER. Click the bars under it to pick a page. To continue, press **Space**,
+play again, or click beside it.
 
 The screen button on the **GAME** tab, left of refresh, shows it any time, with
 every board.
