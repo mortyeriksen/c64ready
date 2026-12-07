@@ -3,7 +3,7 @@
 //   1. Real size: the scaled computer case measures as a real C64's 404 mm.
 //   2. The desk: only a horizontal plane counts; a plane the device labels as a
 //      table or desk wins, then one at desk height below the eyes, then the
-//      larger one. PLACE ON DESK stands the machine at its edge nearest the
+//      larger one. A headset stands the machine at its edge nearest the
 //      viewer, stepped in, not at the middle of the plane.
 //   3. A plane polygon's area is its shoelace area.
 //   4. AR quality steps only take away: resolution first, then the shadow map,

@@ -521,7 +521,7 @@ is 0.404 m over the measured case width. `end()` puts everything back, from
 |------|----------------------|-----------------------|
 | Placement | viewer-space hit test drives the reticle, a tap places | hit test along the controller or hand ray, trigger or pinch places |
 | Turning | tap to select, drag one finger (a full turn per screen width, `dragTurn()`) or twist two, tap to let go | squeeze and turn the controller |
-| Controls | `#ar-overlay`: ✕ EXIT, ↺ RE-PLACE, ⏻ POWER (while off), PLACE ON DESK, ⌨, credit, the touch joystick moved in | a 3D panel beside the machine: EXIT, RE-PLACE, POWER |
+| Controls | `#ar-overlay`: ✕ EXIT, ↺ RE-PLACE, ⏻ POWER (while off), ⌨, the model credit, the touch joystick moved in | a 3D panel beside the machine: EXIT, RE-PLACE, POWER |
 | Joystick | the touch joystick | thumbstick and trigger or pinch, ANDed into port 2 (`setXrJoystick` in `input.js`) |
 | Power | ⏻ POWER on the overlay while it is off | a trigger or pinch on it |
 Hit tests ask for planes, points and meshes, falling back through
@@ -551,9 +551,9 @@ without allocating, and each `reflectionchange` bumps its `pmremVersion`. Soft
 patches under each unit darken the contact, and remain once the guard drops the
 shadow map. The CRT's light (§4) is an additive pool on the desk. GPU depth
 gives occlusion through three's depth mesh, else detected meshes draw as
-depth-only occluders. Plane detection offers PLACE ON DESK at the desk outline's
-point nearest the viewer, stepped in by half the setup's depth plus 8 cm
-(`deskSpot()`).
+depth-only occluders. On a headset, plane detection gives the reticle a
+fallback: the desk outline's point nearest the viewer, stepped in by half the
+setup's depth plus 8 cm (`deskSpot()`). A phone places at its reticle only.
 
 The quality guard (`XrFrameGuard`) judges frame intervals against the session's
 frame rate. A phone starts at framebuffer scale 0.8. Steps drop the scale (from

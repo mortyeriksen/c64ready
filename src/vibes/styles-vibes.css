@@ -187,8 +187,8 @@ body.vibes-open :not(.model-viewer-overlay, .model-viewer-overlay *)::after {
   transition: color 0.15s, border-color 0.15s, background 0.15s, box-shadow 0.15s, transform 0.15s;
 }
 .model-viewer-fullscreen svg,
-.model-viewer-room[hidden] { display: none; }
 .model-viewer-room svg { display: block; }
+.model-viewer-room[hidden] { display: none; }
 .model-viewer-fullscreen:hover,
 .model-viewer-room:hover {
   color: #fff;
@@ -428,8 +428,6 @@ body.vibes-open :not(.model-viewer-overlay, .model-viewer-overlay *)::after {
 .model-viewer-ar-scan { top: calc(var(--ar-top) + 128px); left: max(16px, env(safe-area-inset-left)); }
 .model-viewer-ar-save-scan { top: calc(var(--ar-top) + 184px); left: max(16px, env(safe-area-inset-left)); }
 .model-viewer-ar-power { top: calc(var(--ar-top) + 72px); right: max(16px, env(safe-area-inset-right)); }
-.model-viewer-ar-desk { left: 50%; bottom: max(96px, env(safe-area-inset-bottom)); transform: translateX(-50%); }
-.model-viewer-ar-desk:active { transform: translateX(-50%) scale(0.96); }
 .model-viewer-ar-hint {
   position: absolute;
   left: 50%;
@@ -454,19 +452,6 @@ body.vibes-open :not(.model-viewer-overlay, .model-viewer-overlay *)::after {
   .model-viewer-ar-hint.low { bottom: max(16px, env(safe-area-inset-bottom)); }
 }
 /* Top centre: the joystick and fire buttons own the bottom corners. */
-.model-viewer-ar-credit {
-  position: absolute;
-  left: 50%;
-  top: calc(var(--ar-top) + 30px);
-  transform: translateX(-50%);
-  max-width: 50vw;
-  text-align: center;
-  font-size: 0.65rem;
-  opacity: 0.75;
-  pointer-events: none;
-  text-shadow: 0 0 4px #000;
-}
-
 .model-viewer-loading {
   position: absolute;
   top: 50%;
@@ -505,6 +490,12 @@ body.vibes-open :not(.model-viewer-overlay, .model-viewer-overlay *)::after {
   bottom: 14px;
   z-index: 3;
   font-family: 'Share Tech Mono', monospace;
+}
+/* In AR the credit moves into the overlay (vibes-ar.js), clear of the
+   phone's rounded corners. */
+.model-viewer-ar-overlay .model-viewer-credit {
+  left: max(16px, env(safe-area-inset-left));
+  bottom: max(14px, env(safe-area-inset-bottom));
 }
 .model-viewer-credit-link {
   background: none;

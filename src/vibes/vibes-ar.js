@@ -42,7 +42,7 @@ const NO_SURFACE_HINT = 'Plain, light surfaces are hard to find: move the phone 
 // The ring at a guessed spot (the height of the last surface found) is
 // fainter than at a found one.
 const RETICLE_OPACITY = 0.9, RETICLE_GUESSED_OPACITY = 0.45;
-// How much desk is left in front of the machine when PLACE ON DESK stands it
+// How much desk is left in front of the machine when a headset stands it
 // at the desk's near edge, in metres.
 const DESK_EDGE_M = 0.08;
 // The room's own reflections: how strongly they light the model, and how
@@ -431,9 +431,11 @@ export class ArMode {
     el.hidden = false;
     this._touchHome = hostTouchControls(v.touchControls, el);
     if (v.softKeyboard) this._kbdHome = hostTouchControls(v.softKeyboard, el);
+    this._credit = v.overlay && v.overlay.querySelector('.model-viewer-credit');
+    this._creditHome = hostTouchControls(this._credit, el);
     // A tap on a control is not also a tap on the room.
     el.addEventListener('beforexrselect', (e) => {
-      if (e.target instanceof Element && e.target.closest('button, input, .touch-controls')) e.preventDefault();
+      if (e.target instanceof Element && e.target.closest('button, input, a, .touch-controls, .model-viewer-credit')) e.preventDefault();
     }, { signal });
     for (const b of el.querySelectorAll('[data-ar]')) {
       b.addEventListener('click', () => this._action(b.dataset.ar), { signal });
@@ -444,7 +446,7 @@ export class ArMode {
     const pos = (t) => ({ ax: t[0].clientX, ay: t[0].clientY, bx: t[1].clientX, by: t[1].clientY });
     // One finger turns a selected machine. A touch on a control is the
     // control's.
-    const onControl = (e) => e.target instanceof Element && !!e.target.closest('button, input, .touch-controls');
+    const onControl = (e) => e.target instanceof Element && !!e.target.closest('button, input, a, .touch-controls, .model-viewer-credit');
     el.addEventListener('touchstart', (e) => {
       if (e.touches.length === 2 && this.placed) { this._twist = pos(e.touches); this._drag = null; return; }
       if (e.touches.length === 1 && this.selected && !onControl(e)) {
@@ -489,7 +491,6 @@ export class ArMode {
     else if (name === 'replace') this.replace();
     else if (name === 'scan') this._toggleScan();
     else if (name === 'save-scan') this._saveScan();
-    else if (name === 'desk') { if (this._deskPose) this._placeRequest = 'desk'; }
     else if (name === 'power') { if (!(v.powerProvider && v.powerProvider()) && v.onDoubleClick) v.onDoubleClick(); }
     else if (name === 'keyboard') {
       const kb = v.softKeyboard;
@@ -504,7 +505,6 @@ export class ArMode {
     if (!el || !this.domOverlay) return;
     const set = (k, show) => { const b = el.querySelector(`[data-ar="${k}"]`); if (b) b.hidden = !show; };
     set('replace', this.placed);
-    set('desk', !this.placed && !!this._deskPose);
     set('power', !!this._powerShown);
     set('scan', this._canScan);
     const n = this._scan ? this._scan.count : 0;
@@ -804,7 +804,8 @@ export class ArMode {
       const src = this._activeInput && this._inputHits.get(this._activeInput);
       if (src) { const rs = frame.getHitTestResults(src); if (rs.length) hit = rs[0]; }
     }
-    if (this._hasPlanes && frame.detectedPlanes && this._frameNo % PLANE_SCAN_FRAMES === 1) this._scanPlanes(frame);
+    // A headset's ring falls back to the desk found. A phone places at its ring only.
+    if (this.worldSpace && this._hasPlanes && frame.detectedPlanes && this._frameNo % PLANE_SCAN_FRAMES === 1) this._scanPlanes(frame);
 
     let pose = hit && hit.getPose(this._ref);
     const at = this._probePts[0];
@@ -831,11 +832,6 @@ export class ArMode {
     this._placeRequest = false;
     const aim = this._aim;
     this._aim = null;
-    if (req === 'desk') {
-      const d = this._deskPose;
-      if (d) this._placeAt(d.x, d.y, d.z, null, frame);
-      return;
-    }
     // Where the reticle stood at the press, which is where the user aimed:
     // a hit, or the desk the reticle showed.
     if (aim) { this._placeAt(aim.x, aim.y, aim.z, null, frame, null); return; }
@@ -1064,10 +1060,7 @@ export class ArMode {
       spot = deskSpot(outline, best, v, this._deskInset());
     }
     this._deskPose = best ? { x: spot.x, y: best.y, z: spot.z } : null;
-    if (had !== !!this._deskPose) {
-      this._syncOverlay();
-      if (this._deskPose && this.worldSpace) this._hint('Pull the trigger or pinch to place it on your desk');
-    }
+    if (!had && this._deskPose) this._hint('Pull the trigger or pinch to place it on your desk');
   }
 
   // How far in from a desk's edge the machine's middle stands, in metres:
@@ -1203,6 +1196,7 @@ export class ArMode {
       if (v.softKeyboard && document.activeElement === v.softKeyboard) v.softKeyboard.blur();
       restoreTouchControls(v.touchControls, this._touchHome);
       if (v.softKeyboard) restoreTouchControls(v.softKeyboard, this._kbdHome);
+      restoreTouchControls(this._credit, this._creditHome);
       this.overlay.hidden = true;
     }
 

@@ -229,7 +229,7 @@ around it and it stays where you put it.
 
 | | Phone | Headset |
 | --- | --- | --- |
-| **Place it** | Point at a table until the ring and the outline of the machine show, then tap. With room setup, **PLACE ON DESK** finds the desk for you. | Point at a table and pull the trigger or pinch. With room setup it finds the desk by itself. |
+| **Place it** | Point at a table until the ring and the outline of the machine show, then tap. | Point at a table and pull the trigger or pinch. With room setup it finds the desk by itself. |
 | **Turn it** | Tap the machine to select it, drag one finger sideways to turn it, and tap again when done. Twisting with two fingers also works. | Squeeze the grip and turn the controller. |
 | **Power on** | **⏻ POWER** while it is off. | Point at it and pull the trigger or pinch. |
 | **Play** | The touch joystick, and **⌨** for the keyboard. | The thumbstick and trigger (or a pinch) are the joystick in port 2. A Bluetooth keyboard types on the C64. |

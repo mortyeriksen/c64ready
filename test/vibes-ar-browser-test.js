@@ -133,6 +133,8 @@ try {
       expect(!btn.hidden && !btn.disabled && btn.text.includes('ENTER AR'), `the AR button shows and is usable (${JSON.stringify(btn)})`);
       const roomHidden = await page.evaluate(() => getComputedStyle(document.querySelector('#btn-model-viewer-room')).display === 'none');
       expect(roomHidden, 'with room scanning switched off (the default) the room button is hidden');
+      const zoomIcon = await page.evaluate(() => { const r = document.querySelector('#btn-model-viewer-fullscreen svg').getBoundingClientRect(); return r.width > 0 && r.height > 0; });
+      expect(zoomIcon, 'the zoom-to-screen button shows its icon');
       ok('with an AR device the button shows once the model is in');
 
       const before = await page.evaluate(() => {
@@ -141,6 +143,7 @@ try {
           cam: mv.camera.position.toArray(), tone: r.toneMapping, env: mv.scene.environmentIntensity,
           bg: !!mv.scene.background, geometries: info.geometries, textures: info.textures,
           touchParent: document.querySelector('.touch-controls')?.parentElement?.id || document.querySelector('.touch-controls')?.parentElement?.className,
+          creditParent: document.querySelector('.model-viewer-credit')?.parentElement?.id,
         };
       });
 
@@ -169,12 +172,14 @@ try {
         return {
           shown: !o.hidden, touchInOverlay: document.querySelector('.touch-controls')?.parentElement === o,
           kbdInOverlay: document.querySelector('#mobile-kbd')?.parentElement === o,
+          creditInOverlay: (() => { const c = document.querySelector('.model-viewer-credit'), r = c?.getBoundingClientRect(); return c?.parentElement === o && r.width > 0 && r.left < innerWidth / 2 && r.bottom > innerHeight / 2; })(),
           replaceShown: !o.querySelector('[data-ar="replace"]').hidden, viewerHidden: mv.overlay.style.visibility === 'hidden',
           visibleBeforePlacing: mv._ar.root.visible, panel: !!mv._ar.panel,
           tone: mv.renderer.toneMapping, bg: mv.scene.background, groupInScene: mv._sceneGroup?.parent === mv.scene,
         };
       });
       expect(overlay.shown && overlay.touchInOverlay && overlay.kbdInOverlay, `the overlay shows and hosts the touch controls and keyboard input (${JSON.stringify(overlay)})`);
+      expect(overlay.creditInOverlay, `the model credit shows bottom left, as in the 3D view (${JSON.stringify(overlay)})`);
       expect(overlay.viewerHidden && !overlay.replaceShown && !overlay.visibleBeforePlacing, `the desktop overlay steps aside and nothing stands before a tap (${JSON.stringify(overlay)})`);
       expect(!overlay.panel, 'a phone gets no 3D panel');
       const phoneGround = await page.evaluate(() => { const ar = window.modelViewer._ar; return { cast: ar.sun.castShadow, blobs: ar.blobs.visible, opacity: ar._blobMat.opacity }; });
@@ -305,10 +310,11 @@ try {
           cam: mv.camera.position.toArray(), tone: r.toneMapping, env: mv.scene.environmentIntensity, bg: !!mv.scene.background,
           modelAtRoot: mv._model.parent === mv.scene, groupVisible: !mv._sceneGroup || mv._sceneGroup.parent === mv.scene,
           overlayHidden: document.querySelector('#ar-overlay').hidden, viewerShown: mv.overlay.style.visibility === '',
-          touchParent: tc?.parentElement?.id || tc?.parentElement?.className, text: document.querySelector('#btn-model-viewer-ar').textContent,
+          touchParent: tc?.parentElement?.id || tc?.parentElement?.className,
+          creditParent: document.querySelector('.model-viewer-credit')?.parentElement?.id, text: document.querySelector('#btn-model-viewer-ar').textContent,
         };
       });
-      const same = (a, b) => JSON.stringify(a.cam) === JSON.stringify(b.cam) && a.tone === b.tone && a.env === b.env && a.bg === b.bg && a.touchParent === b.touchParent;
+      const same = (a, b) => JSON.stringify(a.cam) === JSON.stringify(b.cam) && a.tone === b.tone && a.env === b.env && a.bg === b.bg && a.touchParent === b.touchParent && a.creditParent === b.creditParent;
       await leaveAr(page);
       const afterEnd = await restored();
       expect(same(afterEnd, before) && afterEnd.modelAtRoot && afterEnd.groupVisible && afterEnd.overlayHidden && afterEnd.viewerShown && afterEnd.text.includes('ENTER AR'),
