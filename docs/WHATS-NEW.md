@@ -9,7 +9,11 @@ The version you are running is shown at the bottom of the About dialog.
 
 ---
 
-## Next release
+## 2026.12.1 — December 7, 2026
+
+RetroMorty's Turbo Blog opens, with a new post every Sunday about what is being
+built. Retro Vibes steps off the screen: in AR on a Meta Quest or an Android
+phone, the running C64 stands on your own desk.
 
 - **RetroMorty's Turbo Blog.** A new blog with a post every Sunday about what
   is being built, a countdown to the next one, and an RSS feed. Open it with
