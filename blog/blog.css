@@ -32,7 +32,6 @@ h1,h2,h3{text-wrap:balance}
 .hud b{color:#fff;font-weight:400}
 nav.main{display:flex;flex-wrap:wrap;gap:10px}
 nav.main a{font-family:Bungee,Impact,sans-serif;font-size:15px;text-decoration:none;padding:10px 16px;border:2px solid #fff;border-radius:999px;min-height:44px;display:inline-flex;align-items:center;background:rgba(20,10,46,.55)}
-nav.main a.rss{background:var(--mint);color:var(--dark);border-color:var(--mint)}
 nav.main a:hover{border-color:var(--mint)}
 .logo{display:block;text-align:center;margin:22px auto 0;text-decoration:none}
 .logo small{display:block;font-family:Bungee,Impact,sans-serif;letter-spacing:8px;font-size:14px;color:#fff;text-shadow:0 2px 0 var(--sun3)}
@@ -143,7 +142,6 @@ footer.foot a.home{color:var(--soft);font-size:16px}
 .coming h2{margin:0 0 8px;font-family:Bungee,Impact,sans-serif;font-weight:400;font-size:22px;color:var(--sun1)}
 .coming ul{margin:0;padding-left:24px;font-size:20px;font-weight:700}
 .coming li::marker{content:'▶  ';color:var(--mint)}
-.coming p{margin:10px 0 0;font-size:17px}
 .coming a{color:var(--mint)}
 .tools{margin-top:40px;padding:18px 22px;border:3px dashed var(--violet);border-radius:16px;background:#f7ecff}
 .tools h2{margin:0 0 6px;font-family:Bungee,Impact,sans-serif;font-weight:400;font-size:18px;color:var(--violet)}

@@ -227,7 +227,7 @@ ${preview}
 </head>`;
 }
 
-const navHtml = `<nav class="main" aria-label="Blog"><a href="/blog/#stages">Stages</a><a href="/">C64 READY.</a><a class="rss" href="/blog/feed.xml">RSS</a></nav>`;
+const navHtml = `<nav class="main" aria-label="Blog"><a href="/blog/#stages">Stages</a><a href="/">C64 READY.</a></nav>`;
 const footHtml = (line) => `<footer class="foot"><div class="c64">${line}</div><a class="home" href="/">C64 READY. runs in your browser ▶</a><a class="go" href="/blog/feed.xml">Follow by RSS ▶</a></footer>`;
 
 export function renderIndex(posts, assets = { css: '0', js: '0' }) {
@@ -315,7 +315,7 @@ export function renderPost(p, posts, assets = { css: '0', js: '0' }) {
   <article class="prose" id="long">${renderBody(story)}</article>
   ${tools}
   ${after ? `<div class="prose">${renderBody(after)}</div>` : ''}
-  ${p.coming.length ? `<aside class="coming" aria-labelledby="coming-h"><h2 id="coming-h">Coming up on the Turbo Blog</h2><ul>${p.coming.map((t) => `<li>${esc(t)}</li>`).join('')}</ul><p>Follow by <a href="/blog/feed.xml">RSS</a> to catch them.</p></aside>` : ''}
+  ${p.coming.length ? `<aside class="coming" aria-labelledby="coming-h"><h2 id="coming-h">Coming up on the Turbo Blog</h2><ul>${p.coming.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></aside>` : ''}
 </main>
 <nav class="pn" aria-label="More stages">${olderLink}${newerLink}</nav>
 ${footHtml('STAGE CLEAR!')}
