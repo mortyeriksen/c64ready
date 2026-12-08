@@ -144,6 +144,25 @@ try {
   }
 
   {
+    // A host that is not valid percent-encoding (RFC 3986 §2.1) is refused, and
+    // the server keeps running, whichever page asks.
+    const port = srv.server.address().port;
+    const before = blocked.length;
+    const reply = (origin) => new Promise((resolve) => {
+      const sock = net.connect(port, '127.0.0.1');
+      sock.on('connect', () => sock.write(`GET /relay/%E0/${echoPort} HTTP/1.1\r\nHost: 127.0.0.1:${port}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n`
+        + `Sec-WebSocket-Key: ${crypto.randomBytes(16).toString('base64')}\r\nSec-WebSocket-Version: 13\r\nOrigin: ${origin}\r\n\r\n`));
+      sock.once('data', (d) => { resolve(d.toString('latin1').split('\r\n')[0]); sock.destroy(); });
+      sock.on('error', () => resolve('error'));
+    });
+    expect((await reply('https://evil.example')).includes('400'), 'a broken escape from another site is refused');
+    expect((await reply(`http://127.0.0.1:${port}`)).includes('400'), 'and from the app itself');
+    expect((await fetch(`${base}/`)).status === 200, 'the server still answers afterwards');
+    expect(blocked.length === before + 2, `each refusal is logged: ${JSON.stringify(blocked.slice(before))}`);
+    ok('relay: a host with a broken %-escape is refused without stopping the server');
+  }
+
+  {
     // By default the relay stays off this computer and its network (RFC 1918
     // private, RFC 6598 shared, RFC 3927/4291 link-local, RFC 1122 loopback,
     // RFC 4193 unique local), names included, as browsers keep web pages away.

@@ -177,6 +177,11 @@ rest) are credited in
 
 ## Release notes
 
+### Next version
+
+- **Relay stays up.** A request naming a host with a broken `%` code is
+  refused, where it used to stop `c64rdy serve`. Any web page could send one.
+
 ### 0.10.0
 
 - **IEC devices.** `run --iec ADDRESS:FILE` connects multiple plugins alongside

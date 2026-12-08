@@ -83,8 +83,14 @@ export function attachRelay(server, { prefix = '/relay', onConnect = null, log =
     const m = route.exec((req.url || '').split('?')[0]);
     const key = req.headers['sec-websocket-key'];
     if (!m || !key || String(req.headers.upgrade || '').toLowerCase() !== 'websocket') return false;
-    const host = decodeURIComponent(m[1]);
+    let host;
+    try { host = decodeURIComponent(m[1]); } catch { host = null; }
     const port = Number(m[2]);
+    if (host === null) {
+      block(`relay blocked ${m[1]}:${port}: not a host name`);
+      sock.end('HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n');
+      return true;
+    }
     if (!fromOwnApp(req, origins)) {
       block(`relay blocked ${host}:${port}: asked by a page from ${req.headers.origin}, which may not use this relay`);
       sock.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
