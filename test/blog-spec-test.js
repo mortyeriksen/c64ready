@@ -120,6 +120,9 @@ const files = [
   console.log('ok  - test 6: front matter text is escaped everywhere');
 }
 
+assert.equal(renderBody('*Last Light* is a game.').trim(), '<p><em>Last Light</em> is a game.</p>', 'an italic title stays inline with its sentence');
+assert.equal(renderBody('*A screenshot caption.*').trim(), '<p class="caption"><em>A screenshot caption.</em></p>', 'a standalone italic paragraph gets the caption style');
+
 // ── 7. Listings ──────────────────────────────────────────────────────────────
 {
   const html = renderBody('```basic\n10 PRINT "<HI>"\n```\n\n```js\nlet a = 1;\n```');

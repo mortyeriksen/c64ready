@@ -161,6 +161,12 @@ export const nextStageDate = (posts) => posts.length ? new Date(posts[0].date.ge
 
 const md = new Marked({
   renderer: {
+    paragraph({ tokens }) {
+      if (tokens.length === 1 && tokens[0].type === 'em') {
+        return `<p class="caption">${this.parser.parseInline(tokens)}</p>\n`;
+      }
+      return false;
+    },
     code({ text, lang }) {
       if ((lang || '').toLowerCase() === 'basic') return `<pre class="listing"><code>${esc(text)}</code></pre>\n`;
       return false;
