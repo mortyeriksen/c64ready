@@ -1,6 +1,7 @@
 ---
 title: I made an endless runner. Then I had to let him stop.
 date: 2026-12-10
+new_badge: false
 tag: Game design
 summary: Inside the design of Last Light on the C64, from the first few jumps to the bells, lifts and score bonuses that shape a run.
 image: media/last-light-game-design/sunna-at-the-window.png

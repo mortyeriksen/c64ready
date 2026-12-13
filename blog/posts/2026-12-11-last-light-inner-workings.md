@@ -1,6 +1,7 @@
 ---
 title: Eight sprites and a staircase full of trouble. How Last Light works.
 date: 2026-12-11
+new_badge: false
 tag: Under the hood
 summary: A frame-by-frame look at ten effects in the C64 game Last Light, from the title escaping its borders to the sound of two SIDs playing one melody.
 image: media/last-light-inner-workings/sprite-reuse-cover.webp
@@ -156,7 +157,12 @@ The SID is the C64's three-voice sound chip. On a machine fitted with a second o
 
 Some addresses mirror the first SID. The game checks four possible addresses. At each one it freezes oscillator 3 first as a sawtooth, then as a pulse, and looks for zero followed by 255. It sets the first chip to the opposite waveform each time, so a mirror gives itself away. Finally it releases the oscillator at the candidate address and checks that the readback changes while the first chip stays frozen.
 
-With two chips, both sides play the same drums. The right-hand bass is tuned a hair sharp. On the lead, the right channel plays the line in a different waveform two PAL frames later, about 40 milliseconds. Try listening on headphones when the lead comes in on the [full recording below](#six-voice-score).
+With two chips, both sides play the same drums. The right-hand bass is tuned a hair sharp. On the lead, the right channel plays the line in a different waveform two PAL frames later, about 40 milliseconds.
+
+<div data-turbo>
+<p>I left Eirik standing on the Rooftops for <a href="/blog/media/last-light-inner-workings/last-light-six-voice.mp3">the full six-voice recording (MP3, 2:34)</a> so you can hear all 80 bars before the game loops back to bar eight. Try listening on headphones when the lead comes in.</p>
+<audio id="six-voice-score" controls preload="metadata" aria-label="Last Light, full six-voice score in stereo" src="/blog/media/last-light-inner-workings/last-light-six-voice.mp3"></audio>
+</div>
 
 ![A run with F1 switching the second SID between stereo doubling and sound effects while the first SID keeps playing music.](media/last-light-inner-workings/dual-sid.webp)
 
@@ -165,14 +171,6 @@ With two chips, both sides play the same drums. The right-hand bass is tuned a h
 If you play another run, try watching one lift all the way up. The scroller is getting the next row ready, the rooftops have their own idea of how fast you're moving, and the platform under your feet might already have drawn something else higher up. From Eirik's point of view, it's just as well a lift looks like a lift.
 
 <!-- tools -->
-
-<h2 id="six-voice-score">Hear the full six-voice score</h2>
-
-I left Eirik standing on the Rooftops so you can hear all 80 bars in order. After 2 minutes and 34 seconds the game loops back to bar eight. That's where this recording ends.
-
-<audio controls preload="metadata" aria-label="Last Light, full six-voice score in stereo" src="/blog/media/last-light-inner-workings/last-light-six-voice.mp3"></audio>
-
-[Open the full stereo MP3](/blog/media/last-light-inner-workings/last-light-six-voice.mp3)
 
 <section class="playbox" aria-labelledby="play-h">
 <h2 id="play-h">Now play it</h2>

@@ -36,11 +36,12 @@
   const turbo = document.getElementById('turbo');
   if (turbo) {
     const short = document.getElementById('short'), long = document.getElementById('long');
+    const hasSharedContent = long.querySelector(':scope > [data-turbo]') !== null;
     turbo.addEventListener('click', () => {
       const on = turbo.getAttribute('aria-pressed') !== 'true';
       turbo.setAttribute('aria-pressed', String(on));
       short.hidden = !on;
-      long.hidden = on;
+      long.hidden = on && !hasSharedContent;
     });
   }
 

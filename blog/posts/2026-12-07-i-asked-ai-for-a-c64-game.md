@@ -1,6 +1,7 @@
 ---
 title: I asked AI for a C64 game. It gave me a dog who became God.
 date: 2026-12-07
+new_badge: false
 tag: Game design
 summary: How a conversation about endless stairs turned into Last Light, a father called Eirik, and a playable HTML and JavaScript prototype.
 image: media/stairway-to-heaven/last-light-title.webp

@@ -19,6 +19,8 @@
 //   summary: One or two sentences for the stage card and the feed.
 //   image: media/desk/cover.webp     (optional: from blog/media/)
 //   image_alt: The C64 on a white desk
+//   card_image: media/desk/card.webp  (optional: a separate blog index picture)
+//   card_image_alt: A closer view of the desk
 //   image_focus: left                (optional: the part of the image the front
 //                                     page card keeps when it crops: left, right,
 //                                     top, bottom, center, or x% y%)
@@ -33,6 +35,7 @@
 //     - ChatGPT Astra 6.1              where the body has a <!-- tools --> line:
 //                                     the body after that line follows the
 //                                     list and stays in view under TURBO)
+//   new_badge: false                 (optional: omit NEW on the index and post)
 //   draft: true                      (optional: left out of the build)
 //   ---
 //
@@ -56,6 +59,7 @@ const SRC = join(ROOT, 'blog');
 const OUT = join(ROOT, 'public', 'blog');
 const SITE_URL = 'https://c64ready.com';
 const BLOG_URL = `${SITE_URL}/blog/`;
+export const BLOG_AD_IMAGE = 'media/cassette-circuit-ad.webp';
 export const BLOG_TITLE = "RetroMorty's Turbo Blog";
 const BLOG_DESC = 'A new post every Sunday, about what is being built.';
 // Adults read nonfiction silently at about 238 words a minute (Brysbaert,
@@ -131,14 +135,17 @@ export function parsePost(fileName, text) {
   if (data.turbo !== undefined && !Array.isArray(data.turbo)) throw new Error(`${where}: turbo is a list of "- " lines`);
   if (data.coming !== undefined && !Array.isArray(data.coming)) throw new Error(`${where}: coming is a list of "- " lines`);
   if (data.tools !== undefined && !Array.isArray(data.tools)) throw new Error(`${where}: tools is a list of "- " lines`);
+  if (data.new_badge !== undefined && typeof data.new_badge !== 'boolean') throw new Error(`${where}: new_badge must be true or false`);
   if (data.image && !data.image_alt) throw new Error(`${where}: an image needs an image_alt`);
+  if (data.card_image && !data.card_image_alt) throw new Error(`${where}: a card_image needs a card_image_alt`);
   const zoom = data.image_zoom === undefined ? 1 : Number(data.image_zoom);
   if (!(zoom >= 1 && zoom <= 3)) throw new Error(`${where}: image_zoom is a number from 1 to 3`);
   if (data.image_focus !== undefined && !/^(?:(?:left|right|top|bottom|center|\d{1,3}%)(?:\s+|$)){1,2}$/.test(String(data.image_focus).trim())) throw new Error(`${where}: image_focus is left, right, top, bottom, center, or x% y%`);
   return {
     file: fileName, slug, date, title: data.title, summary: data.summary, tag: data.tag || '',
+    cardImage: data.card_image || '', cardImageAlt: data.card_image_alt || '',
     image: data.image || '', imageAlt: data.image_alt || '', imageFocus: data.image_focus ? String(data.image_focus).trim() : 'center', imageZoom: zoom,
-    turbo: data.turbo || [], tools: data.tools || [], coming: data.coming || [], draft: data.draft === true,
+    turbo: data.turbo || [], tools: data.tools || [], coming: data.coming || [], draft: data.draft === true, newBadge: data.new_badge !== false,
     body, minutes: readingMinutes(body),
   };
 }
@@ -236,17 +243,24 @@ ${preview}
 const navHtml = `<nav class="main" aria-label="Blog"><a href="/blog/#stages">Stages</a><a href="/">C64 READY.</a></nav>`;
 const footHtml = (line) => `<footer class="foot"><div class="c64">${line}</div><a class="home" href="/">C64 READY. runs in your browser ▶</a><a class="go" href="/blog/feed.xml">Follow by RSS ▶</a></footer>`;
 
+function newBadge(post, featured = false) {
+  if (!post.newBadge) return '';
+  return featured ? '<span class="flag" data-new>NEW STAGE!</span>' : '<span class="pill" data-new>NEW</span>';
+}
+
 export function renderIndex(posts, assets = { css: '0', js: '0' }) {
   const p = posts[0];
   const next = nextStageDate(posts);
   const hud = p
     ? `<span>STAGE <b>${pad(p.stage)}</b></span><span>NEXT <b>${esc(longDay(next).toUpperCase())}</b></span>`
     : '<span>STAGE <b>01</b></span><span><b>COMING SOON</b></span>';
+  const picture = p?.cardImage || p?.image;
+  const pictureAlt = p?.cardImage ? p.cardImageAlt : p?.imageAlt;
   const stage = p ? `<section class="stage" aria-label="This week's post">
   <div class="card" data-date="${isoDay(p.date)}">
-    <div class="pic">${p.image ? `<img src="${esc(p.image)}" alt="${esc(p.imageAlt)}" style="--focus:${esc(p.imageFocus)};--zoom:${p.imageZoom}">` : ''}</div>
+    <div class="pic">${picture ? `<img src="${esc(picture)}" alt="${esc(pictureAlt)}" style="--focus:${esc(p.imageFocus)};--zoom:${p.imageZoom}">` : ''}</div>
     <div class="txt">
-      <span class="flag" data-new>NEW STAGE!</span>
+      ${newBadge(p, true)}
       <div class="st">STAGE ${p.stage}${p.tag ? ` · ${esc(p.tag.toUpperCase())}` : ''}</div>
       <h2>${esc(p.title)}</h2>
       <p>${esc(p.summary)}</p>
@@ -261,7 +275,7 @@ export function renderIndex(posts, assets = { css: '0', js: '0' }) {
   </div>
 </div>` : '';
   const rows = posts.length
-    ? posts.map((q) => `<a href="${q.slug}" data-date="${isoDay(q.date)}"><span class="n">${pad(q.stage)}</span><span class="t">${esc(q.title)}<span class="pill" data-new>NEW</span></span><span class="d">${esc(fmtDay(q.date, { month: 'short', day: 'numeric', year: 'numeric' }))}</span><span class="m">${q.minutes} min</span></a>`).join('\n')
+    ? posts.map((q) => `<a href="${q.slug}" data-date="${isoDay(q.date)}"><span class="n">${pad(q.stage)}</span><span class="t">${esc(q.title)}${newBadge(q)}</span><span class="d">${esc(fmtDay(q.date, { month: 'short', day: 'numeric', year: 'numeric' }))}</span><span class="m">${q.minutes} min</span></a>`).join('\n')
     : '<div class="empty"><b>No stages yet</b>The results table fills up one Sunday at a time.</div>';
   return `${head({ title: BLOG_TITLE, desc: BLOG_DESC, canonical: BLOG_URL, post: p, assets })}
 <body>
@@ -311,7 +325,7 @@ export function renderPost(p, posts, assets = { css: '0', js: '0' }) {
 <div class="track" aria-hidden="true">${CAR}</div>
 <header class="post-top"><div class="in">
   <div class="bar"><a class="back" href="/blog/">◀ All stages</a>${navHtml}</div>
-  <div class="st" data-date="${isoDay(p.date)}">STAGE ${p.stage}${p.tag ? ` · ${esc(p.tag.toUpperCase())}` : ''} <span class="pill" data-new>NEW</span></div>
+  <div class="st" data-date="${isoDay(p.date)}">STAGE ${p.stage}${p.tag ? ` · ${esc(p.tag.toUpperCase())}` : ''} ${newBadge(p)}</div>
   <h1>${esc(p.title)}</h1>
   <div class="meta"><time datetime="${isoDay(p.date)}">${esc(fmtDay(p.date, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }))}</time> · ${p.minutes} minute read</div>
 </div></header>
@@ -380,21 +394,51 @@ async function shareImage(p) {
   return rel;
 }
 
+// Follow references in the rendered pages so drafts, unused artwork and
+// alternate card images for older posts stay out of the published files.
+export function blogAssets(pages, css) {
+  const assets = new Set([BLOG_AD_IMAGE, 'fonts/OFL.txt']);
+  function include(value) {
+    const url = new URL(value.replaceAll('&amp;', '&'), BLOG_URL);
+    if (url.origin !== SITE_URL) return;
+    const path = decodeURIComponent(url.pathname);
+    if (!/^\/blog\/(media|fonts)\//.test(path)) return;
+    if (path.includes('\\') || path.split('/').includes('..')) throw new Error(`Invalid blog asset: ${value}`);
+    assets.add(path.slice('/blog/'.length));
+  }
+  for (const html of pages) {
+    for (const [tag] of html.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<(?:img|video|source|audio|track|a|link)\b(?:[^>"']|"[^"]*"|'[^']*')*>/gi)) {
+      for (const [, attr, quoted, single, bare] of tag.matchAll(/\s(src|poster|href|srcset)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi)) {
+        const value = quoted ?? single ?? bare;
+        if (attr.toLowerCase() === 'srcset') {
+          for (const entry of value.split(',')) include(entry.trim().split(/\s+/)[0]);
+        } else include(value);
+      }
+    }
+  }
+  for (const [, url] of css.matchAll(/url\(\s*['"]?([^'")]+?)['"]?\s*\)/gi)) include(url);
+  return assets;
+}
+
 export async function buildBlog({ drafts = switchOn('blogDrafts') } = {}) {
   if (!existsSync(SRC)) return 0;
   const posts = readPosts({ drafts });
-  for (const p of posts) {
-    if (p.image && !existsSync(join(SRC, p.image))) throw new Error(`blog/posts: "${p.slug}" shows ${p.image}, which is not in blog/`);
-  }
+  const assets = { css: hash(join(SRC, 'blog.css')), js: hash(join(SRC, 'blog.js')) };
   rmSync(OUT, { recursive: true, force: true });
   mkdirSync(OUT, { recursive: true });
   for (const p of posts) if (p.image) p.share = await shareImage(p);
-  for (const dir of ['fonts', 'media']) if (existsSync(join(SRC, dir))) cpSync(join(SRC, dir), join(OUT, dir), { recursive: true });
+  const pages = new Map([['index.html', renderIndex(posts, assets)]]);
+  for (const p of posts) pages.set(`${p.slug}.html`, renderPost(p, posts, assets));
+  const files = blogAssets(pages.values(), readFileSync(join(SRC, 'blog.css'), 'utf8'));
+  for (const file of files) {
+    const src = join(SRC, file);
+    if (!existsSync(src)) throw new Error(`Missing blog asset: ${file}`);
+    mkdirSync(dirname(join(OUT, file)), { recursive: true });
+    cpSync(src, join(OUT, file));
+  }
   cpSync(join(SRC, 'blog.css'), join(OUT, 'blog.css'));
   cpSync(join(SRC, 'blog.js'), join(OUT, 'blog.js'));
-  const assets = { css: hash(join(SRC, 'blog.css')), js: hash(join(SRC, 'blog.js')) };
-  writeFileSync(join(OUT, 'index.html'), renderIndex(posts, assets));
-  for (const p of posts) writeFileSync(join(OUT, `${p.slug}.html`), renderPost(p, posts, assets));
+  for (const [name, html] of pages) writeFileSync(join(OUT, name), html);
   writeFileSync(join(OUT, 'feed.xml'), renderFeed(posts));
   return posts.length;
 }

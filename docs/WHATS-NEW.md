@@ -9,6 +9,12 @@ The version you are running is shown at the bottom of the About dialog.
 
 ---
 
+## Next release
+
+- [Debugging Last Light with AI, one C64 frame at a time](/blog/last-light-ai-debugging) shows how replaying the same jumps exposed a faster scroller’s hidden cost.
+- The Turbo Blog can show a close-up on the front page and the full picture in the article. The first three Last Light posts no longer show a NEW badge.
+- The Last Light technical post plays the full six-voice score alongside the explanation of the second SID, in both full and Turbo views.
+
 ## 2026.12.1 — December 7, 2026
 
 RetroMorty's Turbo Blog opens, with a new post every Sunday about what is being

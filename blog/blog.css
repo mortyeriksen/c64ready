@@ -110,6 +110,7 @@ footer.foot a.home{color:var(--soft);font-size:16px}
 .tb p{margin:0;font-size:18px;max-width:420px}
 .short{background:var(--text);color:#fff;border-radius:16px;padding:22px 26px 22px 50px;font-size:21px;font-weight:700;margin:18px 0 0}
 .short li{margin:6px 0}
+#short:not([hidden]) ~ #long > :not([data-turbo]){display:none}
 .prose{font-size:20px;line-height:1.72}
 .prose h2{font-family:Bungee,Impact,sans-serif;font-weight:400;font-size:28px;line-height:1.15;margin:44px 0 8px;color:var(--violet)}
 .prose h3{font-size:22px;margin:32px 0 6px}

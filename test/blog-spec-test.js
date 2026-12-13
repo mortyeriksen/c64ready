@@ -21,7 +21,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   parseFrontMatter, parsePost, collectPosts, slugFor, readingMinutes, nextStageDate,
-  renderIndex, renderPost, renderFeed, renderBody, parseDay,
+  renderIndex, renderPost, renderFeed, renderBody, parseDay, blogAssets,
 } from '../tools/build-blog.mjs';
 import { blogPaths } from '../tools/docs-paths.mjs';
 
@@ -111,6 +111,10 @@ const files = [
   const teaser = collectPosts([['c.md', post(basic + '\ncoming:\n  - <b>Next</b>')]]);
   assert.match(renderPost(teaser[0], teaser), /Coming up on the Turbo Blog<\/h2><ul><li>&lt;b&gt;Next&lt;\/b&gt;<\/li>/, 'what is coming is listed under the post, escaped');
   throws(() => parsePost('a.md', post(basic + '\ncoming: soon')), /list/, 'coming must be a list');
+  const card = collectPosts([['c.md', post(basic + '\nimage: media/pair.webp\nimage_alt: Both\ncard_image: media/left.webp\ncard_image_alt: Left & close')]]);
+  assert.match(renderIndex(card), /src="media\/left.webp" alt="Left &amp; close"/, 'the index uses its own picture and description');
+  assert.match(renderPost(card[0], card), /src="media\/pair.webp" alt="Both"/, 'the article keeps its full cover');
+  throws(() => parsePost('a.md', post(basic + '\ncard_image: media/a.webp')), /card_image_alt/, 'a separate card requires alt text');
   const focused = collectPosts([['f.md', post(basic + '\nimage: media/a.webp\nimage_alt: A\nimage_focus: 20% top')]]);
   assert.match(renderIndex(focused), /alt="A" style="--focus:20% top;--zoom:1"/, 'the card crops around the image focus');
   assert.match(renderIndex(collectPosts([['z.md', post(basic + '\nimage: media/a.webp\nimage_alt: A\nimage_zoom: 1.5')]])), /--zoom:1.5"/, 'the card zooms by image_zoom');
@@ -136,6 +140,11 @@ assert.equal(renderBody('*A screenshot caption.*').trim(), '<p class="caption"><
   const posts = collectPosts(files);
   assert.match(renderIndex(posts), /data-date="2027-01-10"[^>]*>[\s\S]*?data-new>NEW STAGE!/, 'the stage card carries its date for the NEW flag');
   assert.match(renderPost(posts[0], posts), /data-date="2027-01-10">STAGE 2[\s\S]*?data-new>NEW/, 'a post page carries its date for NEW');
+  const hidden = collectPosts([['a.md', post(basic + '\nnew_badge: false')]]);
+  assert.doesNotMatch(renderIndex(hidden), /data-new/, 'a post can omit both the featured flag and list badge');
+  assert.doesNotMatch(renderPost(hidden[0], hidden), /data-new/, 'the same post omits the badge on its own page');
+  assert.match(renderPost(hidden[0], hidden), /datetime="2027-01-03"/, 'the date remains visible');
+  throws(() => parsePost('a.md', post(basic + '\nnew_badge: no')), /new_badge/, 'badge settings must be boolean');
   console.log('ok  - test 8: pages carry the date, the browser decides NEW');
 }
 
@@ -224,4 +233,35 @@ assert.equal(renderBody('*A screenshot caption.*').trim(), '<p class="caption"><
   console.log('ok  - test 14: link previews show the whole cover, with its alt text');
 }
 
-console.log('\nok - blog build: 14 rules');
+// ── 15. Only referenced media from included posts is shipped ──────────────────
+{
+  const entries = [
+    ['first.md', post(basic + '\nimage: media/cover.webp\nimage_alt: Cover\ncard_image: media/card.webp\ncard_image_alt: Detail',
+      `![Jump](media/jump.webp)
+
+<video poster="media/still.png"><source src="/blog/media/movie.mp4?v=2"></video>
+<audio src='media/score.mp3'></audio>
+<a href="media/chart.png#start">Chart</a>
+<img srcset="media/one.png 1x, media/two.png 2x">
+<img src="https://example.org/blog/media/external.png">
+<!-- <img src="media/unused.png"> -->`)],
+    ['second.md', post('title: Later\ndate: 2027-01-10\nsummary: Draft\ndraft: true', '![Draft](media/later.png)')],
+  ];
+  function media(drafts) {
+    const posts = collectPosts(entries, { drafts });
+    return blogAssets([renderIndex(posts), ...posts.map(p => renderPost(p, posts))],
+      'body{background:url("media/paper.webp")} @font-face{src:url(fonts/blog.woff2)}');
+  }
+  const live = media(false), preview = media(true);
+  for (const name of ['cover.webp', 'jump.webp', 'still.png', 'movie.mp4', 'score.mp3', 'chart.png',
+    'one.png', 'two.png', 'paper.webp', 'cassette-circuit.webp', 'cassette-circuit-ad.webp']) {
+    assert.ok(live.has('media/' + name), `keep ${name}`);
+  }
+  assert.ok(live.has('fonts/blog.woff2') && live.has('fonts/OFL.txt'), 'keep the font and its licence');
+  assert.ok(live.has('media/card.webp') && !preview.has('media/card.webp'), 'only the featured card is copied');
+  assert.ok(!live.has('media/later.png') && preview.has('media/later.png'), 'draft media follows draft visibility');
+  assert.ok(!live.has('media/external.png') && !live.has('media/unused.png'), 'skip external and commented references');
+  console.log('ok  - test 15: the published pages determine the media to copy');
+}
+
+console.log('\nok - blog build: 15 rules');

@@ -21,7 +21,7 @@ import { USER_GUIDE_ANCHORS, CHAT_GUIDE_ANCHORS } from './user-guide-anchors.mjs
 import { build as buildBrowserModule } from 'vite';
 import { marked } from 'marked';
 import { VERSION } from '../src/version.js';
-import { readPosts } from './build-blog.mjs';
+import { BLOG_AD_IMAGE, readPosts } from './build-blog.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..');
@@ -1200,7 +1200,7 @@ h4:hover .anchor, h5:hover .anchor, h6:hover .anchor { opacity: 0.6; }
   margin: 48px 0 0; aspect-ratio: 3 / 1; padding: 5% 27% 0 32%;
   border-radius: 14px; border: 2px solid #ffd447; box-shadow: 0 6px 0 #5e1446;
   color: #fff; text-decoration: none;
-  background: #2b0a2c url(/blog/media/cassette-circuit-ad.webp) center / cover no-repeat;
+  background: #2b0a2c url(/blog/${BLOG_AD_IMAGE}) center / cover no-repeat;
   transition: transform 0.12s ease;
 }
 .blog-ad:hover { color: #fff; text-decoration: none; transform: translateY(-2px); }
@@ -1215,7 +1215,7 @@ h4:hover .anchor, h5:hover .anchor, h6:hover .anchor { opacity: 0.6; }
 @media (max-width: 640px) {
   .blog-ad {
     aspect-ratio: auto; padding: calc(33.3% + 14px) 18px 20px; gap: 4px;
-    background: #2b0a2c url(/blog/media/cassette-circuit-ad.webp) center top / 100% auto no-repeat;
+    background: #2b0a2c url(/blog/${BLOG_AD_IMAGE}) center top / 100% auto no-repeat;
   }
   .blog-ad-kicker { font-size: 0.7rem; }
   .blog-ad-post { font-size: 0.95rem; }
