@@ -1269,10 +1269,13 @@ export const lineOps = {
   },
 
   _cselChangedAt(raster, cycle, from, to) {
+    // Check direction on ordinary lines too, so the first exact border
+    // change doesn't introduce cold comparisons into the latch path.
+    const fromMatches = this._lastCselChangeFrom === from;
+    const toMatches = this._lastCselChangeTo === to;
     return this._lastCselChangeRaster === raster &&
       this._lastCselChangeCycle === cycle &&
-      this._lastCselChangeFrom === from &&
-      this._lastCselChangeTo === to;
+      fromMatches && toMatches;
   },
 
   _cselChangedInRange(raster, firstCycle, lastCycle, from, to) {

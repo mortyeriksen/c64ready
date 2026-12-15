@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright © 2026 Morten Øien Eriksen
 // Browser launch and a slow-step warning shared by the screenshot tools that
-// render Retro Vibes (guide-shots.mjs, brand-shots.mjs, vibes-guide-shots.mjs).
+// render Virtual Breadbin (guide-shots.mjs, brand-shots.mjs, vibes-guide-shots.mjs).
 //
 // Playwright's default headless browser is the stripped "headless shell", which
-// has no GPU: WebGL falls back to SwiftShader, so a Retro Vibes scene draws at
+// has no GPU: WebGL falls back to SwiftShader, so a Virtual Breadbin scene draws at
 // about 1 fps and a shot can stall for minutes. Full Chromium in its new
 // headless mode (channel 'chromium', installed with Playwright) uses the GPU:
 // ANGLE on Metal on a Mac, where the same scene runs at about 50 fps. That is

@@ -57,7 +57,7 @@ PetMe64, Giana, Berkelium64
     https://skfb.ly/oUKFx  ·  https://creativecommons.org/licenses/by/4.0/
     Files: commodore_64.glb, commodore_64_4k.glb — served by the deployed
     site under public/models/, not kept in this repository (see README).
-    Used for the optional 3D Retro Vibes.
+    Used for the optional 3D Virtual Breadbin.
 
 ================================================================================
 Trademark notice
@@ -76,7 +76,7 @@ Bundled software  (compiled into the browser app)
 three.js
     Copyright © 2010-2026 three.js authors
     MIT License — https://github.com/mrdoob/three.js
-    Lazy-loaded for the attract-mode animation and the 3D Retro Vibes.
+    Lazy-loaded for the attract-mode animation and the 3D Virtual Breadbin.
     (MIT license text reproduced at the bottom of this file.)
 
 Spark (@sparkjsdev/spark)

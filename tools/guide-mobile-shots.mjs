@@ -68,7 +68,10 @@ try {
     await page.setInputFiles('#prg-input', game);
     const offer = page.locator('#confirm-modal:not([hidden])');
     if (await offer.waitFor({ timeout: 3000 }).then(() => true, () => false)) await page.click('#btn-confirm-ok');
-    await page.waitForTimeout(8000);
+    // Let the game replace the blue BASIC screen before going fullscreen.
+    await page.waitForTimeout(6000);
+    await page.waitForFunction(() => (window.machine.vic2.read(0x20) & 15) === 0, null, { timeout: 30000 });
+    await page.waitForTimeout(3500);
     await page.selectOption('#cp-device-p2', 'touchJoystick');
     await page.click('#btn-fullscreen');
     await page.locator('body.fullscreen-mode').waitFor();

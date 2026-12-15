@@ -6,9 +6,11 @@
 
 The header, display, mobile layout and control cards. Part of the [User Guide](USER-GUIDE.md).
 
+![The desktop at 2.5X with Status, Controls, Media Load, Assembly64 and Control Ports beside the READY screen.](/guide/overview.webp)
+
 ## Header
 
-![The header: the C64 READY. wordmark on the left, and the appearance switch, ABOUT, DOCS, ACHIEVEMENTS, GitHub, YouTube and Facebook buttons on the right.](/guide/header.webp)
+![The header: the C64 READY. wordmark on the left, and the appearance switch, BLOG, ABOUT, DOCS, ACHIEVEMENTS, GitHub, YouTube and Facebook buttons on the right.](/guide/header.webp)
 
 | Control | What it does |
 | --- | --- |
@@ -82,24 +84,23 @@ line below is the current activity: `Running`, load progress, or an error.
 
 ## Controls
 
-![The Controls card with POWER, RESET, PAUSE, SIZE, FULL, VIBES, MONITOR, KEY MAP, PASTE, OPTIONS and RECORD buttons.](/guide/controls.webp)
+![The Controls card with POWER, RESET, PAUSE, MONITOR, VIRTUAL BREADBIN, SIZE, FULL, KEY MAP, PASTE, OPTIONS and RECORD buttons.](/guide/controls.webp)
 
 | Button | What it does |
 | --- | --- |
 | **⏻ POWER** | Cold-boots the machine (and powers it off). Enabled once the ROMs are loaded. |
 | **↺ RESET** | Cold-resets the running machine, equivalent to a power-cycle, so it re-runs the boot sequence. |
 | **⏸ PAUSE** | Freezes emulation. Press again to resume. |
-| **SIZE: 2X** | Cycles the picture size **1X → 2X → 2.5X → 3X → MAX** (more below). |
-| **⛶ FULL** | Enters fullscreen. Exit with **Esc** or the **✕** button. |
-| **VIBES** | Opens [Retro Vibes](GUIDE-LOOKS.md#retro-vibes), a full-screen 3D scene of the C64. |
 | **MONITOR** | Opens [Live Monitor](GUIDE-MONITOR.md) to explore the machine, inspect a frame and follow its activity. |
+| **BREADBIN** | Opens [Virtual Breadbin](GUIDE-LOOKS.md#virtual-breadbin), a full-screen 3D scene of the C64. The button reads **VIRTUAL BREADBIN** when space allows. |
+| **SIZE: 2.5X** | Cycles the picture size **1X → 2X → 2.5X → 3X → MAX** (more below). |
+| **⛶ FULL** | Enters fullscreen. Exit with **Esc** or the **✕** button. |
 | **KEY MAP** | Shows the full [keyboard mapping](#key-map). |
 | **📋 PASTE** | Reads your system clipboard and types it into the C64 keyboard buffer, handy for pasting BASIC listings. |
 | **⚙ OPTIONS** | Opens [Options](GUIDE-OPTIONS.md#options): VIC-II / SID / palette variants, display and sound toggles, and ROM files. |
 | **● RECORD** | Records the whole window with sound to an `.mp4`. See [Recording](GUIDE-LOOKS.md#recording). Needs a browser that supports screen capture and media recording. |
 
-The numbered sizes are whole multiples of the C64's 384x272 screen, so every C64
-pixel covers the same number of screen pixels. **MAX** fills the width instead.
+The screen starts at **2.5X** (960 × 680) where it fits. **MAX** fills the width instead.
 Nothing is stretched. A size too big for your window is skipped. On a landscape
 phone the cycle is 1X → 2X → MAX. The side panel narrows to make room for the
 larger sizes.
@@ -115,8 +116,8 @@ and technical details.
 ## Rearranging the interface
 
 The side panel is yours to lay out: reorder cards, move them between the
-columns, hide them and bring them back. A fresh start shows Status, Controls and
-Control Ports on the left, with Media Load, Assembly64 and Drive 8 on the right.
+columns, hide them and bring them back. The default order is Status, Controls,
+Media Load, Assembly64 and Control Ports.
 Other panels start hidden. Loading media reveals new controls at the bottom of
 each column in turn: 1, 2, 1, 2. The same goes for Library, Load Any and saved
 states. A layout you have customised keeps its order and visibility. Changes are
@@ -138,7 +139,7 @@ While you drag, a square **Hide** target appears in the bottom-right corner. Dro
 a card there and it leaves the panel, keeping its place in the saved layout.
 From the keyboard, press **Delete** (or **Backspace**) on a card's handle.
 
-![A side-panel card held over the Hide target in the bottom-right corner of the screen, the target lit up, with the dashed outline of the space the card came from still open in the column.](/guide/panel-hide.webp)
+![The Media Load card over the highlighted Hide target in the bottom-right corner.](/guide/panel-hide.webp)
 
 ### Adding one back
 

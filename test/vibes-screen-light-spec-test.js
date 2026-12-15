@@ -1,4 +1,4 @@
-// Spec tests for Retro Vibes framebuffer light sampling, the live picture's
+// Spec tests for Virtual Breadbin framebuffer light sampling, the live picture's
 // brightness ceiling and chevron geometry.
 
 import assert from 'node:assert/strict';
@@ -81,4 +81,4 @@ assert.ok(Math.abs(right.boundingBox.min.x + left.boundingBox.max.x) < 1e-6, 'mi
   }
 }
 
-console.log('vibes screen-light spec: PASS');
+console.log('Virtual Breadbin screen-light spec: PASS');

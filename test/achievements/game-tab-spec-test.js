@@ -2,7 +2,7 @@
 // those running show, OutRun on route A shows route A alone, and Commando's
 // high score and area 1 speedrun both show, the time on top; with none in play
 // every board shows. The gap to the next player is
-// a time on a board of times, as the HUD in Retro Vibes shows it too.
+// a time on a board of times, as the HUD in Virtual Breadbin shows it too.
 import { boardsShown } from '../../src/achievements/hud-card.js';
 import { gapText, boardInPlay } from '../../src/achievements/hud.js';
 import { loadRcheevos } from '../../src/achievements/rcheevos.js';

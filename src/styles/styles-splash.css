@@ -435,7 +435,7 @@ body.splash-open #splash {
 
 /* Small screens: edge-to-edge frame, full-width CTA, and the compact story —
    the ✓ list (plus the app/offline line) carries the features, so only the
-   Retro Vibes card keeps its picture. */
+   Virtual Breadbin card keeps its picture. */
 @media (max-width: 679px) {
   body.splash-open #splash { padding: 0; }
   .splash-frame {

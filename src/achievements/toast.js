@@ -3,7 +3,7 @@
 // src/achievements/toast.js — the unlock, score and notice toasts: a pixel
 // icon for the kind, the title over a line of text, the points. One shows at a
 // time, each for the same time, the rest wait. On the C64's screen where the
-// player put them (toast-place.js), in the vibes view while it is open, else
+// player put them (toast-place.js), in the Virtual Breadbin view while it is open, else
 // at the foot of the page (styles-achievements.css).
 //
 // It lands, its title flips in, and the points count up to one payoff beat:
@@ -170,7 +170,7 @@ export function createAchToasts({ host, ms = ACH_TOAST_MS }) {
   function build(t, pinned = null) {
     const place = pinned?.place ?? host() ?? document.body;
     const el = document.createElement('div');
-    // The theme's dark colours everywhere, as on the monitor: over the picture, the vibes scene or the page.
+    // The theme's dark colours everywhere, as on the monitor: over the picture, the Virtual Breadbin scene or the page.
     el.className = `ach-toast ach-toast-${t.kind} mode-dark${place === document.body ? ' ach-toast-page' : ''}`;
     el.setAttribute('role', 'status');
     const life = ms + (t.complete ? COMPLETE_EXTRA_MS : 0);
@@ -278,7 +278,7 @@ export function createAchToasts({ host, ms = ACH_TOAST_MS }) {
     return me;
   }
 
-  /** Moves the toast showing to where toasts now go, such as into vibes when it opens. */
+  /** Moves the toast showing to where toasts now go, such as into Virtual Breadbin when it opens. */
   function rehome() {
     if (!current) return;
     const place = host() ?? document.body;

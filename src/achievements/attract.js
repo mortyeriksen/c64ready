@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright © 2026 Morten Øien Eriksen
 // src/achievements/attract.js — attract mode, centered over the whole window:
-// the page dimmed behind it, or the vibes view while that is open. When a game
+// the page dimmed behind it, or the Virtual Breadbin view while that is open. When a game
 // ends (its set's game over, or else its score posted), its high-score screen cycles the
 // way an arcade cabinet's does between games: the board played and every other the
 // player has a result on, Trophy Hunters and the player's trophies, a page at a time. It switches on like a CRT, a page's
 // title cycles the C64's colours over raster bars, and its rows are PRINTed a
 // character at a time. The pages turn on their own wherever the pointer rests,
 // and the bars under it pick one. Space continues, as do the next game, ✕ and a
-// click beside it. Not Esc: in Retro Vibes or fullscreen that is taken already.
+// click beside it. Not Esc: in Virtual Breadbin or fullscreen that is taken already.
 
 import { KIND_ICONS, iconMask, flap, sparkleAt } from './toast.js';
 import { ordinal } from './browse.js';
@@ -91,8 +91,8 @@ const HALF_STEP_MS = 87.5;
 
 /**
  * @param {object} o
- * @param {() => HTMLElement|null} o.host  where it shows: the vibes view while open, else the page
- * @param {HTMLElement} [o.watch]       the vibes view: opening or closing it ends attract mode
+ * @param {() => HTMLElement|null} o.host  where it shows: the Virtual Breadbin view while open, else the page
+ * @param {HTMLElement} [o.watch]       the Virtual Breadbin view: opening or closing it ends attract mode
  * @param {() => object|null} o.engine  the achievement engine (engine.js)
  * @param {() => object|null} [o.me]    the signed-in user
  * @param {number} [o.pageMs]
@@ -174,7 +174,7 @@ export function createAttract({ host, watch = null, engine, me = () => null, pag
 
   function build(where) {
     root?.remove();
-    // Over the page it is fixed to the window; in the vibes view it fills that.
+    // Over the page it is fixed to the window; in the Virtual Breadbin view it fills that.
     root = el('div', `ach-attract${where === document.body ? ' is-window' : ''}`);
     root.style.setProperty('--ach-hud-trophy', iconMask(KIND_ICONS.unlock));
     const scrim = el('div', 'ach-attract-scrim');
@@ -446,7 +446,7 @@ export function createAttract({ host, watch = null, engine, me = () => null, pag
     schedule(last && lastGame === engine().game?.hash ? last : null);
   }
 
-  // Opening or closing the vibes view ends it: its place is gone.
+  // Opening or closing the Virtual Breadbin view ends it: its place is gone.
   if (watch) new MutationObserver(() => { cancel(); if (root) close(); }).observe(watch, { attributes: true, attributeFilter: ['hidden'] });
 
   return { leaderboardEvent, gameOver, open, close, isOpen: () => !!root };

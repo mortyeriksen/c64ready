@@ -315,7 +315,7 @@ try {
   expect(await count(page) === 0, 'and goes once it is left');
   ok('the action and holding the time');
 
-  // 6. A toast showing moves along when where toasts go changes, such as vibes opening.
+  // 6. A toast showing moves along when where toasts go changes, such as Virtual Breadbin opening.
   await page.evaluate(() => {
     const other = document.createElement('div'); other.id = 'other'; document.body.append(other);
     window.where = document.querySelector('.crt-bezel');
@@ -352,7 +352,7 @@ try {
   expect(await page.evaluate(() => window.place.nextPlace(window.place.parsePlace('bottom-right')).id) === 'top-left', 'the cycle goes round');
   ok('the six places');
 
-  // 8. In the vibes view: top center by default, and dragging a sample puts it on the exact spot.
+  // 8. In the Virtual Breadbin view: top center by default, and dragging a sample puts it on the exact spot.
   await page.evaluate(() => {
     const view = document.createElement('div');
     view.className = 'model-viewer-overlay';
@@ -424,7 +424,7 @@ try {
   await page.click('.ach-toast-placing .ach-toast-x');
   expect(await page.evaluate(() => window.placingClosed) === 1, 'its ✕ closes the placing');
   await page.evaluate(() => { document.querySelector('.ach-toast-placing')?.remove(); window.view.remove(); });
-  ok('the vibes view: top center, and dragging a toast into place and to size');
+  ok('the Virtual Breadbin view: top center, and dragging a toast into place and to size');
 
   // 9. Without the display, the toast goes to the foot of the page.
   await page.evaluate((ms) => { window.loose = window.mod.createAchToasts({ host: () => null, ms }); window.loose.show({ kind: 'unlock', title: 'Loose', points: 5 }); }, MS);

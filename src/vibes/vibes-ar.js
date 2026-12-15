@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright © 2026 Morten Øien Eriksen
-// src/vibes/vibes-ar.js – Retro Vibes AR mode: the C64, 1541 and 1702 on a real
+// src/vibes/vibes-ar.js – Virtual Breadbin AR mode: the C64, 1541 and 1702 on a real
 // desk at real size, through a WebXR `immersive-ar` session.
 //
 // retrovibes.js imports this module on the 🥽 ENTER AR press, together with the
@@ -9,7 +9,7 @@
 // viewer's scene into the AR scene, frame() runs inside each XR frame before
 // the view is drawn, and end() puts the viewer back exactly as it was.
 //
-// The AR scene is the model and nothing else: the Vibes scene group is hidden
+// The AR scene is the model and nothing else: the Virtual Breadbin scene group is hidden
 // (not torn down, so leaving AR needs no rebuild), the sky and fog are off and
 // the canvas clears to transparent over the camera image. The model hangs from
 // `root` (placed, turned and scaled to real size) through `pivot`, which puts
@@ -175,7 +175,7 @@ export class ArMode {
     // Neutral keeps the beige case close to the camera image; ACES drifts warm.
     r.toneMapping = THREE.NeutralToneMapping;
     r.toneMappingExposure = 1;
-    // The Vibes scene leaves the scene graph for the session: hidden, three
+    // The Virtual Breadbin scene leaves the scene graph for the session: hidden, three
     // would still walk its matrices every frame.
     if (v._sceneGroup) scene.remove(v._sceneGroup);
     v.camera.near = 0.02; v.camera.far = 50; v.camera.updateProjectionMatrix();

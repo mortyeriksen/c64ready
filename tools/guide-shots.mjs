@@ -4,7 +4,7 @@
 // docs/GUIDE-*.md topic pages).
 //
 // Drives the LIVE dev server (http://localhost:5173) in headless Chromium via
-// Playwright, boots the machine (ROMs auto-load from /roms/), then screenshots
+// Playwright, boots the machine (ROMs load from the browser cache), then screenshots
 // every feature-group panel and every modal. Shots land in public/guide/ (a
 // tracked static dir served at /guide/, referenced from the compiled doc page)
 // as 1920-capped WebP via guide-image.mjs; re-runs overwrite the names in place.
@@ -18,17 +18,17 @@
 //                  raster demo, whose directory carries the art.
 // Omit it and its shots are skipped; the rest still run.
 //
-// overview is the blue READY. screen in the theme gallery's framing
+// overview shows the blue READY. screen and every default panel
 // (tools/guide-achievements.mjs captureScene).
 //
 // GUIDE_ONLY=drive8-empty,drive9 (env, comma-separated) regenerates only the
-// named shots and skips the slow retro-vibes pass — a
+// named shots and skips the slow Virtual Breadbin pass — a
 // targeted refresh that won't rewrite every tracked shot.
 //
 // The script captures 20 UI shots: overview, the main feature
-// cards, the modals, the CRT settings panel, directory zoom, Retro Vibes, and
+// cards, the modals, the CRT settings panel, directory zoom, Virtual Breadbin, and
 // the SID player. It pre-seeds localStorage for reproducibility, including
-// hiding the PWA card and pinning the lighter VIBES model, and loads the app
+// hiding the PWA card and pinning the lighter BREADBIN model, and loads the app
 // with ?CRT_SHADER_SOFTWARE=1 so the CRT looks are always the shader's (what a
 // real GPU shows), even when the browser falls back to software WebGL. The
 // browser renders on the GPU when there is one (tools/shot-browser.mjs), and a
@@ -37,7 +37,7 @@
 // FULL REGENERATION of public/guide/ — start your Vite first, then, in order:
 //   npm run guide:shots                          all screenshot passes below
 // Shared guide contexts use Phosphor dark. Theme galleries use their named themes.
-//   node tools/guide-shots.mjs                     21 shots (above)
+//   node tools/guide-shots.mjs                     20 shots (above)
 //   node tools/guide-monitor-shots.mjs             All Monitor sections and Video TL;DR
 //   node tools/guide-extra-shots.mjs               18 shots needing their own setup
 //   node tools/guide-mobile-shots.mjs              portrait and landscape phone mockups
@@ -48,7 +48,7 @@
 //                                                  the populated Library + Save-States
 //   node tools/vibes-guide-shots.mjs <baseURL> <paneDir>    3 panes per 3D scene
 //   node tools/vibes-strip.mjs <paneDir> public/guide       stitched into 5 strips
-// Both vibes tools take trailing scene slugs to shoot/stitch just those scenes.
+// Both Virtual Breadbin tools take trailing scene slugs to shoot/stitch just those scenes.
 //   node tools/datasette-anim.mjs                  the Datasette loading animation
 // Bring your own inputs: a raster-demo .d64 and a game .tap (both registry), plus
 // the curated guide disks and states (also registry) for the dialogs. Every tool
@@ -80,7 +80,7 @@ const hasDisk = DISK !== '' && fs.existsSync(DISK);
 const TUNE = assetPath('guide-sid') || '';
 // Set GUIDE_ONLY=drive8-empty,drive9 (comma-separated) to regenerate only some
 // shots; empty = all. A targeted re-run refreshes a few cards without rewriting
-// every tracked shot or paying for the slow retro-vibes pass.
+// every tracked shot or paying for the slow Virtual Breadbin pass.
 const ONLY = (process.env.GUIDE_ONLY || '').split(',').map((s) => s.trim()).filter(Boolean);
 const want = (name) => ONLY.length === 0 || ONLY.includes(name);
 
@@ -96,9 +96,9 @@ const ctx = await createGuideContext(browser, { colorScheme: 'dark',
 });
 // Pre-seed localStorage before the app runs: hide the PWA install card (it
 // otherwise pops in at the top of the side panel after ~2.5s), pin the lighter
-// VIBES model (the shots have always shown it, and the AUTO/desktop 4K GLB is
+// BREADBIN model (the shots have always shown it, and the AUTO/desktop 4K GLB is
 // slow to load + render if the browser falls back to software WebGL), and open
-// Retro Vibes on the 80s Bedroom, which is the scene
+// Virtual Breadbin on the 80s Bedroom, which is the scene
 // the guide's lead image shows. Seeding the remembered index rather than
 // clicking 🎬 keeps the default camera, so the framing matches every other
 // scene's hero pane.
@@ -111,15 +111,6 @@ await ctx.addInitScript(() => {
     localStorage.setItem('c64emu.modelViewerScene', '80s Bedroom');
   } catch {}
 });
-// Keep externally supplied ROMs in the browser cache, as the setup UI does.
-const romCache = {};
-for (const [slot, asset] of Object.entries({ kernal: 'kernal', basic: 'basic', charRom: 'chargen', drive1541: 'drive1541' })) {
-  const file = assetPath(asset);
-  if (file) romCache['c64emu.rom.' + slot] = fs.readFileSync(file).toString('base64');
-}
-await ctx.addInitScript(cache => {
-  for (const [key, value] of Object.entries(cache)) localStorage.setItem(key, value);
-}, romCache);
 if (TUNE && fs.existsSync(TUNE)) {
   const tune = parseSid(new Uint8Array(fs.readFileSync(TUNE)));
   if (tune.secondSidAddress) await ctx.addInitScript(config => {
@@ -140,12 +131,10 @@ if (want('sid-player') && TUNE && fs.existsSync(TUNE)) {
   });
   try {
     await sidCtx.addInitScript(() => {
+      localStorage.setItem('c64emu.panelHidden', '[]'); // expose the drive's TDE toggle
       try { localStorage.setItem('c64emu.equipmentHintShown', '1');
     localStorage.setItem('c64emu.installDismissed', '1'); localStorage.setItem('c64emu.splashSeen', '1'); localStorage.setItem('c64emu.themePickerShown', '1'); localStorage.setItem('c64emu.achievementsPromoShown', '1'); } catch {}
     });
-    await sidCtx.addInitScript(cache => {
-      for (const [key, value] of Object.entries(cache)) localStorage.setItem(key, value);
-    }, romCache);
     // SID2 on before the run, at the address and chip the tune asks for.
     const tune = parseSid(new Uint8Array(fs.readFileSync(TUNE)));
     if (tune.secondSidAddress) await sidCtx.addInitScript(config => {
@@ -178,7 +167,7 @@ if (want('sid-player') && TUNE && fs.existsSync(TUNE)) {
   }
   await sidCtx.close();
 } else {
-  console.log('  skipped —', !want('sid-player') ? 'not in GUIDE_ONLY'
+  console.log('  # SKIP sid-player:', !want('sid-player') ? 'not in GUIDE_ONLY'
     : TUNE ? `no tune at ${TUNE}` : 'no tune (asset registry: guide-sid)');
 }
 
@@ -239,7 +228,7 @@ console.log(`\nGuide screenshots → ${OUT}\n  base=${BASE}  disk=${hasDisk ? DI
 await page.goto(`${BASE}/?CRT_SHADER_SOFTWARE=1`, { waitUntil: 'networkidle' });
 await reportRenderer(page);
 
-// ROMs auto-load from /roms/ → POWER enables. Dismiss the Setup dialog if
+// ROMs load from the browser cache → POWER enables. Dismiss the Setup dialog if
 // it popped (only happens when no ROMs are found on the server).
 await page.waitForSelector('#btn-power:not([disabled])', { timeout: 20000 });
 try {
@@ -329,7 +318,7 @@ try {
 } catch {}
 
 // If only the shots up to here were requested, stop now — skip the modals,
-// the slow Retro Vibes pass, and the disk load entirely.
+// the slow Virtual Breadbin pass, and the disk load entirely.
 const restShots = ['options', 'crt-settings', 'keymap', 'library', 'save-states', 'key-joystick', 'retro-vibes', 'drive8-loaded', 'directory-zoom'];
 if (ONLY.length && !restShots.some(want)) {
   await browser.close();
@@ -375,6 +364,10 @@ await shot('#keymap-modal .modal-card', 'keymap');
 await closeModal('#btn-keymap-close');
 
 // Library
+await page.evaluate(async () => {
+  const { libClear } = await import('/src/media/library.js');
+  await libClear();
+});
 await click('#btn-library');
 await page.waitForSelector('#library-modal:not([hidden])', { timeout: 5000 });
 await sleep(300);
@@ -403,11 +396,11 @@ try {
   console.error('  ✗ key-joystick —', e.message.split('\n')[0]);
 }
 
-// ── Retro Vibes 3D overlay ──────────────────────────────────────────────
-console.log('\n[retro vibes]');
+// ── Virtual Breadbin 3D overlay ──────────────────────────────────────────────
+console.log('\n[Virtual Breadbin]');
 let vibesDone = () => {};
 if (want('retro-vibes')) try {
-  vibesDone = slowWarning('The Retro Vibes shot', 15);
+  vibesDone = slowWarning('The Virtual Breadbin shot', 15);
   await click('#btn-vibes');
   await page.waitForSelector('.model-viewer-overlay.scene-bedroom', { timeout: 60000 });
   // Wait until the loader overlay is hidden (_setLoading(null) → display:none).

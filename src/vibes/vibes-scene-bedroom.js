@@ -232,6 +232,11 @@ export const scene = {
   // shadow-casting holder, so revealing it marks the cached maps dirty once.
   name: '80s Bedroom', css: 'scene-bedroom', envInt: 0.07, exposure: 1.2,
   staticShadows: true,
+  applyQuality(g, plan) {
+    // Keep the emissive clock and lava lamp, the baked bounce, desk and CRT
+    // lighting. Hide the two short-range fills together, even during room load.
+    g.userData.accentLights.visible = plan.extras;
+  },
   // The live CRT picture tops out at 1.0, so a threshold of 1.0 keeps it crisp
   // while the lamp, lava lamp and clock, brighter than that, still glow.
   bloom: { strength: 0.5, radius: 0.85, threshold: 1.0 },
@@ -275,7 +280,10 @@ export const scene = {
     const lava = new THREE.PointLight(0xff7a45, 0.04 * IL, R * 2.5, 2);
     const lights = [lamp, lampBounce, moon, tv, clock, lava];
     for (const l of lights) l.visible = false;
-    g.add(lamp, lamp.target, lampBounce, moon, moon.target, tv, clock, lava);
+    const accents = new THREE.Group();
+    accents.add(clock, lava);
+    g.userData.accentLights = accents;
+    g.add(lamp, lamp.target, lampBounce, moon, moon.target, tv, accents);
 
     // The TV's picture is the earlier procedural room's: a static backdrop and a
     // scanner sprite blitted at its sweep position, redrawn in animate().

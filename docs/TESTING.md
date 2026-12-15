@@ -59,8 +59,10 @@ Both lists print the reason (from `missingNote(key)`, which names the manifest e
 
 ## Guide screenshots
 
-Guide screenshots use Phosphor dark. With the dev server running,
-`npm run guide:shots` refreshes the full set, including curated Library and
+Guide screenshots use Phosphor dark. Start a dedicated server with
+`VITE_ACCOUNTS_IN_MEMORY=1 npm run dev` so the sample players stay separate.
+Use its localhost URL for passkeys. For example,
+`npm run guide:shots -- http://localhost:5173` refreshes the full set, including Library and
 Save States examples. The theme gallery keeps each named theme's dark and light
 views.
 
@@ -134,11 +136,15 @@ attempts that leave required ROMs missing. The setup browser test checks
 successful fetches, VICE imports and cached returns.
 
 `test/theme-picker-browser-test.js` checks the theme gallery on desktop and
-phone, keyboard selection, cancellation, persistence, themed docs and the
+phone, dark and light previews, button colours, keyboard selection,
+cancellation, persistence, monitor corners, themed docs and the
 side-by-side mobile guide images. The panel media test checks that first ROM
 setup shows the picker before the equipment hint.
 `?THEME_PICKER=1` previews the picker after ROM setup without changing its
 one-time setting.
+
+`test/library-default-browser-test.js` checks that Last Light 1.3 is available
+offline, keeps existing files intact and stays removed after deletion.
 
 `test/achievements-promo-browser-test.js` checks the Achievements splash that
 follows the picker: it opens once, shows the Last Ninja board from the server
@@ -254,6 +260,15 @@ select live rendering. Test-only reference implementations live in
 Expected hardware behavior follows the VIC-II specification, not reference-path
 output alone.
 
+### Virtual Breadbin
+
+`node test/vibes-scene-preload-spec-test.js` checks that a delayed model cannot
+attach to a reopened view. `node test/vibes-quality-spec-test.js` covers
+effective resolution limits and resampling after a resize.
+`node test/vibes-render-cache-test.js` checks the water mirror and its cadence.
+`node test/vibes-frame-loop-browser-test.js` checks the WebGL buffers, the
+quality steps and the live CRT in headless Chromium.
+
 ### AR room scan
 
 Room scanning is off by default. Open the app with `?ROOM_SCAN=1`, as both
@@ -268,7 +283,7 @@ checks the dataset, image orientation, points and light.
 ### Your Room
 
 With `?ROOM_SCAN=1`, load a trained room (`.ply`) and its scan (`.zip`) with
-the room button in Retro Vibes, or drop them on it.
+the room button in Virtual Breadbin, or drop them on it.
 `node test/vibes-room-spec-test.js` checks the placement round trip, the crop,
 what counts as a trained room, the scan's cameras and light, the orbit limits
 and the room's colours. `node test/vibes-room-browser-test.js` loads a small
@@ -301,13 +316,14 @@ Run just these tests with `npm run test:assembly64`.
 
 With `npm run dev -- --host 127.0.0.1 --port 5173` running, use
 `npm run test:assembly64:browser` for the headless browser checks. Add
-`-- --api-load` to audit request counts or `-- --details` for release links and
+`-- --explore` for suggestions, filters and date ordering, `-- --api-load`
+to audit request counts or `-- --details` for release links and
 file actions. Add `-- --tde` for focused checks of the D64 compatibility prompt,
 including both drive file pickers, acceptance, decline and loading with TDE
 already enabled. The full run also drives the NEOS mouse from the UI side
 (`neos-check.mjs`): the port select plugs it into the machine, the buttons
 reach it and POTX, motion reaches it under pointer lock, and it follows a port
-swap and a RESET. The harness needs Chrome and local ROMs in
+swap and a RESET. The harness needs Playwright Chromium and local ROMs in
 `roms/`. It mocks Assembly64 and makes no live catalog requests. With the dev
 server on `localhost` instead of 127.0.0.1, pass
 `node test/assembly64/browser-check.mjs --url=http://localhost:5173`. Leave
@@ -403,8 +419,8 @@ Everything else sits in `test/` itself.
 | **VIC-II core / cycle timing** | Master-cycle ordering, BA/AEC handshake, bad-line and sprite DMA steals, per-cycle bus-kind accounting. |
 | **VIC-II raster + IRQ** | Bauer §3.12 mid-line $D011/$D012 fires, edge-triggered raster IRQ, IRQ pipeline and entry under BA/RDY. |
 | **VIC-II stable raster** | Double-IRQ jitter absorption, stable-raster realignment, BA-contour timing, raster-time spinner and dejitter. |
-| **VIC-II rendering** | Pixel-accurate text and bitmap modes, g-access shifter, border-veto windows, mid-line mode flips, colour bars. |
-| **VIC-II sprites** | Sprite crunch (cycle-15 latch + cycle-58 disable), multiplexer, BA, X/Y wrap, multicolor priority, mid-line data row, sub-pixel phase, idle-bus leak. |
+| **VIC-II rendering** | Pixel-accurate text and bitmap modes, character ROM boundaries in all four banks, g-access shifter, border-veto windows, mid-line mode flips, colour bars. |
+| **VIC-II sprites** | Sprite crunch (cycle-15 latch + cycle-58 disable), multiplexer, BA, X/Y wrap, multicolor priority and mode switches, mid-line data row, sub-pixel phase including expanded pairs, idle-bus leak. |
 | **VIC-II bad-line / FLI / FLD** | Full-line bad-line edge detection, good-line/bad-line transitions, FLI bad-line-every-line, FLD and linecrunch abort, RC-reset timing. |
 | **SID synthesis** | Waveforms, ADSR, ADSR-bug timing, sync, ring mod, test bit, filter mode and cutoff curve, resonance Q, combined waveforms (non-flat byte spread per period), 6581 vs 8580 dim, NOISE+combined LFSR clobbering. |
 | **SID digi / readback / shadow / paddle** | `$D418` DC step, 1-bit PWM digi that survives voices playing underneath (correlation > 0.7), cycle-exact `$D41B`/`$D41C` against a synchronous reference, POTX/POTY 512-cycle sample-and-hold, cycle-sync-on-first-event hook. |
@@ -640,7 +656,7 @@ Read the number in two parts:
   imported file above 90 %. What is left uncovered is mostly defensive `catch`
   blocks and engine-specific branches.
 - **About half of all of `src/`.** The rest has no Node entry point:
-  `main.js`, `media.js`, `input.js`, the Retro Vibes scenes, the dialogs,
+  `main.js`, `media.js`, `input.js`, the Virtual Breadbin scenes, the dialogs,
   tooltips and splash run only in a browser, and the suite does not drive one.
   The screenshot and demo tools cover them by hand. Two entries in that list
   are artefacts: `sid-filter.js` and `sid-worklet.js` are exercised, but

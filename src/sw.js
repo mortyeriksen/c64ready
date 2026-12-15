@@ -138,7 +138,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 3D-viewer model GLBs (Retro Vibes): large, immutable, and lazy-loaded, so
+  // 3D-viewer model GLBs (Virtual Breadbin): large, immutable, and lazy-loaded, so
   // they are deliberately kept OUT of the precache (not in globPatterns). Cache
   // them at RUNTIME instead — CacheFirst: fetch from network the first time the
   // viewer is opened, stash a copy in a dedicated Cache Storage bucket, then

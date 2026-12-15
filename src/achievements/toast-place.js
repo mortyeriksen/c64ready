@@ -2,14 +2,14 @@
 // Copyright © 2026 Morten Øien Eriksen
 // src/achievements/toast-place.js — where the toasts show. On the C64's
 // screen, one of six places in the top or bottom border (Options ▸ Other ▸
-// TOAST), top center until changed. In the vibes view, any spot and size the
+// TOAST), top center until changed. In the Virtual Breadbin view, any spot and size the
 // player dragged one to, top center at its usual size until then. A place is x and y from 0 to 1 across the room a toast has,
 // set as CSS variables (styles-achievements.css). Both kept in the browser.
 
 export const TOAST_PLACE_KEY = 'c64emu.achToastPlace';
 export const VIBES_TOAST_PLACE_KEY = 'c64emu.achToastVibesPlace';
 export const VIBES_TOAST_SIZE_KEY = 'c64emu.achToastVibesSize';
-/** How far the vibes toast scales from its usual size, down and up. */
+/** How far the Virtual Breadbin toast scales from its usual size, down and up. */
 export const VIBES_SIZE_MIN = 0.6, VIBES_SIZE_MAX = 2.5;
 
 export const TOAST_PLACES = Object.freeze([
@@ -22,7 +22,7 @@ export const TOAST_PLACES = Object.freeze([
 ]);
 export const DEFAULT_TOAST_PLACE = TOAST_PLACES[1];
 export const DEFAULT_VIBES_PLACE = Object.freeze({ x: 0.5, y: 0 });
-/** The vibes toast's margin from the view's edges, in CSS pixels (as its buttons'). */
+/** The Virtual Breadbin toast's margin from the view's edges, in CSS pixels (as its buttons'). */
 export const VIBES_MARGIN = 18;
 
 const store = {
@@ -44,7 +44,7 @@ export function nextPlace(place) {
   return TOAST_PLACES[(i + 1) % TOAST_PLACES.length];
 }
 
-/** A stored vibes spot, "x,y". Anything else is the default. */
+/** A stored Virtual Breadbin spot, "x,y". Anything else is the default. */
 export function parseVibesPlace(value) {
   const m = /^(\d*\.?\d+),(\d*\.?\d+)$/.exec(value ?? '');
   return m && unit(+m[1]) && unit(+m[2]) ? { x: +m[1], y: +m[2] } : DEFAULT_VIBES_PLACE;
@@ -52,7 +52,7 @@ export function parseVibesPlace(value) {
 export const readVibesPlace = () => parseVibesPlace(store.get(VIBES_TOAST_PLACE_KEY));
 export const saveVibesPlace = (place) => store.set(VIBES_TOAST_PLACE_KEY, `${place.x},${place.y}`);
 
-/** A stored vibes size, a scale of the usual one. Anything else is 1. */
+/** A stored Virtual Breadbin size, a scale of the usual one. Anything else is 1. */
 export function parseVibesSize(value) {
   const s = Number(value);
   return value != null && value !== '' && Number.isFinite(s) && s >= VIBES_SIZE_MIN && s <= VIBES_SIZE_MAX ? s : 1;

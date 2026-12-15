@@ -848,7 +848,11 @@ export const renderOps = {
     this.spriteOwnerBuffer.fill(0xFF);
     this.spriteVisibleBuffer.fill(0);
     this.borderBuffer.fill(0);
+    this._spritePreSegSnap = null;
+    this._spritePreSegCycle = -1;
+    let display = 0;
     for (let s = 0; s < 8; s++) {
+      display |= this.spriteDisplayOn[s];
       this._spriteLineRenderState[s] = null;
       this._spriteLineStarted[s] = 0;
       this._spriteLinePrevSegDisplayOn[s] = 0;
@@ -859,6 +863,7 @@ export const renderOps = {
       this._spriteLinePendingWrapValid[s] = 0;
       this._spriteLineSweptPreCanvas[s] = 0;
     }
+    this._spriteLineHasDisplay = display !== 0;
     // Recycle the render-state arena: every slot reference was nulled just
     // above, so no previous-line renter is reachable (snapshots hold their own
     // _rsBuf copies, never arena objects).

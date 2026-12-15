@@ -40,14 +40,14 @@ in this repository keep it that way.
 
 **▶ Play it live at [c64ready.com](https://www.c64ready.com)**
 
-![C64 READY. emulator overview in Phosphor dark with the default panels.](public/screens/c64rdy-emulator-v8.png)
+![C64 READY. emulator overview in Phosphor dark with the default panels.](public/screens/c64rdy-emulator-v9.png)
 
 ## Features
 
 - **Get started quickly**: it runs in the browser, and installs as an app on desktop or phone if you want (with offline support)
 - **Built for PAL software**: cycle-based CPU and video timing, dual SID sound and a true 1541 with its own CPU for custom fastloaders. See [compatibility limits](docs/KNOWN-ISSUES.md)
 - **See inside the machine**: [Live Monitor (Beta)](docs/GUIDE-MONITOR.md) connects visual activity to plain-language explanations. Pause to explore a frame, its code, graphics, sound and memory
-- **Retro Vibes**: the C64, drive and monitor as a 3D model with your live screen on the glass, in five nostalgic scenes
+- **Virtual Breadbin**: the C64, drive and monitor as a 3D model with your live screen on the glass, in five nostalgic scenes
 - **Load your collection**: drop a `.d64`, `.d81`, `.g64`, `.nbz`, `.prg`, `.tap`, `.wav`, `.dmp`, `.crt`, `.t64`, `.sid` or `.reu` on the screen and it works out the rest
 - **Play it the way you like**: a gamepad in either port, the keyboard, or a touch joystick on your phone
 - **Call a BBS**: use a C64 terminal with the built-in [Hayes Modem](docs/GUIDE-MEDIA.md#hayes-modem) for TCP/Telnet connections, with a relay supplied by `c64rdy serve`
@@ -88,7 +88,7 @@ where the browser keeps them for next time.
 
 ### The 3D models are a manual download
 
-Retro Vibes, the 3D viewer, loads `commodore_64.glb` (18 MB) or the 4K-texture
+Virtual Breadbin, the 3D viewer, loads `commodore_64.glb` (18 MB) or the 4K-texture
 `commodore_64_4k.glb` (95 MB). At 113 MB together they are not in the repository, and
 nothing else needs them. A missing model just shows `COULD NOT LOAD MODEL` in the viewer.
 
@@ -114,7 +114,7 @@ Hosted at **[c64ready.com/docs](https://www.c64ready.com/docs/)**, with sources 
 - Start exploring: [User guide](docs/USER-GUIDE.md) · [Live Monitor](docs/GUIDE-MONITOR.md) · [Inside the C64](docs/INSIDE-THE-C64.md)
 - [Architecture](docs/ARCHITECTURE.md) · [Component status](docs/COMPONENT-STATUS.md) · [Known issues](docs/KNOWN-ISSUES.md)
 - Deep dives: [Machine](docs/MACHINE-ARCHITECTURE.md) · [CPU](docs/CPU-ARCHITECTURE.md) · [VIC-II](docs/VIC2-ARCHITECTURE.md) · [SID](docs/SID-ARCHITECTURE.md) · [Memory](docs/MEMORY-ARCHITECTURE.md) · [Drive](docs/DRIVE-ARCHITECTURE.md) · [Datasette](docs/DATASETTE-ARCHITECTURE.md)
-- [Retro Vibes](docs/RETROVIBES-ARCHITECTURE.md) · [Performance](docs/PERFORMANCE-ANALYSIS.md) · [Testing & debugging](docs/TESTING.md) · [Specifications & sources](docs/SPECIFICATIONS.md)
+- [Virtual Breadbin](docs/RETROVIBES-ARCHITECTURE.md) · [Performance](docs/PERFORMANCE-ANALYSIS.md) · [Testing & debugging](docs/TESTING.md) · [Specifications & sources](docs/SPECIFICATIONS.md)
 
 ## Project structure
 
@@ -140,7 +140,7 @@ Hosted at **[c64ready.com/docs](https://www.c64ready.com/docs/)**, with sources 
 │   ├── achievements/  # rcheevos in the browser, the game pages and leaderboards
 │   ├── account/       # passkey accounts and profile pictures
 │   ├── chat/          # the chat tab and its connection, loaded on first use
-│   ├── vibes/         # Retro Vibes, the machine in 3D scenes
+│   ├── vibes/         # Virtual Breadbin, the machine in 3D scenes
 │   ├── ui/            # dialogs, panels, splash, appearance and themes
 │   ├── styles/        # the stylesheets, styles.css first
 │   └── …              # datasette, control ports, CRT, input, recording, save states
@@ -221,4 +221,4 @@ They and the reSID lineage of the SID engine are attributed in [`NOTICE.txt`](NO
 The Commodore / MOS ROMs are copyrighted by their rights holders and are **not** included.
 Supply your own.
 
-![C64 READY. running in the Retro Vibes 3D viewer, the live emulator picture on a modelled 1702 monitor.](public/screens/c64rdy-3d-vibes-v4.webp)
+![C64 READY. running in the Virtual Breadbin 3D viewer, the live emulator picture on a modelled 1702 monitor.](public/screens/c64rdy-3d-vibes-v5.webp)

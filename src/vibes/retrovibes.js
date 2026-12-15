@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright © 2026 Morten Øien Eriksen
-// ── retrovibes.js — fullscreen 3D "Retro Vibes" model viewer ─────────────────
-// Double-clicking "vibes" in the header tagline opens this: a browser-window-
-// filling Three.js scene showing public/models/commodore_64.glb, lit like an 80s
+// ── retrovibes.js — fullscreen 3D "Virtual Breadbin" model viewer ─────────────────
+// The Virtual Breadbin button in Controls opens a fullscreen Three.js scene
+// showing public/models/commodore_64.glb, lit like an 80s
 // synthwave demo. Drag to rotate, scroll / two-finger pinch to zoom, Esc or the
 // ✕ (top-right) to close.
 //
@@ -265,8 +265,7 @@ export class ModelViewer {
     // How much the view draws (vibes-quality.js): where this kind of device
     // starts, and the steps down the guard takes when frames come too slowly.
     // The level reached is kept while the page lives, across opens and scenes.
-    this._steps = qualitySteps(_lowPowerDevice());
-    this._guard = new QualityGuard(this._steps.length);
+    this._guard = new QualityGuard(qualitySteps(_lowPowerDevice()));
     this._guardOn = false;      // set once the renderer is up, see _ensureRenderer
 
     // Exiting native fullscreen (Esc / F11 / browser UI) closes the viewer, so
@@ -886,7 +885,15 @@ export class ModelViewer {
         bloom.enabled = this._plan().bloom;
         composer.addPass(bloom);
         composer.addPass(new OutputPass());
-        composer.addPass(new SMAAPass());
+        const smaa = new SMAAPass();
+        // The edge search reads two binary flags. All four blend weights are
+        // in [0, 1]. Only change the scratch buffers, before their first use.
+        if (smaa._edgesRT && smaa._weightsRT) {
+          smaa._edgesRT.texture.format = THREE.RGFormat;
+          smaa._edgesRT.texture.type = THREE.UnsignedByteType;
+          smaa._weightsRT.texture.type = THREE.UnsignedByteType;
+        }
+        composer.addPass(smaa);
         const grade = new ShaderPass(GradeShader);
         composer.addPass(grade);
         this._composer = composer;
@@ -931,6 +938,9 @@ export class ModelViewer {
     if (this._arBtn) this._arBtn.disabled = true;
     this._setLoading('LOADING MODEL…');
 
+    // Only the scene that started the load may receive its model or change
+    // the loading UI and pause state. A reopen owns a different scene.
+    const owner = this.scene;
     const modelUrl = resolveModelUrl();   // honour the Options ▸ Display model override
     // A scene whose room is a file (80s Bedroom) loads it alongside the
     // model, and the scene appears once both are in: the computer never sits
@@ -939,10 +949,11 @@ export class ModelViewer {
     new GLTFLoader().load(
       modelUrl,
       (gltf) => sceneReady.then(() => {
-        // The viewer may have been closed while the (large) model was loading —
-        // _teardownGL then nulled this.scene. Drop the late result on the floor.
-        if (!this.scene) { this._loading = false; return; }
-        this.scene.add(gltf.scene);
+        if (this.scene !== owner) {
+          gltf.scene.traverse((o) => this._disposeObject(o));
+          return;
+        }
+        owner.add(gltf.scene);
         this._model = gltf.scene;           // kept so close() can dispose it
         // Let the model cast + receive shadows (scene lights use shadow maps).
         gltf.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
@@ -970,6 +981,7 @@ export class ModelViewer {
         this._readyScene().then((current) => { if (current) this._disarmSceneLabel(); });
       }),
       (ev) => {
+        if (this.scene !== owner) return;
         if (ev && ev.lengthComputable && ev.total) {
           const pct = Math.round((ev.loaded / ev.total) * 100);
           this._setLoading(`LOADING MODEL… ${pct}%`);
@@ -978,6 +990,7 @@ export class ModelViewer {
         }
       },
       (err) => {
+        if (this.scene !== owner) return;
         console.error('ModelViewer: failed to load', modelUrl, err);
         this._loading = false;
         this._setLoading('COULD NOT LOAD MODEL');
@@ -1379,7 +1392,7 @@ export class ModelViewer {
   // ── Quality ───────────────────────────────────────────────────────────────
   // The current step: a cap on the pixel ratio, and whether the bloom and the
   // extras (smoke, contact shadows) run.
-  _plan() { return this._steps[this._guard.level]; }
+  _plan() { return this._guard.steps[this._guard.level]; }
   _pixelRatio() {
     return viewPixelRatio(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1, this._plan().ratio);
   }
@@ -1395,7 +1408,13 @@ export class ModelViewer {
       if (this._aoPass) this._aoPass.enabled = false;
       this._syncSmoke();
     }
-    this._onResize();   // the pixel ratio
+    this._applySceneQuality();
+    if (this.renderer.getPixelRatio() !== this._pixelRatio()) this._onResize();
+  }
+  _applySceneQuality() {
+    // A device's initial scene already accounts for its power class. Only
+    // sustained slow frames warrant taking more away, including on re-entry.
+    if (this._guard.level && this._sceneGroup) SCENES[this._sceneIndex].applyQuality?.(this._sceneGroup, this._plan());
   }
   _updateFogButton(smoke) {
     const b = this._fogBtn;
@@ -1708,6 +1727,7 @@ export class ModelViewer {
     this._sceneBuilt = def.build(g, { sphere, box, screen, volume: smoke, smoke: this._sceneVolume, lowPower: _lowPowerDevice(), model: this._model, renderer: this.renderer });
     this.scene.add(g);
     this._sceneGroup = g;
+    this._applySceneQuality();
     this._applySceneView(def.view ? def.view() : null);
     this._sceneAnimate = def.animate || null;
     this._sceneBasic = !!def.basic;   // basic scenes render without the post pipeline
@@ -1920,6 +1940,7 @@ export class ModelViewer {
     if (this._busy) this._lastResizeFrame = this._framesSinceOpen;   // keep paused until resizes settle
     const w = window.innerWidth;
     const h = window.innerHeight;
+    this._guard.resize(w, h, window.devicePixelRatio || 1);
     // The pixel ratio follows the window too: a larger one may no longer fit
     // the pixel budget at the display's ratio (vibes-quality.js).
     const ratio = this._pixelRatio();
@@ -1957,7 +1978,7 @@ export class ModelViewer {
     const t = performance.now() * 0.001;
     if (this._ar) {
       // The AR scene owns placement, its shadow map and its glow; the hidden
-      // Vibes scene neither animates nor asks for shadow updates.
+      // Virtual Breadbin scene neither animates nor asks for shadow updates.
       this._ar.frame(time, frame, powered);
     } else {
       if (this._sceneAnimate) this._sceneAnimate(this._sceneGroup, t, powered, this._screenLight);   // scenes may gate FX (e.g. the CRT) on power
@@ -2050,7 +2071,7 @@ export class ModelViewer {
     // handler could never express.
     this._escapeLayer ??= { close: () => this.close(), isOpen: () => this.isOpen() };
     pushEscapeLayer(this._escapeLayer);
-    // Where focus was, to give it back on close (the VIBES button, from the keyboard).
+    // Where focus was, to give it back on close (the BREADBIN button, from the keyboard).
     this._opener = document.activeElement;
     this._applyStudio(this._studioWanted);   // Studio mode, if that's how it was left
     if (this.onShow) this.onShow();

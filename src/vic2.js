@@ -515,6 +515,8 @@ export class VIC2 {
     // by _initRenderRasterLine, consumed by _renderCycleSegmentSprites.
     this._spriteLineRenderState = new Array(8).fill(null);
     this._spriteLineStarted = new Uint8Array(8);
+    this._offCanvasColl = new Uint8Array(8 * CYCLES_PER_LINE - CANVAS_W);
+    this._spriteLineHasDisplay = false;
     this._spriteLinePrevSegDisplayOn = new Uint8Array(8);
     this._spriteLineLastShiftReg = new Uint32Array(8);
     this._spriteLineLastRowByteMask = new Uint8Array(8);
@@ -654,7 +656,7 @@ export class VIC2 {
     // GC pressure. Snapshots are short-lived (dropped when the transition
     // latches) and are NOT serialized, so reusing them is byte-identical and
     // save-state-safe.
-    this._spriteSnapPool = [];
+    this._spriteSnapPool = [this._allocSpriteLineSnapshot()];
     // Pre-built _fixupColumns helpers, created ONCE here instead of as arrow
     // closures inside _fixupColumns — those allocated ~2-3 closures every raster
     // line even when the `needed` gate bailed early. Aliased in _fixupColumns
@@ -1773,8 +1775,9 @@ export class VIC2 {
       return this.ram[bank + (addr & 0x3FFF)];
     }
     const physAddr = bank + (addr & 0x3FFF);
-    if ((physAddr >= 0x1000 && physAddr < 0x2000) ||
-      (physAddr >= 0x9000 && physAddr < 0xA000)) {
+    // Character ROM requires A14..A12 = 001. A15 is irrelevant, so the
+    // first access to the upper window takes the same path as the lower one.
+    if ((physAddr & 0x7000) === 0x1000) {
       if(observer)observer.rules.memoryRoute=1;
       return this.charRom[physAddr & 0x0FFF];
     }
@@ -1784,8 +1787,7 @@ export class VIC2 {
 
   _isVicCharRomAddr(addr, bank) {
     const physAddr = bank + (addr & 0x3FFF);
-    return (physAddr >= 0x1000 && physAddr < 0x2000) ||
-      (physAddr >= 0x9000 && physAddr < 0xA000);
+    return (physAddr & 0x7000) === 0x1000;
   }
 
   _graphicsFetchAddrForMode(d011, d018, rawCode, vc, line) {
@@ -2071,6 +2073,7 @@ export class VIC2 {
     this.spriteDataBank.fill(0);
     this.spriteDmaOn.fill(0);
     this.spriteDisplayOn.fill(0);
+    this._spriteLineHasDisplay = false;
     this.spriteStartPending.fill(0);
     this.spriteStopPending.fill(0);
     this.spritePointerFresh.fill(0);
@@ -2193,6 +2196,9 @@ export class VIC2 {
     this.spriteMC.set(s.spriteMC); this.spriteMCBase.set(s.spriteMCBase);
     this.spriteYExpandFF.set(s.spriteYExpandFF);
     this.spriteDmaOn.set(s.spriteDmaOn); this.spriteDisplayOn.set(s.spriteDisplayOn);
+    // A mid-line restore can follow the last displayed row’s cycle-58 turn-off.
+    // Keep the full render path until the next line samples display again.
+    this._spriteLineHasDisplay = true;
     this.spritePointerValue.set(s.spritePointerValue); this.spritePointerFresh.set(s.spritePointerFresh);
     this.spriteDataBase.set(s.spriteDataBase); this.spriteDataBank.set(s.spriteDataBank);
     this.spriteLineDataRow.set(s.spriteLineDataRow);

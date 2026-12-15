@@ -549,6 +549,7 @@ const TESTS = [
   'test/drive/d64-del-directory-spec-test.js',
   'test/drive/d64-dir-click-load-spec-test.js',
   'test/library-load-reset-spec-test.js',
+  'test/library-default-browser-test.js',
   'test/drive/d64-format-spec-test.js',
   'test/drive/d64-error-table-dos-spec-test.js',
   'test/drive/d81-format-spec-test.js',

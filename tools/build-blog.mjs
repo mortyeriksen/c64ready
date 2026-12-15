@@ -200,7 +200,7 @@ function gauge(minutes) {
 // itself where that could not be made. The front page shows the newest post's.
 function head({ title, desc, canonical, post = null, type = 'website', assets }) {
   const shared = post && post.share;
-  const img = shared ? `${BLOG_URL}${post.share}` : post && post.image ? `${BLOG_URL}${post.image}` : `${SITE_URL}/c64rdy-3d-vibes-sm-v4.png`;
+  const img = shared ? `${BLOG_URL}${post.share}` : post && post.image ? `${BLOG_URL}${post.image}` : `${SITE_URL}/c64rdy-3d-vibes-sm-v5.png`;
   const alt = post && post.image ? post.imageAlt : 'The C64 READY. Commodore 64 in 3D';
   const preview = [
     `<meta property="og:image" content="${esc(img)}">`,
@@ -406,8 +406,11 @@ export function blogAssets(pages, css) {
     if (path.includes('\\') || path.split('/').includes('..')) throw new Error(`Invalid blog asset: ${value}`);
     assets.add(path.slice('/blog/'.length));
   }
+  // Consume comments in place so removing one cannot join two tag fragments.
+  const commentOrTag = /<!--[\s\S]*?(?:-->|$)|<(?:img|video|source|audio|track|a|link)(?=[\s/>])(?:[^<>"']|"[^"]*"|'[^']*')*>/gi;
   for (const html of pages) {
-    for (const [tag] of html.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<(?:img|video|source|audio|track|a|link)\b(?:[^>"']|"[^"]*"|'[^']*')*>/gi)) {
+    for (const [tag] of html.matchAll(commentOrTag)) {
+      if (tag.startsWith('<!--')) continue;
       for (const [, attr, quoted, single, bare] of tag.matchAll(/\s(src|poster|href|srcset)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi)) {
         const value = quoted ?? single ?? bare;
         if (attr.toLowerCase() === 'srcset') {

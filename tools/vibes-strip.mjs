@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright © 2026 Morten Øien Eriksen
-// Stitch the 3 guide shots (hero/wide/low) of each Retro Vibes scene into a
+// Stitch the 3 guide shots (hero/wide/low) of each Virtual Breadbin scene into a
 // horizontal strip: 1280x800 panes box-downscaled 2x -> 640x400, 6px gutters.
 // Usage: node tools/vibes-strip.mjs <inDir> <outDir> [slug...]
 // Naming slugs restitches only those, matching vibes-guide-shots.mjs, so a

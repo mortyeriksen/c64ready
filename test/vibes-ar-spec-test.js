@@ -1,4 +1,4 @@
-// The rules behind Retro Vibes AR mode (src/vibes/vibes-ar-rules.js):
+// The rules behind Virtual Breadbin AR mode (src/vibes/vibes-ar-rules.js):
 //
 //   1. Real size: the scaled computer case measures as a real C64's 404 mm.
 //   2. The desk: only a horizontal plane counts; a plane the device labels as a
@@ -249,4 +249,4 @@ const near = (a, b, eps = 1e-9) => Math.abs(a - b) < eps;
   console.log('ok  - test 13: the estimated light keeps its bearing, never lower than the minimum');
 }
 
-console.log('\nok - vibes AR rules: 13 checks');
+console.log('\nok - Virtual Breadbin AR rules: 13 checks');

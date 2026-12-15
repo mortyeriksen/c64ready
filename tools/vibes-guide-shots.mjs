@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright © 2026 Morten Øien Eriksen
-// Capture 3 guide screenshots (hero / wide / low) for every Retro Vibes scene,
+// Capture 3 guide screenshots (hero / wide / low) for every Virtual Breadbin scene,
 // with the C64 powered on showing the BASIC READY screen on the modelled
 // monitor. ROM requests (/roms/*.bin) are answered by this harness from the
 // repo-root roms/ dir via route interception — nothing needs to be in dist.
@@ -25,7 +25,7 @@ const browser = await launchShotBrowser();
 // repo-root roms/ dir — works against dev server and preview alike.
 const ctx = await createGuideContext(browser, { colorScheme: 'dark', serviceWorkers: 'block', viewport: { width: 1280, height: 800 } });
 // Pre-seed localStorage before the app runs: the splash screen covers the whole
-// page (its teaser video swallows the POWER / VIBES clicks) and the PWA install
+// page (its teaser video swallows the POWER / BREADBIN clicks) and the PWA install
 // card pushes the side panel around a couple of seconds in.
 await ctx.addInitScript(() => {
   try {
@@ -45,7 +45,7 @@ page.on('pageerror', (e) => console.log('[pageerror]', e.message));
 
 await page.goto(base, { waitUntil: 'load' });
 await reportRenderer(page);
-const enterDone = slowWarning('Booting and opening Retro Vibes', 25);
+const enterDone = slowWarning('Booting and opening Virtual Breadbin', 25);
 await page.waitForTimeout(1500);
 // ROMs autoload from /roms/*.bin, so the setup modal should stay hidden; make sure.
 await page.evaluate(() => { const m = document.getElementById('setup-modal'); if (m) m.hidden = true; });
@@ -57,7 +57,7 @@ await page.waitForFunction(() => {
 // Power on and let it boot to the BASIC READY screen.
 await page.click('#btn-power');
 await page.waitForTimeout(7000);
-// Enter Retro Vibes.
+// Enter Virtual Breadbin.
 await page.click('#btn-vibes');
 await page.waitForFunction(() => window.modelViewer?.scene?.children.length > 0, null, { timeout: 60000 });
 await page.waitForTimeout(9000);

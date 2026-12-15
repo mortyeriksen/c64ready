@@ -1,4 +1,4 @@
-// Retro Vibes in the real app, as one loop with the emulator (src/main.js
+// Virtual Breadbin in the real app, as one loop with the emulator (src/main.js
 // rafLoop, src/vibes/retrovibes.js):
 //
 //   1. The view draws once per display frame, from the page's tick, after the
@@ -238,6 +238,20 @@ try {
       const small = await size(p);
       expect(small.ratio === 2 && small.pixels === 2000 * 1400, `a window inside the budget draws at the display's ratio (${JSON.stringify(small)})`);
       expect(small.passes.includes('SMAAPass') && small.passes.includes('OutputPass'), `a computer keeps the full pipeline (${small.passes})`);
+      const bits = await p.evaluate(() => {
+        const mv = window.modelViewer, renderer = mv.renderer, gl = renderer.getContext();
+        const smaa = mv._composer.passes.find(pass => pass.constructor.name === 'SMAAPass');
+        const prev = renderer.getRenderTarget();
+        try {
+          return [smaa._edgesRT, smaa._weightsRT].map(target => {
+            renderer.setRenderTarget(target);
+            return ['RED', 'GREEN', 'BLUE', 'ALPHA'].map(channel => gl.getFramebufferAttachmentParameter(
+              gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl[`FRAMEBUFFER_ATTACHMENT_${channel}_SIZE`]));
+          });
+        } finally { renderer.setRenderTarget(prev); }
+      });
+      expect(bits[0].join() === '8,8,0,0', `SMAA stores only the two edge flags (${bits[0]})`);
+      expect(bits[1].join() === '8,8,8,8', `SMAA stores four normalized blend weights (${bits[1]})`);
       // A view that cannot keep up: frames of 120 ms, as the loop reports them.
       const stepped = await p.evaluate(() => {
         const mv = window.modelViewer, seen = [];
@@ -246,6 +260,21 @@ try {
       });
       expect(stepped.ratios.join() === '2,1.5,1', `a slow view steps its sharpness down (${JSON.stringify(stepped)})`);
       expect(stepped.bloom === false && stepped.pixels === 1000 * 700, `then drops the bloom (${JSON.stringify(stepped)})`);
+      await p.waitForFunction(() => window.modelViewer._modelLoaded && !window.modelViewer._busy, null, { timeout: 60000 });
+      const room = await p.evaluate(async () => {
+        const mv = window.modelViewer;
+        await mv.showScene(4);
+        await mv._sceneBuilt;
+        const group = mv._sceneGroup, u = group.userData, visible = [];
+        group.traverseVisible(o => { if (o.isLight) visible.push(o); });
+        return {
+          keyLights: [u.realLamp, u.realBounce, u.realTv].every(light => visible.includes(light)),
+          points: visible.filter(light => light.isPointLight).length,
+        };
+      });
+      expect(room.keyLights, 'the Bedroom keeps desk and TV lighting after a quality drop');
+      expect(room.points === 2, `loading the room keeps the clock and lava fills disabled (${room.points} point lights)`);
+      ok('the Bedroom respects reduced quality across a scene change');
       await p.evaluate(() => window.modelViewer.close());
       await context.close();
 
@@ -284,5 +313,5 @@ try {
   await vite.close();
 }
 
-console.log(failing === 0 ? `\nok - vibes frame loop: ${testNo} checks` : `\nFAILED - vibes frame loop: ${failing} of ${testNo} checks`);
+console.log(failing === 0 ? `\nok - Virtual Breadbin frame loop: ${testNo} checks` : `\nFAILED - Virtual Breadbin frame loop: ${failing} of ${testNo} checks`);
 process.exit(failing === 0 ? 0 : 1);

@@ -16,7 +16,7 @@
 //     with `object-fit: cover` (src/styles/styles-splash.css), so the browser crops to
 //     16:9 no matter what it is given; doing it here spends no bytes on rows the
 //     page never shows. Taking the crop off the TOP rather than centring it is
-//     what keeps the viewer's own chrome out of frame: Retro Vibes puts round
+//     what keeps the viewer's own chrome out of frame: Virtual Breadbin puts round
 //     buttons in both top corners, and a centred crop cuts them in half at the
 //     frame edge. The bottom of the recording — the drag/zoom hint line — stays,
 //     as it did in the hand-made teaser this replaced.

@@ -70,7 +70,7 @@ const idleMouse = { left: false, right: false };
     'close viewer must restore controls to the monitor');
   expect(monitor.children[0] === controls && monitor.children[1] === trailing,
     'restore must preserve the controls original DOM position');
-  ok('touch controls move into Retro Vibes fullscreen and return on close');
+  ok('touch controls move into Virtual Breadbin fullscreen and return on close');
 }
 
 {

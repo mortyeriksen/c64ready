@@ -52,9 +52,8 @@
 
 .c64-monitor {
   border: 1px solid var(--monitor-border);
-  /* The screen inside has 10px corners; 11px here (10 + this 1px border) makes
-     the frame follow them, so no black shows outside the screen's corners. */
-  border-radius: 11px;
+  /* The frame follows the screen's corners plus its own 1px border. */
+  border-radius: calc(var(--theme-radius) + 1px);
   padding: 0;
   background: #000;
   box-shadow: none;
@@ -116,14 +115,14 @@
 }
 
 .crt-bezel {
-  border-radius: 10px;
+  border-radius: var(--theme-radius);
   overflow: hidden;
   position: relative;
   background: #000;
   /* The framebuffer is the authority on aspect: 384x272 shown as 384x272, never
      stretched to 4:3. SIZE picks a whole multiple of it, so every emulated pixel
      lands on the same number of screen pixels in both axes.
-       1X 384x272   2X 768x544 (default)   2.5X 960x680   3X 1152x816
+       1X 384x272   2X 768x544   2.5X 960x680 (default)   3X 1152x816
      max-width lets a narrow viewport shrink the picture rather than overflow. */
   aspect-ratio: 384 / 272;
   width: 768px;
@@ -241,7 +240,7 @@ body.crt-fine .crt-bezel:is(.crt-css, .demo-live)::after {
 .crt-shine {
   position: absolute;
   inset: 0;
-  border-radius: 10px;
+  border-radius: inherit;
   pointer-events: none;
   background: radial-gradient(ellipse at 30% 20%, rgba(255, 255, 255, 0.04) 0%, transparent 60%);
   z-index: 11;
@@ -453,17 +452,11 @@ body.fullscreen-mode .crt-panel {
   color: var(--dim);
 }
 
-/* CRT-effect off: drop the scanline overlay and the glass shine to show
-   the raw canvas. The flat thin frame is already the default .c64-monitor
-   (shared with basic CRT: ON), so only the screen overlays differ here. */
+/* CRT OFF shows the raw canvas with square corners and no overlays. */
+body.crt-off .c64-monitor,
 body.crt-off .crt-bezel {
   border-radius: 0;
   box-shadow: none;
-}
-
-/* CRT OFF has a square screen, so the frame keeps its own small rounding. */
-body.crt-off .c64-monitor {
-  border-radius: 6px;
 }
 
 body.crt-off .crt-bezel::after {
@@ -489,7 +482,6 @@ body.crt-off .crt-shine {
   color: var(--dim);
   text-align: left;
   margin-top: 4px;
-  opacity: 0.6;
   /* The picture's grid track is max-content, so this line would size it to its
      own UNWRAPPED width and pad the column at 1X, where the picture is narrower
      than the text. Contributing 0 and filling afterwards lets it wrap to the

@@ -190,5 +190,35 @@ function ok(label) {
   ok('Bauer §3.8.2: MC pair 00 transparent, pairs 01/10/11 opaque');
 }
 
+// Bauer §3.8.2: an expanded multicolour pair covers four pixels.
+{
+  const vic = makeVic();
+  for (let offset = 0; offset <= 48; offset++) {
+    const state = vic._createSpriteRenderState(0xFFFFFF, 7, 347, 347 + offset, true, true);
+    expect(state.unitsRemaining === 12 - Math.floor(offset / 4),
+      `only complete expanded pairs are consumed at pixel ${offset}`);
+    expect(state.pixelPhase === offset % 4,
+      `expanded multicolour phase must resume within the pair at pixel ${offset}`);
+  }
+  ok('expanded multicolour sprite retains pair phase across the right border');
+}
+
+// Two consecutive $1B bytes: 00 01 10 11 in multicolour, then eight
+// individual hires bits. The shifter keeps its position across the switch.
+{
+  const vic = makeVic();
+  const state = vic._createSpriteRenderState(0x1B1B00, 7, 32, 32, true, false);
+  vic._initRenderRasterLine(15, 0);
+  vic.borderBuffer.fill(0);
+  vic.fb32.fill(0, 32, 48);
+  vic._renderSpriteSegmentSequencer({ start: 32, end: 40 }, 0, 0, state, true, false, 1, 3, 2, 0);
+  vic._renderSpriteSegmentSequencer({ start: 40, end: 48 }, 0, 0, state, false, false, 1, 3, 2, 0);
+  expect(vic.fb32.slice(32, 40).join() === '0,0,1,1,2,2,3,3',
+    'multicolour pairs select transparency, shared colour 0, sprite colour and shared colour 1');
+  expect(vic.fb32.slice(40, 48).join() === '0,0,0,2,2,0,2,2',
+    'hires resumes at the next byte with one sprite-colour pixel per set bit');
+  ok('sprite mode switch preserves shifter position and colour selection');
+}
+
 console.log(`\n${testNo} sprite sub-pixel phase spec tests; ${testsFailing} fail (expose impl≠spec)`);
 if (testsFailing) process.exit(1);

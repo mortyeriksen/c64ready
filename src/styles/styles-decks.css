@@ -4,9 +4,8 @@
    + disk write controls, directory zoom viewer + panel.
    Part of the styles.css @import manifest — cascade order is set there. */
 
-/* Unified LOAD colour (--accent2) for every load button, whatever its icon:
-   LOAD .PRG / disk LOAD / cartridge LOAD (btn-prg) / tape LOAD / LOAD STATE
-   / LOAD LIB. EJECT and SAVE keep their own colours. */
+/* The decks share a load colour. The panel theme distinguishes the
+   universal file picker and the shortcuts beside it. */
 .btn-prg,
 .btn-d64,
 .btn-d64-new,

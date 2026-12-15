@@ -16,7 +16,7 @@
   align-items: center;
   gap: 5px;
   border-color: var(--accent);
-  color: var(--accent);
+  color: var(--button-accent);
 }
 .credits-link.online-btn:hover {
   color: var(--text-bright);

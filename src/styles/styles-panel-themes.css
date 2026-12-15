@@ -1,0 +1,149 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Copyright © 2026 Morten Øien Eriksen */
+
+/* The screen and equipment cards share each built-in theme's corners. */
+:root { --theme-radius: 10px; }
+:root[data-theme="geos"] { --theme-radius: 0px; }
+:root[data-theme="breadbin"] { --theme-radius: 13px; }
+:root[data-theme="phosphor"] { --theme-radius: 4px; }
+:root[data-theme="commando"],
+:root[data-theme="artdeco"] { --theme-radius: 3px; }
+:root[data-theme="lookout"] { --theme-radius: 14px; }
+.side-panel .panel-card { border-radius: var(--theme-radius); }
+
+/* Equipment panels share a hierarchy. The monitor and dialogs keep their
+   own typography. Only the built-in themes opt into decorative details. */
+.side-panel .panel-card-header h2 {
+  font-size: .72rem;
+  font-weight: 750;
+  letter-spacing: 1.5px;
+  color: var(--panel-title);
+}
+.side-panel .panel-card .btn {
+  font-size: .78rem;
+  letter-spacing: .45px;
+}
+.side-panel .btn:focus-visible {
+  outline: 2px solid var(--panel-title);
+  outline-offset: 2px;
+}
+.side-panel #btn-reset:not(:hover) { border-color: var(--border); }
+
+/* The file picker takes every format. Drive and library actions are
+   alternatives, with a light tint for the main action of each panel. */
+.side-panel :is(#btn-d64, #media-browser-card .btn-primary) {
+  background: color-mix(in srgb, var(--load-bg) 10%, var(--panel-bg));
+  color: var(--load-secondary);
+  border-color: color-mix(in srgb, var(--load-secondary) 54%, var(--panel-bg));
+}
+.side-panel :is(#btn-library, #btn-load-state, #btn-d64-new) {
+  color: var(--load-secondary);
+  border-color: color-mix(in srgb, var(--load-secondary) 38%, var(--button-bg));
+}
+.side-panel :is(#btn-library, #btn-load-state, #btn-d64-new, #btn-d64, #media-browser-card .btn-primary):hover:not(:disabled) {
+  color: var(--load-secondary);
+  background: color-mix(in srgb, var(--load-secondary) 6%, var(--panel-bg));
+  border-color: var(--load-secondary);
+}
+.side-panel #btn-prg,
+.theme-picker [data-theme-use] {
+  background: var(--load-bg);
+  color: var(--load-ink);
+  border-color: var(--load-bg);
+  font-weight: 700;
+}
+.side-panel #btn-prg { letter-spacing: .7px; }
+.side-panel #btn-prg:hover:not(:disabled),
+.theme-picker [data-theme-use]:hover:not(:disabled) {
+  color: var(--load-ink);
+  background: color-mix(in srgb, var(--load-bg) 91%, var(--load-ink));
+  box-shadow: inset 0 0 0 1px var(--load-ink);
+}
+
+[data-theme="classic"] .side-panel .panel-card {
+  border-color: color-mix(in srgb, var(--border) 76%, var(--panel-title));
+}
+[data-theme="classic"] .side-panel .panel-card-header {
+  border-image: linear-gradient(90deg, var(--panel-title) 30px, var(--border) 30px) 1;
+}
+
+[data-theme="geos"] .side-panel :is(.panel-card, .btn, input, select, .expand-btn) { border-radius: 1px; }
+[data-theme="geos"] .side-panel .panel-card { box-shadow: 3px 3px 0 var(--panel-title); }
+[data-theme="geos"] .side-panel .panel-card-header { border-bottom: 3px double var(--panel-title); }
+[data-theme="geos"] .side-panel .panel-card-header h2 { font-weight: 800; letter-spacing: 1px; }
+
+[data-theme="breadbin"] .side-panel .btn:enabled:not(:hover, #btn-power) {
+  box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--shadow) 22%, transparent),
+              inset 0 1px 0 color-mix(in srgb, var(--highlight) 20%, transparent);
+}
+[data-theme="breadbin"] .side-panel .panel-card-header {
+  border-bottom-width: 2px;
+  border-image: linear-gradient(90deg, var(--logo-ramp-4) 14px, var(--logo-ramp-2) 14px 28px,
+    var(--logo-ramp-1) 28px 42px, var(--green) 42px 56px, var(--load-secondary) 56px 70px, var(--border) 70px) 1;
+}
+
+[data-theme="phosphor"] .side-panel .btn { border-radius: var(--theme-radius); }
+[data-theme="phosphor"] .side-panel .panel-card-header { border-bottom: 1px dashed var(--dim); }
+[data-theme="phosphor"] .side-panel .panel-card-header h2 {
+  font: 600 .8125rem 'Share Tech Mono', monospace;
+  letter-spacing: 1px;
+}
+
+[data-theme="outrun"] .side-panel .panel-card {
+  border-color: color-mix(in srgb, var(--border) 55%, var(--panel-bg));
+}
+[data-theme="outrun"] .side-panel .panel-card-header {
+  border-image: linear-gradient(90deg, var(--panel-title), var(--border) 32%, transparent) 1;
+}
+[data-theme="outrun"] .side-panel .panel-card-header h2 { font-style: italic; }
+[data-theme="outrun"] .side-panel .btn:not(.btn-primary, .btn-power, .btn-reset, .btn-vibes, :hover) {
+  border-color: color-mix(in srgb, var(--border) 52%, var(--button-bg));
+}
+
+[data-theme="commando"] .side-panel .btn,
+[data-theme="artdeco"] .side-panel .btn { border-radius: var(--theme-radius); }
+[data-theme="commando"] .side-panel .panel-card-header h2 { font-weight: 850; letter-spacing: 1px; }
+[data-theme="commando"] .side-panel .panel-card-header {
+  border-bottom-width: 2px;
+  border-image: linear-gradient(90deg, var(--panel-title) 20px, transparent 20px 24px,
+    var(--panel-title) 24px 31px, transparent 31px 35px, var(--border) 35px) 1;
+}
+
+[data-theme="artdeco"] .side-panel .panel-card {
+  border-color: color-mix(in srgb, var(--panel-title) 58%, var(--panel-bg));
+}
+[data-theme="artdeco"] .side-panel .panel-card-header {
+  border-bottom: 3px double color-mix(in srgb, var(--panel-title) 72%, var(--panel-bg));
+}
+[data-theme="artdeco"] .side-panel .panel-card-header h2 { letter-spacing: 2px; }
+
+[data-theme="lookout"] .side-panel .panel-card {
+  border-color: color-mix(in srgb, var(--panel-title) 32%, var(--panel-bg));
+}
+[data-theme="lookout"] .side-panel .panel-card-header {
+  border-image: linear-gradient(90deg, var(--panel-title), var(--border) 75%) 1;
+}
+[data-theme="lookout"] .side-panel .btn:not(.btn-primary, .btn-power, .btn-reset, .btn-vibes, :hover) {
+  border-color: color-mix(in srgb, var(--panel-title) 32%, var(--button-bg));
+}
+
+/* Keep decorative marks out of the heading's accessible name. */
+:is([data-theme="phosphor"], [data-theme="artdeco"], [data-theme="lookout"])
+  .side-panel :is(.panel-card-header h2:not(.status-h2), .status-h2 > span:first-child)::before {
+  content: "";
+  display: inline-block;
+  width: .6rem;
+  height: .6rem;
+  margin-right: 6px;
+  background: currentColor;
+  clip-path: var(--mark-shape);
+}
+[data-theme="phosphor"] .side-panel {
+  --mark-shape: polygon(20% 0, 85% 50%, 20% 100%, 20% 74%, 54% 50%, 20% 26%);
+}
+[data-theme="artdeco"] .side-panel {
+  --mark-shape: polygon(50% 0, 95% 50%, 50% 100%, 5% 50%);
+}
+[data-theme="lookout"] .side-panel {
+  --mark-shape: polygon(50% 0, 62% 37%, 100% 50%, 62% 63%, 50% 100%, 38% 63%, 0 50%, 38% 37%);
+}

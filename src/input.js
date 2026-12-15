@@ -65,7 +65,7 @@ new MutationObserver(updateKeyboardFocusHint).observe(document.body, { attribute
 
 // A mouse or touch click on a button, or a pick from a menu, hands the keyboard
 // back to the screen, so typing straight after clicking LOAD or POWER reaches
-// the C64. That holds in Retro Vibes too, and in the floating windows (the
+// the C64. That holds in Virtual Breadbin too, and in the floating windows (the
 // Achievements window), where only text fields keep the keyboard, and the
 // chat's message row, whose buttons belong to its field. Focus moved by the keyboard stays where it was
 // put. Modal dialogs keep their own focus.
@@ -79,7 +79,7 @@ const _giveBackKeyboard = (target) => {
   if (!floating && !target.closest('.main-wrap, body > header, .model-viewer-overlay')) return;
   if (target.matches('input:not([type="checkbox"]):not([type="file"]), textarea') || target.isContentEditable) return;
   canvas.focus({ preventScroll: true });
-  // Retro Vibes is fullscreen, and the screen outside it cannot take focus:
+  // Virtual Breadbin is fullscreen, and the screen outside it cannot take focus:
   // the page then has the keyboard, which is the C64's too.
   if (document.activeElement !== canvas) document.activeElement?.blur?.();
 };
@@ -139,7 +139,7 @@ const touchJoystickState = {
   up: false, down: false, left: false, right: false,
   fireA: false, fireB: false,
 };
-// A headset's controllers in Retro Vibes AR (vibes-ar.js): thumbstick and
+// A headset's controllers in Virtual Breadbin AR (vibes-ar.js): thumbstick and
 // trigger or pinch, ANDed into port 2 while `active`, whatever device the
 // port is set to, since the headset is the only controller in hand.
 const xrJoystickState = { active: false, up: false, down: false, left: false, right: false, fire: false };
@@ -1904,11 +1904,11 @@ registerAppShortcut({
   run: () => cycleTheme?.(),
 });
 registerAppShortcut({
-  code: 'KeyZ', label: 'Zoom VIBES button 10x',
+  code: 'KeyZ', label: 'Zoom BREADBIN button 10x',
   run: () => toggleVibesZoom(),
 });
 registerAppShortcut({
-  code: 'KeyX', label: 'Retro Vibes Studio mode',
+  code: 'KeyX', label: 'Virtual Breadbin Studio mode',
   run: () => toggleVibesStudio?.(),
 });
 // Developer-only; on the same chord as the rest.

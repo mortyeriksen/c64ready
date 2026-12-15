@@ -117,11 +117,16 @@ const classic = { dark: {}, light: {} };
 for (const t of THEME_TOKENS) { classic.dark[t] = '#111111'; classic.light[t] = '#eeeeee'; }
 const exported = exportTheme({ name: 'Test', theme: darkOnly }, classic);
 expect(exported.format === THEME_FORMAT && Object.keys(exported.modes).join() === 'dark', 'export keeps the modes the theme has');
-const derived = THEME_TOKENS.filter((t) => (t.startsWith('button-') && t !== 'button-ink') || t.startsWith('primary-') || t === 'pattern-ink' || t === 'accent-stripe');
+const derived = THEME_TOKENS.filter((t) => (t.startsWith('button-') && t !== 'button-ink') || t.startsWith('primary-') || t.startsWith('load-') || t === 'panel-title' || t === 'pattern-ink' || t === 'accent-stripe');
 expect(Object.keys(exported.modes.dark).length === THEME_TOKENS.length - derived.length && exported.modes.dark.text === '#fff' && exported.modes.dark.border === '#111111',
   "export fills every token but the derived button ones, the pattern ink and the accent stripe, the theme's own over Classic's");
 expect(derived.every((t) => !(t in exported.modes.dark)),
   'export leaves out the button and primary colours the theme leaves out, so they keep following their source');
+const loadColours = withButtonColours({ 'primary-bg': '#234', 'primary-accent2': '#fff', 'button-accent2': '#def', dim: '#abc' });
+expect(loadColours['load-bg'] === '#234', 'a theme without a LOAD ANY fill follows the primary button');
+expect(loadColours['load-ink'] === '#fff', 'a theme without LOAD ANY ink follows the primary load label');
+expect(loadColours['load-secondary'] === '#def', 'a theme without secondary load ink follows the button load label');
+expect(loadColours['panel-title'] === '#abc', 'a theme without a heading colour uses its dim text');
 const ownButtons = exportTheme({ name: 'Own', theme: parseTheme(T({ dark: { 'button-bg': '#c00' } })).theme }, classic);
 expect(ownButtons.modes.dark['button-bg'] === '#c00' && !('button-text' in ownButtons.modes.dark), 'export keeps a button colour the theme sets itself');
 
@@ -152,6 +157,7 @@ expect(themeCss(reimported) === themeCss(parseTheme(JSON.stringify(exportTheme({
   'export and import again gives the same colours');
 const classicExport = exportTheme({ name: 'Classic', theme: null }, classic);
 expect(classicExport.modes.dark && classicExport.modes.light, 'Classic exports both modes, as the template for new themes');
+expect(classicExport.modes.dark['load-bg'] === classic.dark['load-bg'], 'Classic exports its distinct LOAD ANY fill');
 
 // 7. The token list is the stylesheet's.
 const themeSheet = fs.readFileSync(path.join(root, 'src', 'styles', 'styles-theme.css'), 'utf8');
@@ -180,7 +186,35 @@ const hoverLegible = (label, mode, own) => {
     expect(r >= 4.5, `${label} ${mode}: the label on a button's ${name} is ${r.toFixed(2)}:1, under 4.5`);
   }
 };
-for (const mode of ['dark', 'light']) hoverLegible('Classic', mode, {});
+const panelLegible = (label, mode, s) => {
+  for (const fg of ['a64-highlight', 'a64-meta', 'a64-tag', 'a64-rating', 'a64-star', 'amber', 'text']) {
+    const ratio = contrast(s[fg], s['a64-row-hover']);
+    expect(ratio >= 4.5, `${label} ${mode}: ${fg} on a hovered Assembly64 row must reach 4.5:1`);
+  }
+  for (const pair of ['run', 'chip', 'disk', 'crt', 'tape']) {
+    const ratio = contrast(s['a64-' + pair + '-text'], s['a64-' + pair + '-bg']);
+    expect(ratio >= 4.5, `${label} ${mode}: Assembly64 ${pair} contrast must reach 4.5:1`);
+  }
+  expect(contrast(s['a64-meta'], s['ui-bg']) >= 4.5, `${label} ${mode}: Assembly64 placeholder contrast must reach 4.5:1`);
+  expect(contrast(s['on-accent'], s.accent) >= 4.5, `${label} ${mode}: selected suggestion contrast must reach 4.5:1`);
+  const fill = s['load-bg'], ink = s['load-ink'], secondary = s['load-secondary'], panel = s['panel-bg'];
+  expect(fill !== s['button-bg'], `${label} ${mode}: LOAD ANY stands apart from LOAD LIB`);
+  for (const [name, fg, bg] of [
+    ['LOAD ANY', ink, fill],
+    ['LOAD ANY hover', ink, mixIn(fill, ink, 0.09)],
+    ['panel title', s['panel-title'], panel],
+    ['LOAD LIB', secondary, s['button-bg']],
+    ['drive LOAD and EXPLORE', secondary, mixIn(panel, fill, 0.10)],
+    ['secondary load hover', secondary, mixIn(panel, secondary, 0.06)],
+  ]) {
+    const r = contrast(fg, bg);
+    expect(r >= 4.5, `${label} ${mode}: ${name} contrast is ${r.toFixed(2)}:1, under 4.5`);
+  }
+};
+for (const mode of ['dark', 'light']) {
+  hoverLegible('Classic', mode, {});
+  panelLegible('Classic', mode, sheetModes[mode]);
+}
 // Classic's own text colours on its panels, the labels on its filled accent
 // buttons (at rest and on hover) and the LOAD-type button labels.
 for (const mode of ['dark', 'light']) {
@@ -205,6 +239,7 @@ for (const [label, source] of [['GEOS', GEOS_THEME], ['Breadbin', BREADBIN_THEME
       expect(r >= 4.5, `${label} ${mode}: ${fg} on panel-bg is ${r.toFixed(2)}:1, under 4.5`);
     }
     hoverLegible(label, mode, m);
+    panelLegible(label, mode, { ...sheetModes[mode], ...withButtonColours(m) });
     // A theme that gives buttons their own face keeps every button label legible on it.
     if (m['button-bg']) {
       for (const fg of ['button-text', 'button-dim', 'button-accent', 'button-accent2', 'button-green', 'button-amber', 'button-red']) {
@@ -324,8 +359,11 @@ for (const [label, source] of [['GEOS', GEOS_THEME], ['Breadbin', BREADBIN_THEME
       // own when it sets none).
       const link = { ...sheetModes[mode], ...withButtonColours(t.modes[mode]) }['button-accent'];
       for (const page of ['crt-bg', 'page-glow']) {
+        const patterned = over(s[page], s['pattern-ink']);
+        const backgrounds = [['between', s[page]], ['over', patterned]];
+        if (t.look[mode].pattern === 'weave') backgrounds.push(['at a crossing in', over(patterned, s['pattern-ink'])]);
         for (const [fg, colour] of [['text', s.text], ['dim', s.dim], ['link', link]]) {
-          for (const [where, bg] of [['between', s[page]], ['over', over(s[page], s['pattern-ink'])]]) {
+          for (const [where, bg] of backgrounds) {
             const r = contrast(colour, bg);
             expect(r >= 4.5, `${label} ${mode}: ${fg} ${where} its pattern on ${page} is ${r.toFixed(2)}:1, under 4.5`);
           }

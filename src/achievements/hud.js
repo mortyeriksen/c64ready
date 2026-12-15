@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright © 2026 Morten Øien Eriksen
-// src/achievements/hud.js — the trophy HUD in the vibes view, for play: a slot
+// src/achievements/hud.js — the trophy HUD in the Virtual Breadbin view, for play: a slot
 // per achievement of the loaded game, and a chase of the next player up its
 // board. The view's HUD button shows and hides it. It drags anywhere, snapping
 // to the edges and center lines. Dragged by its corner it takes the box dragged
@@ -169,7 +169,7 @@ const replay = (node, cls) => { node.classList.remove(cls); void node.offsetWidt
 
 /**
  * @param {object} o
- * @param {HTMLElement} o.area          the vibes view
+ * @param {HTMLElement} o.area          the Virtual Breadbin view
  * @param {HTMLButtonElement} o.button  its HUD button
  * @param {() => object|null} o.engine  the achievement engine (engine.js), or null
  * @param {() => object|null} [o.me]    the signed-in user

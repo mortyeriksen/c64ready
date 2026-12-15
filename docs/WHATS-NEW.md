@@ -9,11 +9,39 @@ The version you are running is shown at the bottom of the About dialog.
 
 ---
 
-## Next release
+## 2026.12.2 — December 15, 2026
 
-- [Debugging Last Light with AI, one C64 frame at a time](/blog/last-light-ai-debugging) shows how replaying the same jumps exposed a faster scroller’s hidden cost.
-- The Turbo Blog can show a close-up on the front page and the full picture in the article. The first three Last Light posts no longer show a NEW badge.
-- The Last Light technical post plays the full six-voice score alongside the explanation of the second SID, in both full and Turbo views.
+Last Light 1.3 comes with C64 READY. Open **LOAD LIB** and choose
+**lastlight-1.3.crt** to play, even offline. You can remove the cartridge
+from your [library](GUIDE-MEDIA.md#library-dialog) at any time.
+
+- **Find a demo in Assembly64.** [Explore](GUIDE-MEDIA.md#explore-and-refine)
+  opens with the newest dated demos. Type three letters of a title, group or
+  artist for suggestions. Filter by file format, year, minimum rating or
+  recent updates. Results show more precise ratings and competition names
+  when available.
+- **Choose a look.** Preview all eight [themes](GUIDE-LOOKS.md#themes) in
+  light and dark colours under **Options ▸ Theme**. The monitor corners now
+  match your theme, except in fullscreen or with **CRT OFF**, when they stay
+  square.
+- **Easier to read.** **LOAD ANY** stands out from the other buttons. Panel
+  headings, the file hint, the Achievements label and the highlighted result
+  in Assembly64 are clearer. Buttons reach full contrast as soon as you can
+  use them.
+- **A new starting layout.** New setups open at **2.5X** with Status,
+  Controls, Media Load, Assembly64 and Control Ports in that order. Drive 8
+  appears when you load or queue a disk. Your saved layout and screen size stay as
+  you left them.
+- **Retro Vibes is now [Virtual Breadbin](GUIDE-LOOKS.md#virtual-breadbin).**
+  Look for **BREADBIN** in Controls, or **VIRTUAL BREADBIN** on wider panels.
+  The 3D view uses less graphics memory, checks performance again after a
+  resize and shows just one C64 if you reopen it while it loads.
+- **Behind Last Light.** [Debugging Last Light with AI, one C64 frame at a time](/blog/last-light-ai-debugging)
+  shows how replaying the same jumps revealed the cost of a faster scroller.
+  You can also hear the full six-voice score in both the short and full
+  versions of [the technical post](/blog/last-light-inner-workings).
+
+---
 
 ## 2026.12.1 — December 7, 2026
 

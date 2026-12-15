@@ -34,7 +34,7 @@ const SITE_URL = 'https://c64ready.com';
 // same picture. Every superseded -sm*.png stays on disk deliberately: links
 // shared before a bump still resolve to the exact image they were shared with,
 // which a redirect to the new one would silently alter.
-const SOCIAL_IMAGE_URL = `${SITE_URL}/c64rdy-3d-vibes-sm-v4.png`;
+const SOCIAL_IMAGE_URL = `${SITE_URL}/c64rdy-3d-vibes-sm-v5.png`;
 const SOCIAL_IMAGE_ALT = 'The Commodore 64, 1541 disk drive and 1702 monitor under a single overhead spotlight in a dark room, the BASIC READY screen lighting the CRT.';
 const DOCS_DEFAULT_DESC = 'Guides, architecture notes, specifications, and credits for C64 READY., a cycle-accurate Commodore 64 emulator in your browser.';
 
@@ -773,7 +773,7 @@ const INDEX_LIST = {
     ['MEMORY-ARCHITECTURE', 'Memory', 'banking, I/O routing, cartridges'],
     ['DRIVE-ARCHITECTURE', '1541 disk drive', 'GCR, IEC bus, true drive emulation'],
     ['DATASETTE-ARCHITECTURE', 'Datasette', 'tape deck, TAP and WAV'],
-    ['RETROVIBES-ARCHITECTURE', 'Retro Vibes', 'the 3D viewer'],
+    ['RETROVIBES-ARCHITECTURE', 'Virtual Breadbin', 'the 3D viewer'],
     ['PERFORMANCE-ANALYSIS', 'Performance', 'keeping a cycle-accurate C64 fast'],
     ['TESTING', 'Test suite', 'tests, tools and VICE cross-checks'],
   ],
@@ -1111,7 +1111,10 @@ button.nav-btn { background: transparent; cursor: pointer; line-height: 1; }
 .mobile-views { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.15fr); align-items: center; gap: clamp(8px, 2vw, 24px); margin: 24px 0; }
 .mobile-views figure { min-width: 0; margin: 0; text-align: center; }
 .mobile-views img { width: 100%; margin: 0 0 8px; }
-.mobile-views figcaption { color: var(--dim); font-size: 0.85rem; }
+.portrait-shot { margin: 24px 0; text-align: center; }
+.portrait-shot a { display: inline-block; max-width: 100%; }
+.portrait-shot img { width: auto; max-height: 72vh; margin: 0; }
+.mobile-views figcaption, .portrait-shot figcaption { color: var(--dim); font-size: 0.85rem; }
 .doc-content img[src*="overview"],
 .doc-content img[src*="/guide/header"],
 .doc-content img[src*="retro-vibes"],

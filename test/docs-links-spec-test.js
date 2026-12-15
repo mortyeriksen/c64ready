@@ -36,6 +36,17 @@ let failures = 0, checked = 0;
 const expect = (cond, msg) => { checked++; if (!cond) { failures++; console.log(`FAIL - ${msg}`); } };
 const redirects = USER_GUIDE_ANCHORS;
 const guide = path.join(root, 'docs/USER-GUIDE.md');
+for (const [doc, bookmark, heading] of [
+  ['GUIDE-LOOKS', 'retro-vibes', 'virtual-breadbin'],
+  ['GUIDE-LOOKS', 'retro-vibes-in-ar', 'virtual-breadbin-in-ar'],
+  ['GUIDE-ACHIEVEMENTS', 'trophies-in-retro-vibes', 'trophies-in-virtual-breadbin'],
+  ['ABOUT', 'retro-vibes', 'virtual-breadbin'],
+]) {
+  const file = path.join(root, 'docs', doc + '.md');
+  const html = marked.parse(fs.readFileSync(file, 'utf8'));
+  const next = html.match(new RegExp(`id="${bookmark}"></div>\\s*<h[23]>([^<]+)`));
+  expect(next && slug(next[1]) === heading, `${doc}: #${bookmark} reaches #${heading}`);
+}
 
 const files = execSync("git ls-files '*.md'", { cwd: root, encoding: 'utf8' }).trim().split('\n')
   .concat(fs.readdirSync(path.join(root, 'docs')).filter((f) => f.endsWith('.md')).map((f) => `docs/${f}`))

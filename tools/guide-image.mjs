@@ -6,7 +6,7 @@
 // pixels than a doc page ever displays, so every shot is capped at 1920 px wide
 // (downscaled from the 2× grab, never enlarged) and encoded as WebP. Both WebP
 // modes are tried and the smaller file wins: flat UI panels compress best
-// lossless, while the 3D Retro Vibes scenes and downscaled overviews are
+// lossless, while the 3D Virtual Breadbin scenes and downscaled overviews are
 // photographic and want lossy.
 //
 // Playwright only ever hands back PNG or JPEG, so a PNG capture is unavoidable —

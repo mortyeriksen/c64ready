@@ -7,7 +7,7 @@
 //
 // Drives the LIVE dev server (http://localhost:5173) in headless Chromium via
 // Playwright, exactly like tools/guide-shots.mjs — same localStorage seeding, so
-// the splash and PWA card stay out of frame and Retro Vibes uses the lighter
+// the splash and PWA card stay out of frame and Virtual Breadbin uses the lighter
 // model. The browser renders on the GPU when there is one
 // (tools/shot-browser.mjs), and a shot that runs long prints a warning.
 //
@@ -22,7 +22,7 @@
 //
 // BRAND_ONLY=og,vibes (env, comma-separated) captures a subset.
 // HERO=az,el,dist (env, degrees + distance multiplier) overrides the camera pose
-// while dialling a new one in; SCENE=<name> does the same for the Retro Vibes scene.
+// while dialling a new one in; SCENE=<name> does the same for the Virtual Breadbin scene.
 import { launchShotBrowser, reportRenderer, slowWarning } from './shot-browser.mjs';
 import assert from 'node:assert/strict';
 import { createGuideContext } from './guide-context.mjs';
@@ -38,7 +38,7 @@ const ONLY = (process.env.BRAND_ONLY || '').split(',').map(s => s.trim()).filter
 const want = n => ONLY.length === 0 || ONLY.includes(n);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-// Retro Vibes hero pose, as an orbit around the viewer's own target (the monitor
+// Virtual Breadbin hero pose, as an orbit around the viewer's own target (the monitor
 // screen). The app's default view is a raised 3/4 angle; these shots want it low,
 // down at desk height, with the room behind the setup. The camera looks from +Z,
 // so the azimuth SIGN picks which way the backdrop swings. It decided the lockup's
@@ -55,7 +55,7 @@ const HERO = (() => {
 // no branding. Same asset the site header uses, so it can never drift from it.
 const LOGO = { src: '/logos/c64ready-logo-tagline.png', width: '53%', top: '2.4%', right: '0.9%' };
 
-// Retro Vibes scene, by name (src/vibes/retrovibes.js SCENES): Synthwave, Starry
+// Virtual Breadbin scene, by name (src/vibes/retrovibes.js SCENES): Synthwave, Starry
 // Plain, Foggy Spotlight, IK+ Sunset or 80s Bedroom. Per-shot `scene` overrides
 // it, and `fog: false` turns Foggy Spotlight's smoke off.
 const SCENE = process.env.SCENE ?? '80s Bedroom';
@@ -73,16 +73,16 @@ const SHOTS = {
   // few hundred pixels, so it stands the camera off a little further and carries a
   // wider lockup, which keeps the wordmark readable at feed size.
   og:       { out: 'c64rdy-3d-vibes-sm',        width: 1200, height: 630,  scale: 1, vibes: true,
-              suffix: '-v4', scene: 'Foggy Spotlight', fog: false,
+              suffix: '-v5', scene: 'Foggy Spotlight', fog: false,
               hero: { distMul: 1.0 },
               logo: { width: '57%', top: '1.4%', right: '2.4%' } },
   // WebP, unlike the social card: this one is read by GitHub's markdown renderer
   // and by our own docs page, both of which decode it, so a 2000px shot need not
   // be a multi-megabyte PNG.
   vibes:    { out: 'screens/c64rdy-3d-vibes',   width: 1000, height: 628,  scale: 2, vibes: true,
-              suffix: '-v4', scene: 'Foggy Spotlight', fog: false, webp: 2000 },
-  emulator: { out: 'screens/c64rdy-emulator',   width: 1512, height: 813,  scale: 2, vibes: false,
-              suffix: '-v8' },
+              suffix: '-v5', scene: 'Foggy Spotlight', fog: false, webp: 2000 },
+  emulator: { out: 'screens/c64rdy-emulator',   width: 1512, height: 1056,  scale: 2, vibes: false,
+              suffix: '-v9' },
   // Splash card art: it sits in the landing page's own card, captioned there, so
   // it carries no lockup and no viewer chrome — and it moves in close, because at
   // card size the whole desk would read as clutter around a tiny screen. Nearly
@@ -160,10 +160,8 @@ for (const [name, s] of Object.entries(SHOTS)) {
     await sleep(1200);                                   // damping settles, sun bands advance
 
     if (s.bare) await page.evaluate(() => {
-      for (const sel of ['.model-viewer-hint', '.model-viewer-credit', '.model-viewer-scene',
-                         '.model-viewer-fullscreen', '.model-viewer-fog', '.model-viewer-vr', '.model-viewer-close']) {
-        const el = document.querySelector(sel);
-        if (el) el.style.display = 'none';
+      for (const el of document.querySelectorAll('.model-viewer-overlay > button, .model-viewer-hint, .model-viewer-credit')) {
+        el.style.display = 'none';
       }
     });
 
@@ -188,7 +186,7 @@ for (const [name, s] of Object.entries(SHOTS)) {
 
   if (!s.vibes) assert.deepEqual(await page.locator('.panel-col').evaluateAll(columns => columns.map(column =>
     [...column.querySelectorAll('[data-panel]')].filter(card => !card.classList.contains('is-panel-hidden')).map(card => card.dataset.panel))),
-  [['status', 'controls', 'ports'], ['media', 'media-browser', 'drive8']], 'emulator brand shot uses the fresh default layout');
+  [['status', 'controls', 'media'], ['media-browser', 'ports']], 'emulator brand shot uses the fresh default layout');
   await page.mouse.move(0, 0);
   const base = path.join(ROOT, `public/${s.out}${s.suffix ?? SUFFIX}`);
   fs.mkdirSync(path.dirname(base), { recursive: true });

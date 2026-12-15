@@ -128,9 +128,11 @@ try {
   await page.keyboard.press('Enter');
   await page.locator('#library-modal').waitFor({ state: 'hidden' });
   assert.equal(await page.locator('#library-modal').isVisible(), false, 'Enter closes an authored dialog');
-  await page.locator('#btn-d64-queue').focus();
+  await page.locator('.panel-restore-btn').press('Enter');
+  await page.getByRole('button', { name: 'Disk drive 8', exact: true }).press('Enter');
+  await page.keyboard.press('Escape');
   for (const key of ['Enter', 'Space']) {
-    await openDialog();
+    await page.locator('#btn-d64-queue').press('Enter');
     const button = page.locator('.mb-dialog .dialog-close');
     await button.focus();
     assert.equal(await button.evaluate(el => getComputedStyle(el).outlineStyle), 'solid', 'keyboard focus has a visible outline');

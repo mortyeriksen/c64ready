@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright © 2026 Morten Øien Eriksen
-// src/vibes/vibes-btn-fx.js — the small pixel demo inside the VIBES button: ten sine
+// src/vibes/vibes-btn-fx.js — the small pixel demo inside the BREADBIN button: ten sine
 // patterns of dark dots, painted through a perspective divide so they move in
 // depth. Decoration only, switchable from Options ▸ Display, and Cmd+Shift+Z
 // (Ctrl+Shift+Z off macOS) blows the whole button up to 10x in a dialog.
@@ -418,7 +418,7 @@ export function attachVibesButtonFx(btn, { manual = false, fps = FPS, timeScale 
     }).observe(btn);
   }
 
-  // Wake paths: tab returning, button scrolling in, splash dismissed, Retro Vibes
+  // Wake paths: tab returning, button scrolling in, splash dismissed, Virtual Breadbin
   // overlay closing (its only signal is `hidden`). A manual host needs none.
   document.addEventListener('visibilitychange', () => resume());
   if (!manual) {

@@ -23,6 +23,7 @@
 //     (canvas ~376..383), which the cy58 dataRow→-1 must not clip.
 
 import { VIC2, CANVAS_W } from '../../src/vic2.js';
+import { newVic, forceLiveRendering } from './_vic2-equivalence.js';
 
 let testNo = 0, failing = 0, currentFailures = [];
 function expect(cond, msg) { if (!cond) currentFailures.push(msg); }
@@ -118,6 +119,25 @@ function makeVic() {
   expect(painted[0] === 376 && painted[painted.length - 1] === 383,
     `tail spans canvas 376..383 (got ${painted[0]}..${painted[painted.length - 1]})`);
   ok('X<$164 sprite emits its full final line — cy58 display-off does not clip the tail');
+}
+
+// Rule 4 enables display on the Y-match line, even when it began with
+// no sprites. Sprites 3 and 7 both idle-fetch before the DMA checks.
+// At X=$164 their overlapping ghost bytes collide behind the border.
+for (const live of [false, true]) {
+  const vic = newVic();
+  if (live) forceLiveRendering(vic);
+  const pair = (1 << 3) | (1 << 7);
+  vic.regs[0x15] = vic.regs[0x10] = pair;
+  vic.regs[6] = vic.regs[14] = 0x64;
+  vic.regs[7] = vic.regs[15] = 60;
+  vic.ram[0x3FFF] = 0xFF;
+  const tick = () => { vic.clock(1); vic.phi2(); };
+  while (vic.raster < 60) tick();
+  expect(vic.read(0x1E) === 0, 'No collision precedes the first Y match');
+  while (vic.raster === 60) tick();
+  expect(vic.read(0x1E) === pair, 'Rule 4 exposes both high-X sprites on their Y-match line');
+  ok(`First high-X sprite collision on an initially empty line (${live ? 'live' : 'deferred'})`);
 }
 
 console.log(`\n${testNo - failing}/${testNo} passed`);

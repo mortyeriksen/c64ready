@@ -53,7 +53,8 @@ export const MAX_THEME_NAME = 40;
 // Every token a theme may set, in styles-theme.css order (the theme-tokens spec
 // test keeps the two lists equal).
 export const THEME_TOKENS = [
-  'crt-bg', 'page-glow', 'pattern-ink', 'ui-bg', 'panel-bg', 'border', 'monitor-border', 'control-bg', 'field-bg-hover',
+  'crt-bg', 'page-glow', 'pattern-ink', 'ui-bg', 'panel-bg', 'load-bg', 'load-ink', 'panel-title', 'load-secondary',
+  'border', 'monitor-border', 'control-bg', 'field-bg-hover',
   'button-bg', 'button-text', 'button-dim', 'button-accent', 'button-accent2', 'button-green',
   'button-amber', 'button-red', 'primary-bg', 'primary-text', 'primary-dim', 'primary-accent',
   'primary-accent2', 'primary-green', 'primary-amber', 'primary-red', 'primary-border',
@@ -298,6 +299,7 @@ const BUTTON_SOURCES = {
   'primary-bg': 'button-bg', 'primary-text': 'button-text', 'primary-dim': 'button-dim',
   'primary-accent': 'button-accent', 'primary-accent2': 'button-accent2', 'primary-green': 'button-green',
   'primary-amber': 'button-amber', 'primary-red': 'button-red', 'primary-border': 'border',
+  'load-bg': 'primary-bg', 'load-ink': 'primary-accent2', 'panel-title': 'dim', 'load-secondary': 'button-accent2',
 };
 export function withButtonColours(set) {
   const out = { ...set };
@@ -411,7 +413,8 @@ export function exportTheme(entry, classic) {
     if (!has[m]) continue;
     modes[m] = {};
     for (const t of THEME_TOKENS) {
-      if ((t in BUTTON_SOURCES || t === 'pattern-ink' || t === 'accent-stripe') && has[m][t] === undefined) continue;
+      const derived = (entry.theme && t in BUTTON_SOURCES) || t === 'pattern-ink' || t === 'accent-stripe';
+      if (derived && has[m][t] === undefined) continue;
       modes[m][t] = has[m][t] ?? classic[m][t];
     }
   }
@@ -458,6 +461,7 @@ export function initThemes({ cycleButton, importButton, exportButton, removeButt
   };
 
   const apply = (persist = true) => {
+    root.dataset.theme = current.builtin ? current.id : 'custom';
     const css = themeCss(current.theme);
     const modes = themeModes(current.theme);
     let style = document.getElementById('c64-theme');

@@ -180,7 +180,7 @@ export default defineConfig({
         // The app shell. .ttf is load-bearing: the licensed C64 faces ship as .ttf, and
         // without them an offline install falls back to system fonts. No jpg, because
         // every one belongs to the splash (see the splash ignores below).
-        globPatterns: ['**/*.{js,css,html,woff2,ttf,png,webp,svg,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,woff2,ttf,png,webp,svg,webmanifest}', 'lastlight-1.3.crt'],
         globIgnores: [
           // User-provided copyrighted blobs, even if a /roms/ dir exists at build time.
           '**/roms/**',
@@ -190,10 +190,10 @@ export default defineConfig({
           // src/sw.js leaves /blog/ to the network.
           '**/blog/**',
           // The 3D assets (models, lightmaps, light probes): runtime-cached in
-          // the model bucket (see src/sw.js), only for viewers who open Retro Vibes.
+          // the model bucket (see src/sw.js), only for viewers who open Virtual Breadbin.
           '**/models/**',
           // Spark draws Your Room's splats: ~3 MB that only a viewer who drops a
-          // scanned room on Retro Vibes loads.
+          // scanned room on Virtual Breadbin loads.
           '**/assets/spark.module-*.js',
           // Splash art and the teaser loop: the splash shows once, on a first visit,
           // which is online by definition.

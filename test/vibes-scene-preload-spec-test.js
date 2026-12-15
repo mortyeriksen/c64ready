@@ -1,4 +1,4 @@
-// A Retro Vibes scene's preload() (src/vibes/vibes-scene-*.js) fetches the
+// A Virtual Breadbin scene's preload() (src/vibes/vibes-scene-*.js) fetches the
 // scene's files and decodes nothing. The viewer waits for it before it swaps
 // scenes, with the machine still running, so that the files are in when the
 // swap pauses it. Decoding a GLB holds the main thread, which starves the
@@ -64,4 +64,40 @@ for (const [name, file, glb] of scenes) {
 }
 
 console.warn = quiet;
-console.log(`\nok - vibes scene preload: ${testNo} checks`);
+// The loader can deliver a callback after the viewer has closed and a new
+// scene is waiting on the very same GLB. Hold each callback independently.
+{
+  const { ModelViewer } = await import('../src/vibes/retrovibes.js');
+  const load = GLTFLoader.prototype.load;
+  const requests = [];
+  GLTFLoader.prototype.load = (url, success, progress, error) => requests.push({ success, progress, error });
+  try {
+    const viewer = Object.assign(Object.create(ModelViewer.prototype), {
+      scene: new THREE.Scene(), _sceneIndex: 1, _busy: true,
+      _setLoading(text) { this.label = text; },
+      _exitBusy() { this._busy = false; },
+    });
+    viewer._loadModel();
+    viewer.scene = new THREE.Scene();
+    viewer._loading = false;
+    viewer._loadModel();
+    requests[1].progress({ lengthComputable: true, loaded: 3, total: 4 });
+    const label = viewer.label;
+    requests[0].progress({ lengthComputable: true, loaded: 1, total: 4 });
+    assert.equal(viewer.label, label, 'progress belongs to the current open');
+    requests[0].error(new Error('late load failure'));
+    assert.equal(viewer._busy, true, 'a stale failure cannot resume the machine');
+    assert.equal(viewer._loading, true, 'a stale failure cannot clear the new load');
+    const late = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial());
+    let disposed = false;
+    late.geometry.addEventListener('dispose', () => { disposed = true; });
+    await requests[0].success({ scene: late });
+    assert.equal(viewer.scene.children.length, 0, 'a stale model cannot attach to the reopened scene');
+    assert.ok(disposed, 'the discarded model releases its geometry');
+    assert.equal(viewer._loading, true, 'discarding a stale result leaves the new load pending');
+    console.log(`ok  - test ${++testNo}: only the current open owns the model load`);
+  } finally {
+    GLTFLoader.prototype.load = load;
+  }
+}
+console.log(`\nok - Virtual Breadbin scene preload: ${testNo} checks`);

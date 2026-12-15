@@ -12,7 +12,7 @@ const textFilters = [
   { key: 'handle', label: 'Handle / artist', type: 'text' },
   { key: 'event', label: 'Party / event', type: 'text' },
 ];
-const labels = { category: 'Type / category', type: 'File format', repo: 'Source', subcat: 'Subcategory', rating: 'Minimum rating', year: 'Year', date: 'Date', latest: 'Recency', updated: 'Updated', sort: 'Sort field', order: 'Sort direction' };
+const labels = { category: 'Type / category', type: 'File format', repo: 'Source', subcat: 'Subcategory', rating: 'Minimum rating', year: 'Release year', date: 'Release year', latest: 'Recently updated', updated: 'Updated', sort: 'Sort field', order: 'Sort direction' };
 export function normalizePresets(value) {
   if (!Array.isArray(value)) throw new Error('Assembly64 returned invalid search presets.');
   const seen = new Set();
@@ -23,6 +23,9 @@ export function normalizePresets(value) {
       if (typeof key !== 'string' || key.length > 120) throw new Error('Assembly64 returned invalid preset values.');
       return { value: key, label: typeof v?.name === 'string' ? v.name.slice(0, 120) : key };
     }).filter(v => /^[\p{L}\p{N} _./+>=-]+$/u.test(v.value));
+    if (p.type === 'date' || p.type === 'year') options.sort((a, b) => b.value.localeCompare(a.value));
+    if (p.type === 'type') for (const option of options) option.label = option.label.toUpperCase();
+    if (p.type === 'rating') for (const option of options) option.label = option.value.replace(/^>=/, '') + '+';
     return { key: p.type, label: labels[p.type], type: 'select', options };
   });
 }
@@ -35,14 +38,21 @@ export function normalizeCategories(value, presets = []) {
   });
 }
 export const filterDefinitions = presets => [...textFilters.map(f => ({ ...f })), ...presets];
+export const hasReleaseRange = fields => fields.some(f => f.key === 'date' && f.options.some(o => /^\d{4}$/.test(o.value))) &&
+  !fields.find(f => f.key === 'sort')?.options.some(o => o.value === 'date');
 export function sortOptions(definitions, selectedId = null) {
-  const values = definitions.find(f => f.key === 'sort')?.options.map(o => o.value) || [];
-  const options = [{ value: 'relevance', label: 'Relevance' }, ...[
-    [values.includes('date') ? 'date' : 'year', 'Newest'], ['rating', 'Rating'], ['name', 'Title'],
-  ].filter(([value]) => values.includes(value)).map(([value, label]) => ({ value: label === 'Newest' ? 'newest' : value, label }))];
-  const newestField = values.includes('date') ? 'date' : 'year';
-  return [...options, ...(definitions.find(f => f.key === 'sort')?.options || []).filter(o => !options.some(s => s.value === o.value) && (o.value !== newestField || o.value === selectedId))];
+  const advertised = definitions.find(f => f.key === 'sort')?.options || [];
+  const has = value => advertised.some(o => o.value === value);
+  const options = [{ value: 'relevance', label: 'Relevance' }];
+  if (hasReleaseRange(definitions)) options.push({ value: 'released', label: 'Newest (dated)' });
+  const newestField = has('date') ? 'date' : 'year';
+  if (has(newestField)) options.push({ value: 'newest', label: newestField === 'date' ? 'Newest' : 'Release year' });
+  if (has('rating')) options.push({ value: 'rating', label: 'Rating' });
+  if (has('name')) options.push({ value: 'name', label: 'Title' });
+  return [...options, ...advertised.filter(o => !options.some(s => s.value === o.value) && (o.value !== newestField || o.value === selectedId))];
 }
 export const quickFilters = fields => ['group', 'category', 'repo'].map(key => fields.find(field => field.key === key)).filter(Boolean);
+export const exploreFilters = fields => ['group', 'handle', 'category', 'repo', 'type', fields.some(f => f.key === 'date') ? 'date' : 'year', 'rating', 'latest']
+  .map(key => fields.find(field => field.key === key)).filter(Boolean);
 export const advancedFilters = fields => fields.filter(field => !['sort', 'order'].includes(field.key));
 export const sortDirections = fields => (fields.find(field => field.key === 'order')?.options || []).filter(option => ['asc', 'desc'].includes(option.value));

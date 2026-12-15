@@ -107,6 +107,13 @@ export function createAssembly64Api({ transport, timeoutMs = 15000, online = () 
   };
   return {
     categories: signal => request('search/categories', { signal, ttl: METADATA_TTL }),
+    competitions: signal => request('search/compotypes', { signal, ttl: METADATA_TTL }),
+    suggest: (key, prefix, category, signal, year) => {
+      const endpoint = { name: 'releases', group: 'groups', handle: 'handles' }[key];
+      if (!['name', 'group', 'handle'].includes(key) || !Number.isSafeInteger(category) || category < 0) throw new Assembly64Error('Invalid suggestion field.');
+      const suffix = key === 'group' && /^\d{4}$/.test(year) ? '/' + year : '';
+      return request(`search/${endpoint}/${part(prefix)}/${category}${suffix}`, { signal, ttl: SEARCH_TTL });
+    },
     presets: signal => request('search/aql/presets', { signal, ttl: METADATA_TTL }),
     chart: (name, signal) => request(`charts/${part(name)}`, { signal, ttl: METADATA_TTL }),
     search: ({ offset, limit, query, signal }) => {

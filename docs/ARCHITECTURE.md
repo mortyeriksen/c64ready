@@ -142,7 +142,7 @@ The load-bearing modules:
   and the cartridge device registry.
 - **`debug.js`** installs the DevTools console helpers.
 
-The lazy-loaded three.js pieces (the attract-mode animation and the Retro Vibes
+The lazy-loaded three.js pieces (the attract-mode animation and the Virtual Breadbin
 viewer) have their own [deep-dive](RETROVIBES-ARCHITECTURE.md). §9 routes the
 rest.
 

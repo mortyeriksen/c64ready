@@ -412,10 +412,11 @@ carry, by disassembling it. What they turned out to be is in the
   supplies catalog search and downloadable files for demos, intros, music,
   graphics, diskmags and other C64 productions.
 - [Assembly64 OpenAPI contract](https://hackerswithstyle.se/leet/v3/api-docs)
-  defines the search, preset, category, detail, file-list and download endpoints.
-  The charts come from `charts/{demos|onefiledemos|games|music|graphics|tools}` on the same
-  server, which the contract does not list: a ranked array of `id`, `category`,
-  `name` and `siteRating`.
+  defines search, suggestions, competition types, metadata, files and charts.
+  C64 READY. uses `search/releases`, `search/groups` and `search/handles` for
+  suggestions within a category and `search/compotypes` for competition names.
+  Charts use `charts/{demos|onefiledemos|games|music|graphics|tools}` and rank
+  releases by `siteRating`.
 - [Ultimate's Assembly64 client](https://github.com/GideonZ/1541ultimate/blob/master/software/network/assembly.cc)
   is a protocol and AQL syntax reference.
 
@@ -533,6 +534,6 @@ A special thanks goes to the following:
 ### 3D model
 
 - **Commodore 64 || Computer (Full Pack)** by dark_igorek,
-  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), used for the Retro
-  Vibes 3D viewer.
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), used for the Virtual
+  Breadbin 3D viewer.
   <https://skfb.ly/oUKFx>

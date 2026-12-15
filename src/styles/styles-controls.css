@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Copyright © 2026 Morten Øien Eriksen */
 /* src/styles/styles-controls.css – side-panel controls (volume slider, pixel speaker, POWER
-   LED, Retro Vibes + RECORD buttons), hidden mobile-keyboard input, touch
+   LED, Virtual Breadbin + RECORD buttons), hidden mobile-keyboard input, touch
    joystick overlay.
    Part of the styles.css @import manifest — cascade order is set there. */
 
@@ -153,7 +153,8 @@
   font-size: 0.72rem;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s;
+  /* An enabled control needs its full text contrast immediately. */
+  transition: border-color .15s, box-shadow .15s;
   font-family: 'Share Tech Mono', monospace;
   letter-spacing: 1px;
 }
@@ -249,10 +250,14 @@ body.powered-on #btn-power:hover:not(:disabled) {
   margin-right: 0.12em;
 }
 
-/* Retro Vibes button — opens the 3D synthwave model viewer. Given an 80s-sunset
+.btn-group-toggles:has(.btn-vibes) > .btn { padding-inline: 6px; }
+
+/* Virtual Breadbin button — opens the 3D synthwave model viewer. Given an 80s-sunset
    look (magenta→purple gradient, neon-pink hover glow) so it reads as the "fun"
    control next to the plain SIZE / FULL toggles. */
 .btn-vibes {
+  container: breadbin / inline-size;
+  flex-grow: 1.35;
   border-color: var(--accent2);
   color: var(--vibes-text);
   background: linear-gradient(135deg, var(--vibes-bg-1), var(--vibes-bg-2) 55%, var(--vibes-bg-3));
@@ -266,7 +271,17 @@ body.powered-on #btn-power:hover:not(:disabled) {
   overflow: hidden;
 }
 
-/* The VIBES button's pixel demo (vibes-btn-fx.js) — decorative, so it takes no
+/* The panel can change width independently of the viewport. */
+.breadbin-prefix { display: none; }
+@container breadbin (min-width: 22ch) {
+  .breadbin-prefix { display: inline; }
+  :root[data-mode="light"] .side-panel .vibes-fx { --label-half: 8.5ch; }
+}
+@container breadbin (max-width: 12ch) {
+  .btn-vibes .btn-ico { display: none; }
+}
+
+/* The BREADBIN button's pixel demo (vibes-btn-fx.js) — decorative, so it takes no
    pointer events and the label paints over it. */
 .vibes-fx {
   position: absolute;
@@ -277,6 +292,12 @@ body.powered-on #btn-power:hover:not(:disabled) {
   pointer-events: none;
 }
 .vibes-fx[hidden] { display: none; }
+/* Dark dots can obscure dark letters. Leave the field at full strength
+   near the ends of the button and fade it out behind the light-mode label. */
+:root[data-mode="light"] .side-panel .vibes-fx {
+  mask-image: linear-gradient(90deg, var(--text), transparent calc(50% - var(--label-half, 4.5ch)),
+    transparent calc(50% + var(--label-half, 4.5ch) + 1em), var(--text));
+}
 .btn-vibes:hover:not(:disabled) {
   border-color: var(--vibes-hover-border);
   color: var(--text-bright);

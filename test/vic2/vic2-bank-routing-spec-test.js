@@ -273,4 +273,22 @@ import {
 }
 
 
+// BANK-9: in the normal PLA map only banks 0 and 2 see character ROM.
+{
+  const vic = makeVic();
+  vic.ram.fill(0x55);
+  vic.charRom.fill(0xAA);
+  for (const bank of [0x0000, 0x4000, 0x8000, 0xC000]) {
+    for (const addr of [0x0000, 0x0FFF, 0x1000, 0x1FFF, 0x2000, 0x3FFF]) {
+      const rom = (bank === 0 || bank === 0x8000) && addr >= 0x1000 && addr <= 0x1FFF;
+      const label = '$' + (bank + addr).toString(16);
+      assert(vic._vicMemRead(addr, bank) === (rom ? 0xAA : 0x55),
+        `VIC sees character ROM only at $1000-$1FFF and $9000-$9FFF, checked ${label}`);
+      assert(vic._isVicCharRomAddr(addr, bank) === rom,
+        `mode changes must use the same character-ROM windows, checked ${label}`);
+    }
+  }
+  console.log('ok  - BANK-9: character ROM window boundaries in all four VIC banks');
+}
+
 console.log('\nAll Bank-switch and screen-RAM routing tests passed.');

@@ -1,16 +1,16 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- Copyright © 2026 Morten Øien Eriksen -->
-<!-- description: How the Retro Vibes 3D viewer works: a three.js scene of the C64, 1541 and 1702 monitor, with the live emulator picture on its screen. -->
+<!-- description: How the Virtual Breadbin 3D viewer works: a three.js scene of the C64, 1541 and 1702 monitor, with the live emulator picture on its screen. -->
 
-# Retro Vibes 3D viewer (`src/vibes/retrovibes.js`): Architecture Overview
+# Virtual Breadbin 3D viewer (`src/vibes/retrovibes.js`): Architecture Overview
 
-Retro Vibes is a browser-window-filling [three.js](https://threejs.org/) scene
+Virtual Breadbin is a browser-window-filling [three.js](https://threejs.org/) scene
 that shows the Commodore 64 as a 3D model (the breadbin, a 1541 disk drive and a
 1702 monitor) lit like an 80s synthwave demo, with the **live emulator picture
 playing on the modelled monitor's CRT**. Drag to rotate, scroll / two-finger
 pinch to zoom, double-click to power the machine on, Esc or the ✕ to close.
 
-![Retro Vibes: a spotlit scene, with the live C64 `READY.` screen playing on the modelled 1702 monitor.](/screens/c64rdy-3d-vibes-v4.webp)
+![Virtual Breadbin: a spotlit scene, with the live C64 `READY.` screen playing on the modelled 1702 monitor.](/screens/c64rdy-3d-vibes-v5.webp)
 
 > Just want to *use* it? See [Getting started](GETTING-STARTED.md) §7 and the
 > [Features](FEATURES.md) tour. This document is the implementation deep-dive.
@@ -28,7 +28,7 @@ The glTF model is *"Commodore 64 || Computer (Full Pack)"* by **dark_igorek**,
 
 ## 1. Opening & closing
 
-The 🌇 **VIBES** button (`#btn-vibes`, in Controls) opens the viewer. `main.js`
+The **Virtual Breadbin** button (`#btn-vibes` in Controls) opens the viewer. Its label shortens to **BREADBIN** on narrow panels. `main.js`
 lazy-imports the module, builds the `ModelViewer` once, then calls `open()`:
 
 - `_enterBusy()` pauses + mutes the machine (§9) for the heavy transition.
@@ -42,8 +42,10 @@ lazy-imports the module, builds the `ModelViewer` once, then calls `open()`:
   the CSS full-viewport overlay if the browser refuses.
 - `_loadModel()` loads the GLB (§8) while the current scene's optional
   `preload()` fetches its own files (the 80s Bedroom's room, §5), and waits for
-  both, so the C64 never appears in an empty scene. The render loop then starts
-  (`_startLoop()`). The page's own tick draws the view, and three is given only
+  both, so the C64 never appears in an empty scene. Only the scene that started
+  the load can attach the model, report progress or end the pause on failure.
+  Late models are disposed when the scene has closed or been replaced.
+  The page's own tick draws the view, and three is given only
   the callback a headset session calls per frame (see "One loop" below).
 
 Closing happens three ways, all routed to the idempotent `close()`: the ✕
@@ -109,7 +111,9 @@ cubemap that `_ensureRenderer()` made once for the app lifetime:
   sRGB) → `SMAAPass` → `ShaderPass(GradeShader)`. The volume, occlusion and blur
   passes run only for a scene that asks (`volume`, `ao`, `dof`, see Foggy
   Spotlight below). The composer's targets carry a depth texture, which
-  `VolumePass` reads. When post-processing applies at all is in §5.
+  `VolumePass` reads. SMAA stores its two edge flags in RG8 and its four
+  blend weights in RGBA8. The main colour buffers stay floating point.
+  When post-processing applies at all is in §5.
 - **Post-processing, low-power `LeanComposer`** (`vibes-grade.js`). A low-power
   device (a coarse pointer, or four cores or 4 GB at most) draws the scene once
   into one four-sample half-float buffer, then runs `OutputGradePass`, which
@@ -134,9 +138,10 @@ cubemap that `_ensureRenderer()` made once for the app lifetime:
   bloom, then smoke and contact shadows. A low-power device starts at ratio 1.5
   without bloom and extras. `QualityGuard` takes each drawn frame's time from
   `_loop` and steps down when the median of a run stays above 40 ms, so a 30 Hz
-  display is not mistaken for a slow view. It stops watching once a run keeps
-  up, watches again on a scene switch, and keeps the level reached while the
-  page lives. A software rasteriser never steps, since no step makes it keep up
+  display is not mistaken for a slow view. It skips caps that the display or
+  pixel budget already meets. It stops watching once a run keeps up and
+  measures again on a scene, viewport size or pixel density change, keeping
+  the level reached while the page lives. A software rasteriser never steps, since no step makes it keep up
   and the screenshot tools need the whole picture. `?VIBES_QUALITY_GUARD=0`
   turns the guard off.
 
@@ -429,7 +434,11 @@ uses 10 Hz, since only the maple's sway moves a caster, and at that rate the
 sway shifts its shadow by a fraction of a texel per refresh.
 
 IK+ (water) and Synthwave (road mirror) refresh their offscreen reflection at
-30 Hz, reducing the extra scene render. On a low-power device IK+'s mirror is
+30 Hz at full quality. On the first quality reduction IK+ caps the mirror
+at 512 px. It refreshes at 15 Hz once bloom is off and drops to 256 px on
+the final step. A resize invalidates the cached reflection. In 80s Bedroom
+the final step hides the clock and lava lamp point lights while keeping their
+glowing surfaces and the live desk and screen lighting. On a low-power device IK+'s mirror is
 256 px and refreshes at 15 Hz (`waterMirror()`), and Synthwave paints its road
 without one. The water's wave time advances every display frame. Projection
 changes and XR eye renders bypass the rate limit. Outside XR the viewer
@@ -545,7 +554,7 @@ everything else optional) and imports `vibes-ar.js`, so no AR code loads before
 the press. The reference space is `local`.
 
 One `ArMode` lives per session. It turns the open scene into the AR scene
-without tearing it down: the Vibes group leaves the graph, sky and fog go off,
+without tearing it down: the Virtual Breadbin group leaves the graph, sky and fog go off,
 tone mapping is neutral and the canvas clears to transparent. The model hangs
 from `root` (placed, turned, scaled) through `pivot`, which puts the middle of
 the footprint (every mesh but the cables and plugs) at root's origin. The scale
@@ -723,7 +732,7 @@ a short timer, since the loop is already stopped.
   is never persisted (§7).
 - **In a session the XR frame runs the machine**, never the page tick as well:
   a headset may stop page animation frames (§4).
-- **AR changes the scene and puts it back, it never rebuilds it**: the Vibes
+- **AR changes the scene and puts it back, it never rebuilds it**: the Virtual Breadbin
   group is detached, not freed, and the model returns to the scene root on every
   exit path. Only an anchor's handle is stored, never a pose (§7).
 - **Esc is an escape-stack layer, not a `keydown` listener**: the overlay

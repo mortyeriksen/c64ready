@@ -477,7 +477,7 @@ if (_logoText) {
 }
 let rafId     = null;
 let lastTime  = 0;
-// The Retro Vibes view (retrovibes.js), once it has first been opened. The
+// The Virtual Breadbin view (retrovibes.js), once it has first been opened. The
 // loop draws it after the machine's frame, see rafLoop.
 let modelViewer = null;
 // Moves each time the machine's frame buffer holds a new picture, so a reader
@@ -948,7 +948,7 @@ if (attractToggleBtn) {
   });
 }
 
-// VIBES 3D-model override (Options ▸ Display): cycle SMALL → AUTO → LARGE. SMALL
+// BREADBIN 3D-model override (Options ▸ Display): cycle SMALL → AUTO → LARGE. SMALL
 // (default) is the light 18 MB model, safe everywhere; AUTO lets retrovibes.js
 // pick by device (4K on desktop); LARGE forces the 4K model. Read fresh by
 // retrovibes.js each time the viewer opens (key 'c64emu.vibesModel').
@@ -1525,7 +1525,7 @@ function rafLoop(timestamp) {
   if (modelViewer !== null && !document.hidden) modelViewer.renderFrame(timestamp);
 }
 
-// The machine's picture on the page. Not drawn while the Retro Vibes view
+// The machine's picture on the page. Not drawn while the Virtual Breadbin view
 // covers the page, where nobody can see it.
 function _showFrame() {
   pictureSerial++;
@@ -1957,7 +1957,7 @@ powerBtn.addEventListener('click', async () => {
     if (frametimeDisplay) frametimeDisplay.textContent = '–';
     if (heapDisplay) heapDisplay.textContent = '–';
     _releaseAllLatched();
-    if (!modelViewer?.isOpen()) _cancelTick();   // an open Retro Vibes view still draws from the tick
+    if (!modelViewer?.isOpen()) _cancelTick();   // an open Virtual Breadbin view still draws from the tick
     // Stop any drive audio that was active when the user pressed POWER
     // OFF (TDE motor, fake-load click train). Without this, the audio
     // graph kept playing through the entire off-period until the next
@@ -2022,7 +2022,7 @@ canvas.addEventListener('click', () => {
 // and the document keydown handlers bail on input targets (isEditableTarget)
 // anyway, so routing happens here. (Paste stays on the buffer path — bulk text
 // into BASIC, not per-key matrix taps.)
-// Raises the phone keyboard from outside the canvas tap (Retro Vibes AR's ⌨).
+// Raises the phone keyboard from outside the canvas tap (Virtual Breadbin AR's ⌨).
 let _raiseSoftKeyboard = null;
 if (mobileKbd) {
   const softInsertState = new SoftKeyboardInsertState();
@@ -2173,7 +2173,7 @@ createMonitor({
   screen: canvas, mobileKeyboard: mobileKbd, touchControls, logo: _logoText, anchor: pauseBtn,
 });
 
-// Freeze + mute the machine across Retro Vibes' open/close transitions
+// Freeze + mute the machine across Virtual Breadbin' open/close transitions
 // (see retrovibes.js busy hooks). Same mechanism as PAUSE — bail the rafLoop and
 // suspend audio — but without touching the PAUSE button UI, and preserving a
 // user's own manual pause (only pause if we were running, only resume if we did).
@@ -2209,14 +2209,14 @@ function vibesBusyEnd() {
 // ── Display size (1X / 2X / 2.5X / 3X) ───────────────────────────────────────
 // In-page picture size toggled by the SIZE button (independent of FULL). Each is
 // a whole multiple of the 384x272 framebuffer; the widths live in
-// styles-display.css. 2X is the default and carries no class. The side-panel
+// styles-display.css. 2.5X is the default. 2X carries no class. The side-panel
 // controls always take the width the picture leaves, in two columns where it fits.
 // Persisted under c64emu.sizeMode. FULL (fullscreen) overrides the layout but
 // preserves this choice, so exiting fullscreen returns to the chosen size.
 {
   const SIZE_ORDER = ['1x', '2x', '25x', '3x', 'max'];   // cycle order
   const SIZE_LABEL = { '1x': '1X', '2x': '2X', '25x': '2.5X', '3x': '3X', 'max': 'MAX' };
-  let sizeMode = '2x';   // a persisted choice below still wins
+  let sizeMode = '25x';   // a persisted choice below still wins
   try {
     const v = localStorage.getItem('c64emu.sizeMode');
     if (SIZE_ORDER.includes(v)) sizeMode = v;
@@ -2509,7 +2509,7 @@ const achievementAccount = createAccount({ onChange: () => { achievementsPanel?.
 // A browser that signed in before checks its session now, so achievements
 // earned before the panel is ever opened go to the account.
 if (achievementAccount.token) achievementAccount.restore();
-// An achievement, notice or score toast (achievements/toast.js): in the vibes
+// An achievement, notice or score toast (achievements/toast.js): in the Virtual Breadbin
 // view while it is open, else on the C64's screen.
 const _achToasts = createAchToasts({
   host: () => {
@@ -2532,7 +2532,7 @@ function _scoreTitles(board, game, first) {
 }
 const _completeToast = ({ id, title, count, points }) => ({ icon: gameIconUrl(id), title: `${title} complete!`, text: `All ${count} achievements, ${points} points.` });
 // Where toasts show. On the screen, Options ▸ Other ▸ TOAST cycles six places
-// in the borders. In vibes, its toast button lets a sample be dragged to any
+// in the borders. In Virtual Breadbin, its toast button lets a sample be dragged to any
 // spot. Both kept in the browser.
 const _toastBezel = document.querySelector('.crt-bezel');
 const _vibesOverlay = document.getElementById('model-viewer-overlay');
@@ -2584,14 +2584,14 @@ function _endPlacing() {
   popEscapeLayer(_placingEscape);
 }
 vibesToastBtn?.addEventListener('click', () => (_placing ? _endPlacing() : _startPlacing()));
-// Opening or closing vibes takes the toast showing along. Closing ends placing.
+// Opening or closing Virtual Breadbin takes the toast showing along. Closing ends placing.
 if (_vibesOverlay) {
   new MutationObserver(() => {
     if (_vibesOverlay.hidden) _endPlacing();
     _achToasts.rehome();
   }).observe(_vibesOverlay, { attributes: true, attributeFilter: ['hidden'] });
 }
-// The trophy HUD in the vibes view, shown and hidden by its button there, and
+// The trophy HUD in the Virtual Breadbin view, shown and hidden by its button there, and
 // attract mode, the high-score screen that cycles after a posted score.
 let _trophyHud = null, _attract = null;
 const _outNow = [];   // challenge titles gone out this frame, for one toast
@@ -2679,7 +2679,7 @@ const _hudBtn = document.getElementById('btn-model-viewer-hud');
 if (_vibesOverlay && _hudBtn) {
   _trophyHud = createTrophyHud({ area: _vibesOverlay, button: _hudBtn, engine: () => achievements, me: () => achievementAccount.user });
 }
-// Over the whole window: the vibes view while it is open, else the page.
+// Over the whole window: the Virtual Breadbin view while it is open, else the page.
 _attract = createAttract({
   host: () => (_vibesOverlay && !_vibesOverlay.hidden ? _vibesOverlay : document.body),
   watch: _vibesOverlay, engine: () => achievements, me: () => achievementAccount.user,
@@ -2816,8 +2816,8 @@ document.addEventListener('keydown', e => {
   e.preventDefault();
 }, { capture: true });
 
-// ── Retro Vibes — 3D model viewer ────────────────────────────────────────────
-// The 🌇 Retro Vibes button (Controls) → a browser-window-filling Three.js scene
+// ── Virtual Breadbin — 3D model viewer ────────────────────────────────────────────
+// The 🌇 Virtual Breadbin button (Controls) → a browser-window-filling Three.js scene
 // of the C64 model, lit like an 80s synthwave demo (see retrovibes.js). Lazy:
 // three.js + its addons are ~700 kB and this scene only opens on that button, so
 // defer importing retrovibes.js (and thus three) until the first open — it then
@@ -2897,7 +2897,7 @@ if (vibesBtn) vibesBtn.addEventListener('click', async () => {
   (await _ensureModelViewer()).open();
 });
 
-// The VIBES button's own pocket demo — a field of dark pixels morphing through
+// The BREADBIN button's own pocket demo — a field of dark pixels morphing through
 // ten sine patterns behind the label (vibes-btn-fx.js). Decoration, so it is
 // switchable from Options ▸ Display and persisted; default ON.
 const vibesBtnFx = attachVibesButtonFx(vibesBtn);
@@ -2911,7 +2911,7 @@ if (vibesFxBtn && vibesBtnFx) {
     catch { return true; }
   })();
   const _syncFxLabel = () => {
-    vibesFxBtn.textContent = `VIBES BUTTON FX: ${fxEnabled ? 'ON' : 'OFF'}`;
+    vibesFxBtn.textContent = `BREADBIN BUTTON FX: ${fxEnabled ? 'ON' : 'OFF'}`;
   };
   _syncFxLabel();
   const _applyFx = () => {
@@ -3166,7 +3166,7 @@ document.addEventListener('paste', e => {
 // source clock running so resumption cannot queue delayed audio. Outside
 // recording, suspension still prevents mobile battery drain and a droning voice.
 //
-// Mirrors the Retro-Vibes busy pattern: only freeze if we were actually running (a manual
+// Mirrors the Virtual Breadbin busy pattern: only freeze if we were actually running (a manual
 // PAUSE / powered-off machine is left alone) and only thaw what we froze. On thaw
 // we drop the wall-clock gap (lastTime / timeAccumulator) so the first visible tick
 // doesn't burst-run a catch-up of frames.
@@ -3563,7 +3563,7 @@ initInput({
   // clipboard plumbing is here; _pasteClaim keeps it from doubling up with the
   // native `paste` event below when the browser raises both.
   pasteFromShortcut: () => { if (running && _pasteClaim()) _pasteFromClipboard(); },
-  // Studio mode strips Retro Vibes to the scene and the logo. From a closed
+  // Studio mode strips Virtual Breadbin to the scene and the logo. From a closed
   // viewer the shortcut opens it straight into Studio mode, which is what someone
   // reaching for it actually wants — one keystroke to a clean frame.
   toggleVibesStudio: async () => {

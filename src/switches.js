@@ -81,7 +81,7 @@ const SWITCHES = {
     env: ['CRT_SHADER_SOFTWARE'],
   },
 
-  // Let the Retro Vibes view step its quality down when its frames keep coming
+  // Let the Virtual Breadbin view step its quality down when its frames keep coming
   // too slowly: pixel ratio first, then the bloom, then smoke and contact
   // shadows (src/vibes/vibes-quality.js). A software WebGL rasteriser never
   // steps, whatever this says: no step would make it keep up, and the tools
@@ -93,7 +93,7 @@ const SWITCHES = {
   },
 
   // Room scanning: ● SCAN in AR (which asks for the camera) and Your Room in
-  // Retro Vibes (the room button and dropped .ply/.zip files). Off while it is
+  // Virtual Breadbin (the room button and dropped .ply/.zip files). Off while it is
   // unfinished. Browser: ?ROOM_SCAN=1.
   roomScan: {
     default: false,

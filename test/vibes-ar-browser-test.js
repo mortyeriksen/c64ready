@@ -1,4 +1,4 @@
-// Retro Vibes AR mode in the real app (src/vibes/retrovibes.js, vibes-ar.js),
+// Virtual Breadbin AR mode in the real app (src/vibes/retrovibes.js, vibes-ar.js),
 // driven by a mock WebXR device that offers `immersive-ar`:
 //
 //   1. Without an AR device the 🥽 ENTER AR button never shows.
@@ -184,7 +184,7 @@ try {
       expect(!overlay.panel, 'a phone gets no 3D panel');
       const phoneGround = await page.evaluate(() => { const ar = window.modelViewer._ar; return { cast: ar.sun.castShadow, blobs: ar.blobs.visible, opacity: ar._blobMat.opacity }; });
       expect(phoneGround.cast && phoneGround.blobs && phoneGround.opacity === 0.4, `a phone gets the cast shadow with the contact patches under it (${JSON.stringify(phoneGround)})`);
-      expect(overlay.bg === null && overlay.groupInScene === false, 'the AR scene has no sky and no Vibes scene');
+      expect(overlay.bg === null && overlay.groupInScene === false, 'the AR scene has no sky and no Virtual Breadbin scene');
       await page.waitForFunction(() => window.modelViewer._ar.reticle.visible, null, { timeout: 5000 });
       await page.waitForTimeout(100);
       const ring = await page.evaluate(() => { const e = window.modelViewer._ar.reticle.matrixWorld.elements; return [e[12], e[13], e[14]]; });
@@ -508,5 +508,5 @@ try {
   await vite.close();
 }
 
-console.log(failing === 0 ? `\nok - vibes AR: ${testNo} checks` : `\nFAILED - vibes AR: ${failing} of ${testNo} checks`);
+console.log(failing === 0 ? `\nok - Virtual Breadbin AR: ${testNo} checks` : `\nFAILED - Virtual Breadbin AR: ${failing} of ${testNo} checks`);
 process.exit(failing === 0 ? 0 : 1);

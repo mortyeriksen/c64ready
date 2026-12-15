@@ -44,11 +44,11 @@
 //                        through the games API, and are deleted afterwards.
 //                        Run it against a dev server with accounts in memory
 //                        (VITE_ACCOUNTS_IN_MEMORY=1) so no real player shows.
-//   vibes-toast.webp     Retro Vibes' IK+ Sunset with Commando Arcade on the TV and a new first
+//   vibes-toast.webp     IK+ Sunset in Virtual Breadbin with Commando Arcade on the TV and a new first
 //                        place toast at its peak: turned to gold, stamped #1,
 //                        confetti flying. The toast is the app's own
-//                        (src/achievements/toast.js), shown where vibes puts it.
-//   vibes-hud.webp       Retro Vibes with Commando Arcade in play, the trophy HUD
+//                        (src/achievements/toast.js), shown where Virtual Breadbin puts it.
+//   vibes-hud.webp       Virtual Breadbin with Commando Arcade in play, the trophy HUD
 //                        as its full bar (src/achievements/hud.js) and an unlock
 //                        toast landing. The guide's Commando Arcade players sign up
 //                        and post results, so run it against a dev server with
@@ -250,11 +250,13 @@ if (want('update-toast') || want('drive8-loaded') || want('directory-zoom') || w
       // AUTORUN types LOAD and presses PLAY for us. Wait for the head to reach
       // the file's data: a lead-in is one width repeated, and a scope showing a
       // single width says nothing about what the format looks like.
+      // Pause on the KERNAL data range before the next frame returns to a lead-in.
       await page.waitForFunction(() => {
-        const state = document.getElementById('tapescope-state')?.textContent.trim();
-        const m = /(\d+)[–-](\d+) cycles/.exec(document.getElementById('tapescope-detail')?.textContent || '');
-        return state === 'playing' && m && Number(m[2]) - Number(m[1]) > 200;
-      }, null, { timeout: 40000, polling: 100 });
+        const detail = document.getElementById('tapescope-detail').textContent;
+        if (!detail.includes('384–688 cycles')) return false;
+        document.getElementById('btn-pause').click();
+        return true;
+      }, null, { timeout: 40000 });
       await page.mouse.move(0, 0);
       const info = saveGuideShot(await page.locator('#tapescope-modal .modal-card').screenshot(), OUT, 'tape-scope');
       const detail = await page.evaluate(() => document.getElementById('tapescope-detail')?.textContent || '');
@@ -309,31 +311,19 @@ if (want('panel-hide') || want('panel-restore')) {
     // as a band of empty page between the two things the shot is about.
     viewport: { width: 1460, height: 780 }, deviceScaleFactor: 2, reducedMotion: 'reduce',
   });
-  await ctx.addInitScript(() => { try { localStorage.setItem('c64emu.equipmentHintShown', '1'); localStorage.setItem('c64emu.panelHidden', '[]'); localStorage.setItem('c64emu.installDismissed', '1'); localStorage.setItem('c64emu.splashSeen', '1'); localStorage.setItem('c64emu.themePickerShown', '1'); localStorage.setItem('c64emu.achievementsPromoShown', '1'); } catch {} });
+  await ctx.addInitScript(() => { try { localStorage.setItem('c64emu.equipmentHintShown', '1'); localStorage.setItem('c64emu.installDismissed', '1'); localStorage.setItem('c64emu.splashSeen', '1'); localStorage.setItem('c64emu.themePickerShown', '1'); localStorage.setItem('c64emu.achievementsPromoShown', '1'); } catch {} });
 
   if (want('panel-hide')) {
     const page = await bootPage(ctx);
     try {
-      // The Datasette card sits far enough down its column that the lifted ghost
-      // and the corner target are both in frame.
-      const grip = await page.locator('.panel-card[data-panel="datasette"] .panel-drag-handle')
-        .first().boundingBox();
-      const box = await page.locator('.panel-hide-target').boundingBox();  // laid out while invisible
-      // Where the column ends: the drag is routed down past it before turning
-      // into the corner, which is how a user reaches the target. Jumping
-      // straight there instead freezes the opened slot mid-column, leaving a gap
-      // that a real drag would already have closed up behind the card.
-      const col = await page.locator('.panel-card[data-panel="datasette"]')
-        .first().evaluate((el) => el.closest('.panel-col').getBoundingClientRect().bottom);
-      await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+      // Media Load sits in view in the single-column desktop layout.
+      const grip = page.locator('#media-load-card .panel-drag-handle');
+      await grip.hover();
       await page.mouse.down();
-      // Crossing the 4 px threshold lifts the ghost; down the column closes the
-      // space behind it; then into the target, which lights up. Aim just inside
-      // its top-left — the ghost keeps the card's full width, so the centre
-      // would push most of it past the right edge of the frame.
-      await page.mouse.move(grip.x + grip.width / 2 + 30, grip.y + 40, { steps: 6 });
-      await page.mouse.move(grip.x + grip.width / 2, col - 8, { steps: 14 });
-      await page.mouse.move(box.x + 16, box.y + 16, { steps: 12 });
+      const target = page.locator('.panel-hide-target');
+      const box = await target.boundingBox();
+      await page.mouse.move(box.x + 16, box.y + 16, { steps: 20 });
+      await page.locator('.panel-hide-target.is-over').waitFor({ timeout: 3000 });
       await sleep(350);
       saveGuideShot(await page.screenshot(), OUT, 'panel-hide');
       await page.mouse.up();
@@ -421,26 +411,20 @@ const screenHas = (word) => {
   return text.toLowerCase().includes(word);
 };
 if (want('user-port-modem')) {
-  const roms = {};
-  for (const [slot, asset] of Object.entries({ kernal: 'kernal', basic: 'basic', charRom: 'chargen' })) {
-    const file = assetPath(asset);
-    if (file) roms[`c64emu.rom.${slot}`] = fs.readFileSync(file).toString('base64');
-  }
-  if (Object.keys(roms).length !== 3) {
+  if (!['kernal', 'basic', 'chargen'].every(name => assetPath(name))) {
     skipped.push('user-port-modem');
     console.log('  # SKIP user-port-modem: local C64 ROMs are required');
   } else {
     const ctx = await createGuideContext(browser, { colorScheme: 'dark',
       viewport: { width: 1460, height: 1180 }, deviceScaleFactor: 2, reducedMotion: 'reduce' });
     try {
-      await ctx.addInitScript(cache => {
-        for (const [key, value] of Object.entries(cache)) localStorage.setItem(key, value);
+      await ctx.addInitScript(() => {
         localStorage.setItem('c64emu.equipmentHintShown', '1'); localStorage.setItem('c64emu.panelHidden', '[]'); localStorage.setItem('c64emu.installDismissed', '1');
         localStorage.setItem('c64emu.splashSeen', '1'); localStorage.setItem('c64emu.themePickerShown', '1'); localStorage.setItem('c64emu.achievementsPromoShown', '1');
         localStorage.setItem('c64emu.userport', 'on');
         localStorage.setItem('c64emu.userport.device', 'builtin.wifi-modem');
         localStorage.setItem('c64emu.userport.dev.builtin.wifi-modem.speaker', 'true');
-      }, roms);
+      });
       const page = await bootPage(ctx);
       await page.locator('#userport-panel button[aria-label="Modem speaker"]').waitFor();
       await page.evaluate(() => document.fonts.ready);
@@ -455,23 +439,17 @@ if (want('user-port-modem')) {
 }
 
 if (want('iec-printer')) {
-  const roms = {};
-  for (const [slot, asset] of Object.entries({ kernal: 'kernal', basic: 'basic', charRom: 'chargen' })) {
-    const file = assetPath(asset);
-    if (file) roms[`c64emu.rom.${slot}`] = fs.readFileSync(file).toString('base64');
-  }
-  if (Object.keys(roms).length !== 3) {
+  if (!['kernal', 'basic', 'chargen'].every(name => assetPath(name))) {
     skipped.push('iec-printer');
     console.log('  # SKIP iec-printer: local C64 ROMs are required');
   } else {
     const ctx = await createGuideContext(browser, { colorScheme: 'dark',
       viewport: { width: 1460, height: 1180 }, deviceScaleFactor: 2, reducedMotion: 'reduce' });
     try {
-      await ctx.addInitScript(cache => {
-        for (const [key, value] of Object.entries(cache)) localStorage.setItem(key, value);
+      await ctx.addInitScript(() => {
         localStorage.setItem('c64emu.equipmentHintShown', '1'); localStorage.setItem('c64emu.panelHidden', '[]'); localStorage.setItem('c64emu.installDismissed', '1');
         localStorage.setItem('c64emu.splashSeen', '1'); localStorage.setItem('c64emu.themePickerShown', '1'); localStorage.setItem('c64emu.achievementsPromoShown', '1');
-      }, roms);
+      });
       const page = await bootPage(ctx);
       await page.locator('#iec-card .panel-card-header h2').click();
       await page.click('#btn-iec-url');
@@ -517,21 +495,14 @@ if (want('user-port-bbs')) {
     const ctx = await createGuideContext(browser, { colorScheme: 'dark',
       viewport: { width: 1460, height: 1180 }, deviceScaleFactor: 1, reducedMotion: 'reduce',
     });
-    // ROMs into the browser's cache, as the setup dialog keeps them.
-    const roms = {};
-    for (const [slot, asset] of Object.entries({ kernal: 'kernal', basic: 'basic', charRom: 'chargen' })) {
-      const file = assetPath(asset);
-      if (file) roms[`c64emu.rom.${slot}`] = fs.readFileSync(file).toString('base64');
-    }
-    await ctx.addInitScript((cache) => {
+    await ctx.addInitScript(() => {
       try {
-        for (const [key, value] of Object.entries(cache)) localStorage.setItem(key, value);
         localStorage.setItem('c64emu.equipmentHintShown', '1'); localStorage.setItem('c64emu.panelHidden', '[]'); localStorage.setItem('c64emu.installDismissed', '1');
         localStorage.setItem('c64emu.splashSeen', '1'); localStorage.setItem('c64emu.themePickerShown', '1'); localStorage.setItem('c64emu.achievementsPromoShown', '1');
         localStorage.setItem('c64emu.userport', 'on');
         localStorage.setItem('c64emu.userport.device', 'builtin.wifi-modem');
       } catch {}
-    }, roms);
+    });
     const page = await bootPage(ctx);
     const type = async (text, gap = 160) => {
       for (const ch of text) {
@@ -641,7 +612,7 @@ if (want('achievements-chat')) {
     });
     await ctx.addInitScript((url) => {
       try {
-        localStorage.setItem('c64emu.equipmentHintShown', '1'); localStorage.setItem('c64emu.panelHidden', '[]'); localStorage.setItem('c64emu.installDismissed', '1');
+        localStorage.setItem('c64emu.equipmentHintShown', '1'); localStorage.setItem('c64emu.installDismissed', '1');
         localStorage.setItem('c64emu.splashSeen', '1'); localStorage.setItem('c64emu.themePickerShown', '1'); localStorage.setItem('c64emu.achievementsPromoShown', '1');
         localStorage.setItem('c64emu.chat.server', url);
         localStorage.removeItem('c64emu.online.rect');
@@ -730,7 +701,7 @@ if (want('achievements')) {
     });
     await ctx.addInitScript(() => {
       try {
-        localStorage.setItem('c64emu.equipmentHintShown', '1'); localStorage.setItem('c64emu.panelHidden', '[]'); localStorage.setItem('c64emu.installDismissed', '1');
+        localStorage.setItem('c64emu.equipmentHintShown', '1'); localStorage.setItem('c64emu.installDismissed', '1');
         localStorage.setItem('c64emu.splashSeen', '1'); localStorage.setItem('c64emu.themePickerShown', '1'); localStorage.setItem('c64emu.achievementsPromoShown', '1');
         localStorage.removeItem('c64emu.online.rect'); localStorage.removeItem('c64emu.online.dock'); localStorage.removeItem('c64emu.achievements');
       } catch {}
@@ -833,7 +804,7 @@ if (want('achievements')) {
   await deleteAccounts(tokens);
 }
 
-// ── Retro Vibes: a new first place toast mid-celebration ──
+// ── Virtual Breadbin: a new first place toast mid-celebration ──
 if (want('vibes-toast')) {
   const ARCADE = assetPath('commando-arcade-crt') || '';
   const gpu = await launchShotBrowser();   // the 3D scene on the GPU when there is one
@@ -860,7 +831,7 @@ if (want('vibes-toast')) {
     await page.waitForFunction(() => { const l = document.querySelector('.model-viewer-loading'); return !l || getComputedStyle(l).display === 'none'; }, null, { timeout: 60000 });
     await sleep(6000);
     await page.mouse.move(800, 880);
-    // A new first place on Commando Arcade's board, from rank 3, where vibes shows toasts.
+    // A new first place on Commando Arcade's board, from rank 3, where Virtual Breadbin shows toasts.
     await page.evaluate(async () => {
       const { createAchToasts } = await import('/src/achievements/toast.js');
       const view = document.getElementById('model-viewer-overlay');
@@ -880,7 +851,7 @@ if (want('vibes-toast')) {
   await gpu.close();
 }
 
-// ── Retro Vibes: the trophy HUD as its full bar, with an unlock toast landing ──
+// ── Virtual Breadbin: the trophy HUD as its full bar, with an unlock toast landing ──
 if (want('vibes-hud')) {
   const tokens = [];
   const ARCADE = assetPath('commando-arcade-crt') || '';
@@ -913,7 +884,7 @@ if (want('vibes-hud')) {
     await page.waitForSelector('.model-viewer-overlay > .ach-hud:not([hidden])', { timeout: 20000 });
     await sleep(6000);
     await page.mouse.move(800, 60);
-    // An unlock the player has yet to make, landing where vibes shows toasts.
+    // An unlock the player has yet to make, landing where Virtual Breadbin shows toasts.
     const next = set.achievements.find((a) => a.id === 3);
     await page.evaluate(async (a) => {
       const { createAchToasts } = await import('/src/achievements/toast.js');

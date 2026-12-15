@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { createFixtureTransport } from '../fixtures/assembly64.js';
 
-const browser = await chromium.launch({ headless: true, channel: 'chrome' });
+const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
 const page = await context.newPage();
 const { installTdeTestChoice } = await import('./tde-check.mjs');
@@ -25,6 +25,8 @@ await context.route('**/*', async route => {
 });
 await page.addInitScript(() => {
   localStorage.setItem('c64emu.splashSeen', '1');
+  localStorage.setItem('c64emu.themePickerShown', '1');
+  localStorage.setItem('c64emu.achievementsPromoShown', '1');
   localStorage.setItem('c64emu.installDismissed', '1');
   localStorage.setItem('c64emu.pauseDemo', 'off');
   localStorage.setItem('c64emu.tde', 'off');
@@ -83,7 +85,9 @@ try {
     for (const name of await caches.keys()) for (const request of await (await caches.open(name)).keys()) urls.push(request.url);
     return urls;
   });
-  assert.equal(cachedUrls.some(url => /hackerswithstyle|assembly64|\/search\/|\.(d64|prg|tap|crt|reu|zip)(?:\?|$)|\/roms\//i.test(url)), false, 'App cache contains no catalog queries, downloaded media or ROMs');
+  const starter = new URL('/lastlight-1.3.crt', page.url()).href;
+  assert(cachedUrls.some(url => url.split('?')[0] === starter), 'The bundled Last Light cartridge is available offline');
+  assert.equal(cachedUrls.filter(url => url.split('?')[0] !== starter).some(url => /hackerswithstyle|assembly64|\/search\/|\.(d64|prg|tap|crt|reu|zip)(?:\?|$)|\/roms\//i.test(url)), false, 'App cache contains no catalog queries, downloaded media or ROMs');
   assert.equal(remote.some(url => /hackerswithstyle|assembly64/.test(url)), false, 'PWA checks make no Assembly64 connection');
   assert.deepEqual(errors, [], 'Production app has no browser runtime errors');
   console.log('PWA passed: offline reload, isolation, favorites, named searches, offline LOAD LIB/power-on, and media/cache separation.');

@@ -24,6 +24,7 @@
 // event carries that theme's id, and src/ui/themes.js makes it the app's
 // theme when none is chosen yet, so the fade lands in the same look.
 import { powerBtn } from './dom.js';
+import { BUILTIN_THEMES } from './themes.js';
 import { loader } from '../state.js';
 
 // POWER stays enabled with no ROMs (it opens Setup then), so readiness has to be
@@ -32,6 +33,8 @@ const _romsReady = () => !!loader?.allLoaded;
 import { SPLASH_SEEN_KEY } from './splash-policy.js';
 
 const splashEl = document.getElementById('splash');
+const themeCount = document.getElementById('splash-theme-count');
+if (themeCount) themeCount.textContent = String(BUILTIN_THEMES.length);
 const splashPowerBtn = document.getElementById('splash-power');
 const splashTeaser = splashEl?.querySelector('.splash-media video') ?? null;
 

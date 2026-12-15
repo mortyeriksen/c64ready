@@ -11,7 +11,7 @@ try { const { chromium } = await import('playwright'); browser = await chromium.
 if (!browser) { console.log('# SKIP Playwright Chromium unavailable'); process.exit(0); }
 const roms = {};
 for (const [slot, asset] of Object.entries({ kernal: 'kernal', basic: 'basic', charRom: 'chargen' })) {
-  const bytes = readAsset(asset); if (bytes) roms[`c64emu.rom.${slot}`] = bytes.toString('base64');
+  const bytes = readAsset(asset); if (bytes) roms[`c64emu.rom.${slot}`] = JSON.stringify({ data: bytes.toString('base64') });
 }
 process.env.VITE_BUILD_DOCS = '0';
 const { createServer } = await import('vite');
@@ -39,13 +39,54 @@ try {
     await page.goto(url, { waitUntil: 'networkidle' });
     const picker = page.locator('.theme-picker');
     await picker.waitFor();
+    const radii = { classic: 10, geos: 0, breadbin: 13, phosphor: 4, outrun: 10, commando: 3, artdeco: 3, lookout: 14 };
+    const corners = await page.evaluate(themes => {
+      const root = document.documentElement, body = document.body;
+      const original = root.dataset.theme, crtOff = body.classList.contains('crt-off');
+      const screen = document.querySelector('.crt-bezel');
+      const read = () => ['.crt-bezel', '.crt-shine', '.c64-monitor'].map(selector =>
+        getComputedStyle(document.querySelector(selector)).borderTopLeftRadius);
+      const results = {};
+      for (const theme of themes) {
+        root.dataset.theme = theme;
+        body.classList.remove('crt-off');
+        const normal = read(), size = [screen.clientWidth, screen.clientHeight];
+        body.classList.add('crt-off');
+        const off = read();
+        body.classList.remove('crt-off');
+        body.classList.add('fullscreen-mode');
+        results[theme] = { normal, size, off, fullscreen: read() };
+        body.classList.remove('fullscreen-mode');
+      }
+      root.dataset.theme = original;
+      body.classList.toggle('crt-off', crtOff);
+      return results;
+    }, Object.keys(radii));
+    for (const [theme, radius] of Object.entries(radii)) {
+      const { normal, size, off, fullscreen } = corners[theme];
+      assert.deepEqual(normal, [radius, radius, radius + 1].map(n => n + 'px'), theme + ' frame follows the glass and screen');
+      assert.deepEqual(size, corners.classic.size, theme + ' preserves the picture size');
+      assert.deepEqual(off, ['0px', '0px', '0px'], theme + ' CRT OFF is square');
+      assert.deepEqual(fullscreen, ['0px', '0px', '0px'], theme + ' fullscreen is square');
+    }
     assert.equal(await picker.locator('[data-theme-use]').textContent(), 'APPLY THEME');
     assert(await picker.locator('.theme-picker-actions .btn').evaluateAll(buttons => buttons.every(button => parseFloat(getComputedStyle(button).paddingInlineStart) >= 24 && parseFloat(getComputedStyle(button).paddingInlineEnd) >= 24)), 'desktop actions have room on both sides of their labels');
     assert.equal(await picker.getByRole('radio').count(), 8, 'cached ROM users without a seen flag get all eight theme choices');
     assert.equal(await picker.locator('.theme-picker-grid').evaluate(e => getComputedStyle(e).gridTemplateColumns.split(' ').length), 4);
     const motifs = await picker.locator('.theme-tile-art').evaluateAll(nodes => nodes.map(n => n.innerHTML));
     assert.equal(new Set(motifs).size, 8, 'each built-in theme has a distinct motif');
-    await picker.getByRole('radio', { name: 'Out Run', exact: true }).click();
+    const samples = picker.locator('.theme-tile-load');
+    assert.equal(await samples.count(), 8, 'each built-in theme previews the file button');
+    const colours = el => [getComputedStyle(el).backgroundColor, getComputedStyle(el).color];
+    const selected = picker.locator('[aria-checked="true"] .theme-tile-load');
+    const current = await page.locator('#btn-prg').evaluate(colours);
+    assert.deepEqual(await selected.evaluate(colours), current, 'the preview matches the actual LOAD ANY button');
+    await picker.getByRole('button', { name: 'Light', exact: true }).click();
+    assert.notDeepEqual(await selected.evaluate(colours), current, 'Light previews a different palette');
+    assert.equal(await page.getAttribute('html', 'data-mode'), 'dark', 'the preview leaves the app in its current mode');
+    assert.equal(await page.evaluate(() => localStorage.getItem('c64emu.appearance')), 'dark', 'preview does not save a new appearance');
+    await picker.getByRole('radio', { name: 'Out Run', exact: true }).locator('.theme-tile-load').click();
+    assert.equal(await picker.locator('[aria-checked="true"]').getAttribute('data-theme'), 'outrun', 'the sample selects its card');
     assert.equal(await page.evaluate(() => localStorage.getItem('c64emu.theme')), 'phosphor', 'a card only stages the selection');
     await picker.getByRole('button', { name: 'KEEP CURRENT', exact: true }).click();
     assert.equal(await page.evaluate(() => localStorage.getItem('c64emu.theme')), 'phosphor', 'cancelling preserves the theme');
@@ -58,8 +99,11 @@ try {
     await page.keyboard.press('ArrowRight');
     assert.equal(await picker.getByRole('radio', { name: 'Classic', exact: true }).getAttribute('aria-checked'), 'true', 'arrows select and focus themes');
     await picker.getByRole('radio', { name: 'Out Run', exact: true }).click();
+    await picker.getByRole('button', { name: 'Light', exact: true }).click();
     await picker.locator('[data-theme-use]').click();
     assert.equal(await page.evaluate(() => localStorage.getItem('c64emu.theme')), 'outrun', 'Apply theme applies and persists the choice');
+    assert.equal(await page.getAttribute('html', 'data-theme'), 'outrun', 'the selected panel design follows the theme');
+    assert.equal(await page.getAttribute('html', 'data-mode'), 'dark', 'applying a theme preserves the appearance setting');
     await page.goto(url, { waitUntil: 'networkidle' });
     await page.click('#btn-settings');
     await page.click('#btn-theme-cycle');
@@ -104,6 +148,8 @@ try {
     assert.equal(await picker.getByRole('radio').count(), 9, 'imported themes join the gallery');
     assert.equal(await custom.getAttribute('aria-checked'), 'true', 'the imported theme is selected');
     assert.equal(await custom.evaluate(e => e.style.getPropertyValue('--tile-accent')), '#57c9ff', 'custom cards use their own colours');
+    await picker.getByRole('button', { name: 'Light', exact: true }).click();
+    assert.equal(await custom.evaluate(e => e.style.getPropertyValue('--tile-bg')), '#081b29', 'one-mode themes keep their only palette in either preview');
     await page.keyboard.press('Escape');
     await page.click('#btn-theme-remove');
     await page.getByRole('button', { name: 'REMOVE', exact: true }).last().click();

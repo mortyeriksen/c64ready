@@ -191,8 +191,10 @@ export const spriteOps = {
   // Historical external-BA (sprite || bad-line) at `cycle`, with prev-line
   // wrap for cycle < 1 — mirrors the c-3 lookback's boundary handling.
   _historicExternalBaLow(cycle) {
-    if (cycle >= 1) return this.lineCycleExternalBaLow[cycle] === 1;
-    return this.prevLineExternalBaLow[cycle + CYCLES_PER_LINE] === 1;
+    const current = this.lineCycleExternalBaLow;
+    const previous = this.prevLineExternalBaLow;
+    const prior = cycle < 1;
+    return (prior ? previous : current)[cycle + (prior ? CYCLES_PER_LINE : 0)] === 1;
   },
 
   _spriteStealsCpuCycle(cycle) {
@@ -258,7 +260,7 @@ export const spriteOps = {
     this._spriteIdleFetchedThisLine[s] = 1;
   },
 
-  _tryStartSpriteDma(s, enabled, rasterY, yExpMask) {
+  _tryStartSpriteDma(s, enabled, rasterY) {
     if (!((enabled >> s) & 1)) return;
     if (this.spriteDmaOn[s]) return;
     if ((this.regs[s * 2 + 1] & 0xFF) !== rasterY) return;
@@ -339,44 +341,36 @@ export const spriteOps = {
     // — an even/odd bit interleave. The MCBASE==63 stop check still
     // runs but with this surprising value.
     for (let s = 0; s < 8; s++) {
-      // Latch-and-clear the crunch pending bit BEFORE the DMA gate. If
-      // $D017 cleared MxYE during cycle 15 of a line where this sprite
-      // had no DMA, the bit was set but never consumed — leaking into a
-      // future line's cycle 16 (after DMA started) and applying the
-      // crunch formula to an unrelated row.
+      // Consume the cycle-15 crunch request even when DMA is off.
+      // Inactive slots retain MCBASE and use the same counter write path.
       const crunch = this._spriteCrunchPending[s];
       this._spriteCrunchPending[s] = 0;
 
-      if (!this.spriteDmaOn[s]) continue;
-      if (this.spriteYExpandFF[s]) {
-        const mcb = this.spriteMCBase[s] & 0x3F;
-        const mc  = this.spriteMC[s] & 0x3F;
-        if (crunch) {
-          this.spriteMCBase[s] =
-            ((0b101010 & (mcb & mc)) | (0b010101 & (mcb | mc))) & 0x3F;
-        } else {
-          this.spriteMCBase[s] = mc;
-        }
-      }
-
-      if (this.spriteMCBase[s] === 63) {
-        // Bauer §3.8.1 (per VIC-Addendum.txt): the cycle-16 path only turns
-        // off DMA. Display disable happens at cycle 58 phi1 via rule 4
-        // (DMA off → display off), so the sprite's last line is shown
-        // right up to cycle 58 instead of being clipped at cycle 16.
-        this.spriteDmaOn[s] = 0;
-      }
+      const dma = this.spriteDmaOn[s];
+      const advance = dma & this.spriteYExpandFF[s];
+      const mcb = this.spriteMCBase[s];
+      const mc = this.spriteMC[s] & 0x3F;
+      const next = !advance ? mcb
+        : !crunch ? mc
+        : (0b101010 & (mcb & mc)) | (0b010101 & (mcb | mc));
+      this.spriteMCBase[s] = next;
+      // DMA stops here. The display latch stays on until rule 4 at cycle 58.
+      this.spriteDmaOn[s] = next === 63 ? 0 : dma;
     }
   },
 
   _spriteSequencerCycle55() {
     // Bauer §3.8.1 (2024) rule 2: cycle 55 phi1 runs the DMA-start check.
     // The FF inversion (old rule 2) moved to cycle 56 phi2 — see rule 3.
+    this._checkSpriteDmaStarts();
+  },
+
+  _checkSpriteDmaStarts() {
     const enabled = this.regs[0x15];
-    const yExpMask = this.regs[0x17];
+    if (!enabled) return;
     const rasterY = this.raster & 0xFF;
     for (let s = 0; s < 8; s++) {
-      this._tryStartSpriteDma(s, enabled, rasterY, yExpMask);
+      this._tryStartSpriteDma(s, enabled, rasterY);
     }
   },
 
@@ -386,12 +380,8 @@ export const spriteOps = {
     // inverted. Rule 1 is a level-sensitive hold: MxYE=0 forces the FF to
     // 1 here too, even if tests staged state by assigning regs[] directly.
     // phi2() runs after CPU phi2 and reconciles same-cycle $D017 writes.
-    const enabled = this.regs[0x15];
+    this._checkSpriteDmaStarts();
     const yExpMask = this.regs[0x17];
-    const rasterY = this.raster & 0xFF;
-    for (let s = 0; s < 8; s++) {
-      this._tryStartSpriteDma(s, enabled, rasterY, yExpMask);
-    }
     for (let s = 0; s < 8; s++) {
       if ((yExpMask >> s) & 1) {
         if (this.spriteDmaOn[s]) this.spriteYExpandFF[s] ^= 1;     // rule 3
@@ -442,6 +432,9 @@ export const spriteOps = {
       if (((enabled >> s) & 1) &&
           (this.regs[s * 2 + 1] & 0xFF) === rasterY) {
         this.spriteDisplayOn[s] = 1;
+        // Preserve earlier display across a cycle-58 turn-off. A late
+        // turn-on can still paint the right edge of this same line.
+        this._spriteLineHasDisplay = true;
         this.spriteStartPending[s] = 0;
         this._sprSnapVersion++;   // capture-dedup: sprite source changed
       }
@@ -613,6 +606,7 @@ export const spriteOps = {
   _applySpriteXSameCycleFixup() {
     if (!this._spriteXWriteThisCycle) return;
     this._spriteXWriteThisCycle = false;
+    if (!this._spriteLineHasDisplay) return;
     // Tier-3 line-batch: on a deferred line nothing is painted yet, so the
     // re-render below is moot — but the CAPTURE-PATCHING contract must still
     // run: a write at this cycle's phi2 is only captured from [K+2] on, so
@@ -722,6 +716,7 @@ export const spriteOps = {
   // Phase-2 coalesced replay can emit graphics in wide spans while keeping
   // sprites (which feed the collision pipe) cycle-by-cycle.
   _renderSegSpritesIncremental(renderCycle, canvasY, live) {
+    if (!this._spriteLineHasDisplay) return;
     const sprSeg = this._buildCycleSpriteSegment(renderCycle);
     if (live) {
       // Snapshot the pre-render sprite state of this segment so phi2() can
@@ -805,7 +800,7 @@ export const spriteOps = {
     this._spriteWakeRegs[s] = seg.regs;
     this._spriteWakeData[s] = seg.spriteShiftReg;
     this._spriteWakeCycle[s] = state.unitsRemaining === 0
-      ? 58 : Math.min(58, 11 + Math.floor(state.currentX / 8));
+      ? 58 : Math.min(58, 11 + (state.currentX >> 3));
   },
 
   // Render one sprite (s) for one cycle's segment. Persists shifter
@@ -1304,7 +1299,7 @@ export const spriteOps = {
     // open right border (FppScroller s5 ends canvas 376-383; OrbitUntold s7
     // x-expanded ends 368-382 — the "dent in the right-column raster bar").
     const spriteEnd = sx + widthPx;
-    if (!(spriteEnd >= BGX && spriteEnd <= BGX + 1)) return;
+    if (spriteEnd !== BGX && spriteEnd !== BGX + 1) return;
 
     // COLLISION-ONLY (no visible pixels). VICE-6569 verification (solid
     // single-colour sprite at X=$14C, side border open via sb_sprite_fetch
@@ -1348,16 +1343,27 @@ export const spriteOps = {
   // Same `late` (phi2-half) tagging as the inline path.
   _offCanvasSpriteSpriteCollision(canvasY) {
     if (canvasY < 0) return;
-    const START = CANVAS_W, END = 504, WIDTH = END - START;
-    if (!this._offCanvasColl) this._offCanvasColl = new Uint8Array(WIDTH);
-    const ov = this._offCanvasColl;
-    ov.fill(0);
+    const START = CANVAS_W, END = 8 * CYCLES_PER_LINE;
     const probe = this._historyRegs[this._regCycle[58 + this._regOffset]] || this._historyRegs[this._regCycle[58]];
     const probeDataRow = this._historySpriteDataRow[this._sprCycle[58 + this._regOffset]] || this._historySpriteDataRow[this._sprCycle[58]];
+    // A lone tail cannot collide with itself. A final-row restart can
+    // still erase an earlier latch, even when no other shifter remains.
+    let tails = 0, restarts = 0;
     for (let s = 0; s < 8; s++) {
       if (!this._spriteLineStarted[s]) continue;
       const rs = this._spriteLineRenderState[s];
-      if (!rs || rs.unitsRemaining <= 0) continue;
+      if (!rs) continue;
+      const tail = (rs.unitsRemaining > 0 ? 1 : 0) << s;
+      tails |= tail;
+      restarts |= probeDataRow[s] < 0 ? tail : 0;
+    }
+    if (!restarts && !(tails & (tails - 1))) return;
+
+    const ov = this._offCanvasColl;
+    ov.fill(0);
+    for (let s = 0; s < 8; s++) {
+      if (!(tails & (1 << s))) continue;
+      const rs = this._spriteLineRenderState[s];
       const isMulti = (probe[0x1C] >> s) & 1;
       const xExp = (probe[0x1D] >> s) & 1;
       const sx = this._spriteLineLeft[s] | 0;
@@ -1396,27 +1402,26 @@ export const spriteOps = {
         unitsRemaining = isMulti ? 12 : 24;
         pixelPhase = 0;
       }
-      // Walk from where the canvas render stopped; emit only within the strip.
-      for (let pos = startPos; pos < END && unitsRemaining > 0; pos++) {
-        if (pos >= START &&
-            this._spriteSequencerPixelInfo(shiftReg, validMask, !!isMulti, 0, 0, 0).draw) {
-          const i = pos - START;
-          const others = ov[i] & ~bit;
-          ov[i] |= bit;
-          if (others) this._commitSpriteSpriteBits(bit | others, (pos & 4) !== 0);
-        }
-        pixelPhase++;
-        if (pixelPhase >= pixelsPerUnit) {
-          pixelPhase = 0;
-          if (isMulti) {
-            shiftReg = ((shiftReg << 2) & 0xFFFFFF) >>> 0;
-            validMask = ((validMask << 2) & 0xFFFFFF) >>> 0;
-          } else {
-            shiftReg = ((shiftReg << 1) & 0xFFFFFF) >>> 0;
-            validMask = ((validMask << 1) & 0xFFFFFF) >>> 0;
+      // Test opacity once per shifter unit. Expanded pixels can straddle
+      // a half-cycle, so each opaque pixel still gets its own timing tag.
+      const unitMask = isMulti ? 0xC00000 : 0x800000;
+      const unitBits = isMulti + 1;
+      let pos = startPos;
+      while (pos < END && unitsRemaining > 0) {
+        const next = Math.min(END, pos + Math.max(1, pixelsPerUnit - pixelPhase));
+        if ((validMask & unitMask) === unitMask && (shiftReg & unitMask)) {
+          for (let x = Math.max(START, pos); x < next; x++) {
+            const i = x - START;
+            const others = ov[i] & ~bit;
+            ov[i] |= bit;
+            if (others) this._commitSpriteSpriteBits(bit | others, (x & 4) !== 0);
           }
-          unitsRemaining--;
         }
+        pos = next;
+        pixelPhase = 0;
+        shiftReg = (shiftReg << unitBits) & 0xFFFFFF;
+        validMask = (validMask << unitBits) & 0xFFFFFF;
+        unitsRemaining--;
       }
     }
   },
@@ -1471,10 +1476,13 @@ export const spriteOps = {
   },
 
   _createSpriteRenderState(shiftReg, rowByteMask, spriteX, currentX = spriteX, isMulti = false, xExp = false) {
-    const pixelsPerUnit = (isMulti ? 2 : 1) * (xExp ? 2 : 1);
+    // Multicolour pairs and X expansion each double the width of a unit.
+    // Split the pixel offset into whole units and phase using integer bits.
+    const unitShift = (isMulti ? 1 : 0) + (xExp ? 1 : 0);
+    const pixelsPerUnit = 1 << unitShift;
     const totalUnits = isMulti ? 12 : 24;
     const consumedPixels = Math.max(0, currentX - spriteX);
-    const consumedUnits = Math.min(totalUnits, Math.floor(consumedPixels / pixelsPerUnit));
+    const consumedUnits = consumedPixels >> unitShift;
     // Arena-rented, every field assigned (same set, same shape as the rent
     // literal and the snapshot _rsBuf objects). pixelsPerUnit is initialized
     // here — not lazily on the first _advanceSpriteSequencerState call — so
@@ -1484,7 +1492,7 @@ export const spriteOps = {
     st.shiftReg = shiftReg >>> 0;
     st.validMask = this._spriteValidMask(rowByteMask);
     st.unitsRemaining = Math.max(0, totalUnits - consumedUnits);
-    st.pixelPhase = consumedPixels % pixelsPerUnit;
+    st.pixelPhase = consumedPixels & (pixelsPerUnit - 1);
     st.currentX = currentX;
     st.pixelsPerUnit = pixelsPerUnit;
     return st;
@@ -1527,7 +1535,7 @@ export const spriteOps = {
     if(this._captureObserver)this._captureObserver.rules.beginSprite(state,isMulti,xExp,startX,endX);
 
     // Skip-to-startX: advance over the columns before this segment.
-    for (let skipX = state.currentX; skipX < startX && unitsRemaining > 0; skipX++) {
+    for (let skipX = state.currentX; unitsRemaining > 0 && skipX < startX; skipX++) {
       pixelPhase++;
       if (pixelPhase >= pixelsPerUnit) {
         pixelPhase = 0;

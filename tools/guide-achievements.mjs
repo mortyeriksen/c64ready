@@ -102,7 +102,7 @@ export const COMMANDO_ARCADE_ME = ['Pixel', [1, 2, 10, 11, 12], 38900];
 
 /**
  * The overview scene, as a PNG: the interface 1720px wide with the C64 screen
- * at 2.5X, cropped with as much room below the screen as above it. With `game`
+ * at 2.5X. The READY view includes every default panel. With `game`
  * (a cartridge with a set), its title screen with the Achievements window
  * docked, signed in as `account` ({ token, user }) when given; without, the
  * blue READY. screen.
@@ -132,8 +132,13 @@ export async function captureScene(browser, { base, theme = 'phosphor', mode = '
     }
     await page.mouse.move(5, 1175);
     await sleep(400);
-    const screen = await page.evaluate(() => { const r = document.querySelector('.crt-bezel').getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; });
-    return await page.screenshot({ clip: { x: 0, y: 0, width, height: Math.min(1180, Math.ceil(screen.bottom + screen.top)) } });
+    const height = await page.evaluate(docked => {
+      const screen = document.querySelector('.crt-bezel').getBoundingClientRect();
+      const panels = document.querySelector('.panel-cols').getBoundingClientRect();
+      const bottom = Math.max(screen.bottom + screen.top, docked ? 0 : panels.bottom + 24);
+      return Math.min(innerHeight, Math.ceil(bottom));
+    }, Boolean(game));
+    return await page.screenshot({ clip: { x: 0, y: 0, width, height } });
   } finally {
     await ctx.close();
   }

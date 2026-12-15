@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright © 2026 Morten Øien Eriksen
-// src/vibes/vibes-quality.js – how much the Retro Vibes view draws.
+// src/vibes/vibes-quality.js – how much the Virtual Breadbin view draws.
 //
 // Pure rules, apart from retrovibes.js so they can be tested without a GPU:
 // the pixel ratio a view of a given size gets, the steps a view that cannot
@@ -58,13 +58,24 @@ const GAP_MS = 250;
 
 // Watches the view's frame times and says when to take the next step. It
 // watches until the view has kept up for a full run, or the last step is
-// reached. reset() watches again, for a scene of another cost.
+// reached. A new scene or viewport starts a fresh measurement at the current level.
 export class QualityGuard {
   constructor(steps) {
     this.steps = steps;
     this.level = 0;
-    this.settled = steps <= 1;
     this.frames = [];
+    this.width = this.height = 0;
+    this.dpr = this.maxRatio = Infinity;
+    this.reset();
+  }
+
+  resize(width, height, dpr) {
+    if (width === this.width && height === this.height && dpr === this.dpr) return;
+    this.width = width;
+    this.height = height;
+    this.dpr = dpr;
+    this.maxRatio = viewPixelRatio(width, height, dpr, Infinity);
+    this.reset();
   }
 
   // One frame took `ms`. True when the level moved.
@@ -75,13 +86,23 @@ export class QualityGuard {
     if (verdict === 'wait') return false;
     this.frames.length = 0;
     if (verdict === 'ok') { this.settled = true; return false; }
-    this.level++;
-    if (this.level >= this.steps - 1) this.settled = true;
+    this.level = this.next;
+    this.reset();
     return true;
   }
 
   reset() {
     this.frames.length = 0;
-    this.settled = this.level >= this.steps - 1;
+    // Both the display and the pixel budget can make adjacent caps identical.
+    // Skip them before sampling, without permanently lowering the cap on resize.
+    const current = this.steps[this.level];
+    const ratio = Math.min(this.maxRatio, current.ratio);
+    this.next = this.level + 1;
+    while (this.next < this.steps.length) {
+      const step = this.steps[this.next];
+      if (step.ratio < ratio || step.bloom !== current.bloom || step.extras !== current.extras) break;
+      this.next++;
+    }
+    this.settled = this.next >= this.steps.length;
   }
 }

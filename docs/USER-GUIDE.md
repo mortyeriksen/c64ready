@@ -9,6 +9,8 @@ from blank screen to running demo, start with
 [Getting Started](GETTING-STARTED.md). For what the machine can do, see
 [Features](FEATURES.md).
 
+Play RetroMorty’s [Last Light 1.3](https://mortyeriksen.itch.io/last-light) from **LOAD LIB**.
+
 <!-- gallery overview label="Theme" -->
 
 **Phosphor**
@@ -42,8 +44,8 @@ Four regions: the **header** (branding, links and **ACHIEVEMENTS**), the
 [Achievements window](GUIDE-ACHIEVEMENTS.md), docked on the right here with
 Commando Arcade loaded.
 
-The panel is two columns at the default **2X**, narrows as the picture grows,
-and is a single column at **MAX**. On a phone it moves
+The default **2.5X** picture leaves a single stack of controls beside it. A
+smaller picture can give the controls room for two columns. On a phone the panel moves
 [below the screen](GUIDE-INTERFACE.md#mobile-support). Most of it stays greyed
 out until the ROMs load and you power on.
 
@@ -55,7 +57,7 @@ out until the ROMs load and you power on.
 - **[Live Monitor](GUIDE-MONITOR.md)**: See what the C64 is doing, understand how it works and inspect captured evidence.
 - **[Media and drives](GUIDE-MEDIA.md)**: Loading programs, disks, cartridges, tapes and tunes, and the Assembly64 catalog.
 - **[Input](GUIDE-INPUT.md)**: Joysticks, mice, paddles and the keyboard and touch sticks on the two control ports.
-- **[Looks and Retro Vibes](GUIDE-LOOKS.md)**: Themes and their file format, the Retro Vibes 3D viewer, and recording what you play.
+- **[Looks and Virtual Breadbin](GUIDE-LOOKS.md)**: Themes and their file format, the Virtual Breadbin 3D viewer, and recording what you play.
 - **[Achievements](GUIDE-ACHIEVEMENTS.md)**: Achievements and high scores for games, everyone's activity, profiles, the chat, and your passkey account.
 - **[Options and setup](GUIDE-OPTIONS.md)**: Every setting in the Options dialog, and the first-run setup.
 - **[The command line](GUIDE-CLI.md)**: The `c64rdy` tool for your cassettes, cartridges and disks: convert, inspect, repair and run them in batches.
@@ -98,8 +100,8 @@ on every platform.
 | **V** | Pastes the clipboard into the C64 as keystrokes, same as **PASTE**. |
 | **F** | Opens **CRT SETTINGS** (also a button in [Options](GUIDE-OPTIONS.md#options)): the six looks and a slider for every setting behind them, remembered per look, with **Reset preset**. Drag it by its title bar. Press again, or **Esc**, to close. |
 | **Y** | Switches to the next [theme](GUIDE-LOOKS.md#themes), the same as **THEME** in Options. The status line shows which one. |
-| **Z** | Zooms the VIBES button 10x so you can watch its little demo, at your display's refresh rate. It still works as a button and opens [Retro Vibes](GUIDE-LOOKS.md#retro-vibes). Press again or **Esc** to shrink it. |
-| **X** | Opens [Retro Vibes](GUIDE-LOOKS.md#retro-vibes) in Studio mode: the 3D scene and the C64 READY. logo, nothing else. Press it again to bring the controls back. The mode is remembered between visits. |
+| **Z** | Zooms the BREADBIN button 10x so you can watch its little demo, at your display's refresh rate. It still works as a button and opens [Virtual Breadbin](GUIDE-LOOKS.md#virtual-breadbin). Press again or **Esc** to shrink it. |
+| **X** | Opens [Virtual Breadbin](GUIDE-LOOKS.md#virtual-breadbin) in Studio mode: the 3D scene and the C64 READY. logo, nothing else. Press it again to bring the controls back. The mode is remembered between visits. |
 
 Only those letters are borrowed. **Ctrl** on its own is a real C64 key and
 reaches the machine, and a text box keeps its own keys.

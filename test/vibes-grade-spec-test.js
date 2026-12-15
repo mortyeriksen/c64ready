@@ -1,4 +1,4 @@
-// The Retro Vibes view's last image stage (src/vibes/vibes-grade.js): the
+// The Virtual Breadbin view's last image stage (src/vibes/vibes-grade.js): the
 // grade (aberration, vignette, split tone, grain), on its own after three's
 // OutputPass, or merged with tone mapping and the colour space conversion in
 // one fullscreen pass for a low-power device, where LeanComposer draws the
@@ -98,4 +98,4 @@ function recorder() {
   console.log('ok  - test 3: LeanComposer draws the scene once and the canvas once');
 }
 
-console.log('\nok - vibes grade: 3 checks');
+console.log('\nok - Virtual Breadbin grade: 3 checks');

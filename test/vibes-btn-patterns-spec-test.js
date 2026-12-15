@@ -1,4 +1,4 @@
-// Spec test for the VIBES button dot field (the Field part of src/vibes/vibes-btn-fx.js).
+// Spec test for the BREADBIN button dot field (the Field part of src/vibes/vibes-btn-fx.js).
 //
 // The contract the painter relies on: every pattern is a pure function of
 // (index, count, seconds) that writes a finite point inside the unit cube into a
@@ -192,7 +192,7 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
   const btn = document.createElement('button');
   btn.id = 'btn-vibes';
-  btn.innerHTML = '<svg><linearGradient id="vibesSun"/></svg><span>VIBES</span>';
+  btn.innerHTML = '<svg><linearGradient id="vibesSun"/></svg><span>BREADBIN</span>';
   btn._rect = { left: 10, top: 20, width: 120, height: 40 };
   document.body.appendChild(btn);
   const fx = attachVibesButtonFx(btn);
@@ -379,4 +379,4 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
   console.log('ok  - the button field paints, parks and wakes; the zoom flies out and home (stand-in DOM)');
 }
 
-console.log('vibes-btn-patterns spec: PASS');
+console.log('Virtual Breadbin button patterns spec: PASS');

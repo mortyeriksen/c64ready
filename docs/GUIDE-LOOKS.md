@@ -1,19 +1,21 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- Copyright © 2026 Morten Øien Eriksen -->
-<!-- description: Themes and the theme file format, the Retro Vibes 3D viewer with its scenes, and recording video of what you play in C64 READY. -->
+<!-- description: Themes and the theme file format, the Virtual Breadbin 3D viewer with its scenes, and recording video of what you play in C64 READY. -->
 
-# Looks and Retro Vibes
+# Looks and Virtual Breadbin
 
-Themes and their file format, the Retro Vibes 3D viewer, and recording what you
+Themes and their file format, the Virtual Breadbin 3D viewer, and recording what you
 play. Part of the [User Guide](USER-GUIDE.md).
 
 ## Themes
 
 A theme sets the interface's colours and lays a faint pattern on the page
 behind the panels. **Classic** is the default, seven more are built in, and you
-can import your own. The screen, the CRT looks and Retro Vibes keep their own
-colours whatever the theme. The documentation follows your theme and its dark
-or light appearance.
+can import your own. The screen, the CRT looks and Virtual Breadbin keep their own
+colours whatever the theme. The monitor takes its corners from the theme, from
+square in GEOS to rounded in Lookout Point. **CRT OFF** and fullscreen keep
+square corners. The documentation follows your theme and its dark or light
+appearance.
 
 On a first visit, the welcome screen wears a built-in theme picked at random,
 and the app keeps it when you leave. Once your ROMs are loaded, a visual picker
@@ -59,8 +61,13 @@ right. Step through it with **Previous** and **Next**.
 <!-- /gallery -->
 
 Open the visual picker with **THEME** in [Options ▸ Theme](GUIDE-OPTIONS.md#theme).
-Choose a card and press **APPLY THEME**, or **KEEP CURRENT** to leave your look as it is.
-Imported themes appear as extra cards with their own colours and a diamond icon.
+Each card shows the theme's pattern and its **LOAD ANY** button. Click anywhere
+on the card or use the arrow keys to select it. **Dark** and **Light** preview
+the cards only. **APPLY THEME** saves the theme and keeps your appearance
+setting, including **System**. Choose **KEEP CURRENT** or press Escape to cancel.
+
+Imported themes appear as extra cards with a diamond icon. A theme with only
+one mode shows the same colours in both previews.
 
 ![Choose your look, with eight illustrated theme cards and Keep current and Apply theme buttons.](/guide/theme-picker.webp)
 
@@ -71,9 +78,7 @@ below): a theme that leaves them out exports without them, so they keep
 following its other colours as you edit.
 
 A theme file is JSON. Here is the start of one, with Classic's colours. The `…`
-lines stand for the rest. A theme only needs the colours it changes. A full
-file has 155 colours per mode (137 without the button colours and the pattern
-ink). Export Classic for a full file to edit.
+lines stand for the rest. A theme only needs the colours it changes. Each mode supports 156 colours. Export Classic to get a template to edit.
 
 ```jsonc
 {
@@ -127,11 +132,15 @@ ink). Export Classic for a full file to edit.
   `button-accent2`, `button-green`, `button-amber`, `button-red`. Left out,
   buttons use the theme's `control-bg`, `text`, `dim` and accent colours, like
   the fields.
-- **Main buttons**: **LOAD ANY**, drive 8's **LOAD** and Assembly64's
-  **EXPLORE** have a set of their own: `primary-bg`, `primary-text`,
+- **Main buttons** such as **FETCH ROMS** use `primary-bg`, `primary-text`,
   `primary-dim`, `primary-accent`, `primary-accent2`, `primary-green`,
-  `primary-amber`, `primary-red`, `primary-border`. Left out, they use the
+  `primary-amber`, `primary-red` and `primary-border`. These default to the
   button colours and the border.
+- **Equipment panels** use `panel-title` for headings and `load-bg` and
+  `load-ink` for the face and text of **LOAD ANY**. The picker shows the same
+  colours. Use `load-secondary` for **LOAD LIB**, **LOAD STATE**, drive 8's
+  **LOAD** and **BLANK**, and **EXPLORE**. These four colours follow `dim`,
+  `primary-bg`, `primary-accent2` and `button-accent2` when omitted.
 - **Stripes**: `accent-stripe` colours stripes laid over a fill, such as the
   Monitor's memory pages a captured screen was read from. Left out, it is the
   theme's `accent` at 30% opacity.
@@ -162,11 +171,17 @@ ink). Export Classic for a full file to edit.
 
 ---
 
-## Retro Vibes
+<div id="retro-vibes"></div>
 
-![The Retro Vibes 3D scene: a Commodore 64, 1541 drive and 1702 monitor on the desk of a darkened 1980s bedroom, lit by a desk lamp, with venetian blinds and a corkboard on the wall behind.](/guide/retro-vibes.webp)
+## Virtual Breadbin
 
-A full-screen 3D scene of the machine, opened with **VIBES**.
+![The Virtual Breadbin 3D scene: a Commodore 64, 1541 drive and 1702 monitor on the desk of a darkened 1980s bedroom, lit by a desk lamp, with venetian blinds and a corkboard on the wall behind.](/guide/retro-vibes.webp)
+
+In Controls, choose **BREADBIN** (or **VIRTUAL BREADBIN** on a wide panel) to see your C64 in a full-screen 3D scene.
+
+If the view slows down, Virtual Breadbin can soften the water reflections in
+IK+ Sunset and reduce the light cast by the clock and lava lamp in 80s Bedroom.
+It checks performance again when you resize the window or change scenes.
 
 When **Touch Joystick** is assigned to a control port, its stick and buttons remain
 available over the 3D scene.
@@ -179,10 +194,10 @@ available over the 3D scene.
 | **🎬** | Change the scene. |
 | **⛶** | Glides the camera to a head-on view that fills the frame with the monitor, a virtual fullscreen. From the side or behind, it swings around the monitor to its screen. Drag or scroll to break out of it. |
 | **Toast** | While achievements are on: drag a sample [toast](GUIDE-ACHIEVEMENTS.md#toasts) to where toasts should show, and its corner to size them. Click again or press **Esc** when done. |
-| **Trophies** | While a game with achievements is loaded: shows and hides the [trophy HUD](GUIDE-ACHIEVEMENTS.md#trophies-in-retro-vibes). |
+| **Trophies** | While a game with achievements is loaded: shows and hides the [trophy HUD](GUIDE-ACHIEVEMENTS.md#trophies-in-virtual-breadbin). |
 | **Fog** | In Foggy Spotlight on a computer, turns the stage smoke off and on. With it off, the beam shows as a soft cone, as on phones and tablets. It is remembered. |
 | **🥽 ENTER VR** | View in VR (shown when a headset or the WebXR emulator is available). |
-| **🥽 ENTER AR** | Put the machine on your real desk (shown on a Meta Quest and on Android phones that support AR). See [Retro Vibes in AR](#retro-vibes-in-ar). |
+| **🥽 ENTER AR** | Put the machine on your real desk (shown on a Meta Quest and on Android phones that support AR). See [Virtual Breadbin in AR](#virtual-breadbin-in-ar). |
 | **ⓘ model credit** | Shows attribution for the 3D model. |
 | **Cmd+Shift+X** / **Ctrl+Shift+X** | **Studio mode**: hides everything else in this table (the mouse pointer included) and leaves the scene alone with the C64 READY. logo, for screenshots and video. Toasts and the trophy HUD still show. The same keys bring the controls back. It is remembered, so the scene reopens the way you left it. |
 | **✕** or **Esc** | Close and return to the emulator. |
@@ -219,11 +234,18 @@ them with **Previous** and **Next**.
 
 Which model loads is set by **3D MODEL** in [Options](GUIDE-OPTIONS.md#options).
 
-### Retro Vibes in AR
+<div id="retro-vibes-in-ar"></div>
+
+### Virtual Breadbin in AR
 
 **🥽 ENTER AR** stands the C64, the 1541 and the 1702 on your own desk at their
 real size, the case 40 cm wide, with the running machine on the monitor. Walk
 around it and it stays where you put it.
+
+<figure class="portrait-shot">
+  <a href="/guide/retro-vibes-ar-on-a-desk.webp"><img src="/guide/retro-vibes-ar-on-a-desk.webp" width="1008" height="2244" loading="lazy" alt="A phone view of the C64 and 1702 monitor on a real desk, with RE-PLACE, keyboard and EXIT controls. Open the full-size screenshot."></a>
+  <figcaption>Virtual Breadbin in AR on a phone. Tap the C64 and drag sideways to turn it.</figcaption>
+</figure>
 
 | | Phone | Headset |
 | --- | --- | --- |
@@ -248,7 +270,7 @@ browser prompt, and the button becomes **⏹ STOP RECORDING**. Press stop and
 the file downloads as `c64ready-<date-and-time>.mp4`.
 
 - **It records everything on screen**, [fullscreen](GUIDE-INTERFACE.md#controls)
-  and [Retro Vibes](#retro-vibes) included. Share **"Entire Screen"** in the
+  and [Virtual Breadbin](#virtual-breadbin) included. Share **"Entire Screen"** in the
   browser's prompt for those, since a window or tab share does not follow the
   picture into fullscreen. The button lives in the side panel, so start
   recording *before* you enter those modes. To stop from inside them, use the

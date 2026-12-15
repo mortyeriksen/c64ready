@@ -79,7 +79,7 @@ const py = 420, pw = 255, pg = 20, px0 = (W - (4 * pw + 3 * pg)) / 2;
 body += text(W / 2, py - 18, 'Where you see it', { size: 15, fill: C.dim, anchor: 'middle' });
 [
   ['GAME tab', 'trophies, boards, your place'],
-  ['Trophy HUD', 'in Retro Vibes, as you play'],
+  ['Trophy HUD', 'in Virtual Breadbin'],
   ['Toasts', 'each unlock and new best'],
   ['Attract mode', 'the boards when a game ends'],
 ].forEach(([t, d], i) => {
@@ -91,7 +91,7 @@ body += text(W / 2, py - 18, 'Where you see it', { size: 15, fill: C.dim, anchor
 body += text(W / 2, H - 34, 'C64 READY.  ·  Achievements', { size: 14, fill: C.accent, anchor: 'middle', weight: 600 });
 
 const title = 'How achievements work';
-const desc = 'Four stages left to right. Load a game, and its file is matched to the game\'s set. Play, and each frame the set reads the C64\'s memory: the trophy HUD shows two trophies lit, the next one up and one out for now. Your unlocks and best scores are saved, signed in. They are shared as Trophy Hunters, high scores and activity. Below, where you see it: the GAME tab, the trophy HUD in Retro Vibes, toasts, and attract mode.';
+const desc = 'Four stages left to right. Load a game, and its file is matched to the game\'s set. Play, and each frame the set reads the C64\'s memory: the trophy HUD shows two trophies lit, the next one up and one out for now. Your unlocks and best scores are saved, signed in. They are shared as Trophy Hunters, high scores and activity. Below, where you see it: the GAME tab, the trophy HUD in Virtual Breadbin, toasts, and attract mode.';
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-labelledby="t d">
 <title id="t">${esc(title)}</title>
 <desc id="d">${esc(desc)}</desc>

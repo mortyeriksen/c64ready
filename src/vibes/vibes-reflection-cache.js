@@ -13,7 +13,7 @@
 export function cacheWaterReflection(water, excluded, hz = 30) {
   const render = water.onBeforeRender;
   const visibility = new Array(excluded.length);
-  const state = { time: 0, lastTime: -Infinity, camera: null, projection: new Float64Array(16), prerender };
+  const state = { time: 0, lastTime: -Infinity, hz, camera: null, projection: new Float64Array(16), prerender };
   const due = (renderer, camera) => {
     if (state.camera !== camera || renderer.xr.isPresenting) return true;
     const projection = camera.projectionMatrix.elements;
@@ -21,7 +21,7 @@ export function cacheWaterReflection(water, excluded, hz = 30) {
       if (state.projection[i] !== projection[i]) return true;
     }
     const elapsed = state.time - state.lastTime;
-    return !(elapsed >= 0 && elapsed < 1 / hz - 1e-9);
+    return !(elapsed >= 0 && elapsed < 1 / state.hz - 1e-9);
   };
   const refresh = (renderer, scene, camera) => {
     state.camera = camera;

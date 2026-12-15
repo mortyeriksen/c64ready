@@ -21,9 +21,9 @@ ROM management. All choices persist in this browser.
 | **🖥 CRT** | Cycles the CRT look: **ON** (basic scanlines) → **TUBE** (phosphor mask, vignette, glow) → **B&W** (monochrome tube) → **ARCADE** (bright, sharp scanlines) → **HUM** (tube with a slow rolling hum bar) → **OFF** (flat, crisp pixels). |
 | **CRT SETTINGS** | Opens the CRT settings panel (also **Cmd/Ctrl+Shift+F**). See below. |
 | **ATTRACT MODE** | Off by default, showing a simple "press power to boot" hint while the machine is off. Turn it on for the animated attract demo. |
-| **3D MODEL** | Which model **VIBES** loads: **SMALL** (default, light on memory), **AUTO** (lighter on phones and tablets, detailed 4K on desktop) or **LARGE** (always 4K). Applies next time you open VIBES. |
+| **3D MODEL SIZE** | Choose the model for [Virtual Breadbin](GUIDE-LOOKS.md#virtual-breadbin): **SMALL** (default, light on memory), **AUTO** (lighter on phones and tablets, detailed 4K on desktop) or **LARGE** (always 4K). Takes effect next time you open the viewer. |
 | **STAY AWAKE** | Keeps the screen from dimming or locking (which would pause the emulator) while a demo runs. |
-| **VIBES BUTTON FX** | On by default: a tiny demo plays inside the VIBES button, dark pixels drifting through ten 3D sine patterns. Turn it off for a plain button. |
+| **BREADBIN BUTTON FX** | On by default: a tiny demo plays inside the BREADBIN button, dark pixels drifting through ten 3D sine patterns. Turn it off for a plain button. |
 
 The CRT settings panel has the six looks and a slider for every setting behind
 them, remembered per look, plus **Reset preset**. Drag it by its title bar, and
@@ -39,8 +39,8 @@ can't keep up.
 
 | Button | What it does |
 | --- | --- |
-| **THEME** | Opens a visual picker for the eight built-in themes and any you have imported. Choose a card, then **APPLY THEME**. See [Themes](GUIDE-LOOKS.md#themes). |
-| **APPEARANCE** | **SYSTEM** (the default) follows your device's dark or light setting. **DARK** and **LIGHT** keep one. The screen, CRT looks and Retro Vibes look the same in both. The header's appearance button does the same. |
+| **THEME** | Opens a visual picker for the eight built-in themes and any you have imported. Preview the **Dark** and **Light** colours, choose a card, then **APPLY THEME**. See [Themes](GUIDE-LOOKS.md#themes). |
+| **APPEARANCE** | **SYSTEM** (the default) follows your device's dark or light setting. **DARK** and **LIGHT** keep one. The screen, CRT looks and Virtual Breadbin look the same in both. The header's appearance button does the same. |
 | **IMPORT** / **EXPORT** / **REMOVE** | Load a theme file, save the current theme as a complete file, or remove an imported theme from this browser. |
 
 ### Video
@@ -99,7 +99,7 @@ system rate makes the browser resample the SID stream, which adds a fixed lag.
 | **RECORDER** | The largest size **● RECORD** captures: **720p → 1080p** (default) **→ 1440p → 4K → NATIVE**. |
 | **RUN IN BACKGROUND** | **OFF** (default): the machine pauses when the app leaves the foreground, and resumes when it returns. **ON**: it keeps running and playing. |
 | **ACHIEVEMENTS** | **ON** (default): games with a set earn [achievements and high scores](GUIDE-ACHIEVEMENTS.md). **OFF**: nothing you load is checked. The chat still works. |
-| **TOAST** | Where [achievement toasts](GUIDE-ACHIEVEMENTS.md#toasts) show on the screen: a corner or the middle of the top or bottom border, **TOP CENTER** by default. Retro Vibes has its own, set with its toast button. |
+| **TOAST** | Where [achievement toasts](GUIDE-ACHIEVEMENTS.md#toasts) show on the screen: a corner or the middle of the top or bottom border, **TOP CENTER** by default. Virtual Breadbin has its own, set with its toast button. |
 
 See [Recording](GUIDE-LOOKS.md#recording) for how the recorder size works.
 

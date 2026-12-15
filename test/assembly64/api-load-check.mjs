@@ -30,8 +30,12 @@ export async function checkApiLoad(page, requests) {
   const waitCatalog = count => page.waitForFunction(count => document.querySelector('.mb-browser .mb-results')?.getAttribute('aria-busy') === 'false' && document.querySelectorAll('.mb-browser .mb-result').length === count, count);
   await waitCatalog(10); checkpoint('Refine cached quick search', 0);
   const search = catalog.getByLabel('Search title', { exact: true });
-  await search.fill('Sample'); await page.waitForTimeout(400);
-  checkpoint('Typing without submitting', 0);
+  await search.fill('Sa'); await page.waitForTimeout(400);
+  checkpoint('Fewer than three search characters', 0);
+  await search.fill('Sample');
+  await catalog.getByRole('listbox').waitFor();
+  assert.match(requests[0].path, /\/search\/releases\/Sample\/1$/, 'Typing requests completions only');
+  checkpoint('Title suggestions', 1);
   await search.press('Enter'); await waitCatalog(10);
   checkpoint('Submit new browser search', 1);
   await catalog.getByRole('button', { name: 'LOAD MORE ↓', exact: true }).click(); await waitCatalog(20);

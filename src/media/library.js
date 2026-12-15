@@ -18,12 +18,13 @@
 //                small records listed in bulk
 //   BLOB_STORE   <id> → ArrayBuffer                   the raw file bytes
 // Splitting metadata from the (large) blobs keeps listing the directory cheap —
-// libList() reads only META_STORE and never touches the payloads.
+// After the starter cartridge is installed, libList() reads only META_STORE.
 //
 // The public API (libList/libLoad/libSave/libDelete/libClear) is asynchronous
 // (IndexedDB is): every function returns a Promise.
 
 import { sourceMetadata } from './source-metadata.js';
+import { parseCRT } from './crt.js';
 
 const DB_NAME    = 'c64emu';
 const DB_VERSION = 1;
@@ -48,6 +49,8 @@ export const MAX_ENTRIES     = 500;                 // hard cap on cached file c
 const OLD_INDEX_KEY   = 'c64emu.lib.index';
 const OLD_BLOB_PREFIX = 'c64emu.lib.blob.';
 const MIGRATED_KEY    = 'c64emu.lib.migrated';
+const STARTER_NAME    = 'lastlight-1.3.crt';
+const STARTER_KEY     = 'c64emu.lib.starter.' + STARTER_NAME;
 
 function _b64decode(b64) {
   const str = atob(b64);
@@ -178,12 +181,41 @@ async function _migrateFromLocalStorage(db) {
   } catch {}
 }
 
+// Install the starter once, independently of subsequent removal or CLEAR ALL.
+// Only listing waits for the fetch. A failed download can retry on the next visit.
+let starterPromise;
+async function _installStarter(db) {
+  if (localStorage.getItem(STARTER_KEY)) return;
+  const response = await fetch('/' + STARTER_NAME, { signal: AbortSignal.timeout(5000) });
+  if (!response.ok) return;
+  const buf = await response.arrayBuffer();
+  if (buf.byteLength !== 65728 || parseCRT(new Uint8Array(buf)).name !== 'LAST LIGHT 1.3') return;
+
+  // Check inside the write transaction so concurrent imports and other tabs
+  // cannot be overwritten. A full library never evicts a file for the starter.
+  await _run(db, [META_STORE, BLOB_STORE], 'readwrite', tx => {
+    const store = tx.objectStore(META_STORE);
+    const request = store.getAll();
+    request.onsuccess = () => {
+      const entries = request.result;
+      if (localStorage.getItem(STARTER_KEY) || entries.length >= MAX_ENTRIES ||
+          _totalBytes(entries) + buf.byteLength > MAX_TOTAL_BYTES ||
+          entries.some(e => e.type === 'crt' && e.name.toLowerCase() === STARTER_NAME)) return;
+      store.add({ id: STARTER_NAME, name: STARTER_NAME, type: 'crt', releaseTitle: 'Last Light 1.3',
+        size: buf.byteLength, savedAt: Date.now() });
+      tx.objectStore(BLOB_STORE).add(buf, STARTER_NAME);
+    };
+  });
+  localStorage.setItem(STARTER_KEY, '1');
+}
+
 // ── Public API ──────────────────────────────────────────────────────────────
 
 /** All cached entries, newest first. Metadata only — no payload bytes. */
 export async function libList() {
   let db;
   try { db = await _db(); } catch { return []; }
+  await (starterPromise ??= _installStarter(db).catch(() => {}));
   let metas;
   try { metas = await _allMeta(db); } catch { return []; }
   return metas
@@ -234,6 +266,7 @@ export async function libClear() {
       tx.objectStore(META_STORE).clear();
       tx.objectStore(BLOB_STORE).clear();
     });
+    localStorage.setItem(STARTER_KEY, '1');
   } catch {}
 }
 

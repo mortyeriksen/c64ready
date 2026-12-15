@@ -5,7 +5,7 @@
 // Video: navigator.mediaDevices.getDisplayMedia captures whatever surface the
 // user shares (whole browser window / screen / tab). Because it records the
 // composited output rather than a specific canvas, it captures fullscreen and
-// the Retro Vibes 3D overlay for free, with no per-mode source switching. The
+// the Virtual Breadbin 3D overlay for free, with no per-mode source switching. The
 // captured frame is capped at the Options ▸ Recorder resolution (1080p by
 // default); see CAPTURE_PRESETS in recording-support.js.
 //

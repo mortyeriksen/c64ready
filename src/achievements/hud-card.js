@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright © 2026 Morten Øien Eriksen
 // src/achievements/hud-card.js — the trophy HUD as a card at the head of the
-// Achievements window's GAME tab: the vibes HUD's game block, a slot per
+// Achievements window's GAME tab: the Virtual Breadbin HUD's game block, a slot per
 // achievement and the next one under them (the boards are listed under it), in the HUD's own classes
 // (hud.js, styles-achievements.css), so a player knows it from the 3D view.
 // And every trophy under the boards as a toast in miniature.

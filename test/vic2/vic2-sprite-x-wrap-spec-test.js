@@ -596,5 +596,54 @@ function spritegap3Collision(n, m, x) {
   ok('Bauer §3.8 + spritegap3: right-border restart does not make $1F8..$1FF reachable');
 }
 
+// A nonzero multicolour pair with X expansion spans four dots. Put the
+// first two in phi1 and the other two in phi2 of the same border cycle.
+{
+  const vic = makeVic();
+  vic.lineCycleRegs[58][0x1C] = 1;
+  vic.lineCycleRegs[58][0x1D] = 1;
+  const x = CANVAS_W + 2;
+  for (const [s, offset] of [[0, 0], [1, 0], [2, 3], [3, 4]]) {
+    vic._spriteLineStarted[s] = 1;
+    vic.lineCycleSpriteDataRow[58][s] = 0;
+    vic._spriteLineRenderState[s] = vic._createSpriteRenderState(
+      0x800000, 7, x + offset, x + offset, s === 0, s === 0);
+  }
+  vic._deferCollisionCommit = true;
+  vic._offCanvasSpriteSpriteCollision(35);
+  expect(vic._collPipeE[1] === 0x07,
+    'the first and fourth dots collide, the adjacent transparent pair does not');
+  expect(vic._collLateE[1] === 0x05,
+    'only the fourth-dot collision falls in the late half of the cycle');
+  ok('Bauer §3.8: expanded multicolour border collisions retain per-dot timing');
+
+  vic._collPipeE.fill(0);
+  vic._spriteLineRenderState[0].validMask = 0x800000;
+  vic._offCanvasSpriteSpriteCollision(35);
+  expect(vic._collPipeE[1] === 0, 'a multicolour pair needs both bits valid to collide');
+  ok('a partial multicolour pair is transparent in the border');
+}
+
+// A single sprite can reach the display gap after another sprite's
+// shifter is exhausted. The gap still cancels the earlier collision.
+{
+  const vic = makeVic();
+  const x = 0x165 + 8;
+  vic.lineCycleSpriteDataRow[58][0] = -1;
+  vic._spriteLineStarted[0] = 1;
+  vic._spriteLineLeft[0] = x;
+  vic._spriteLineLastDataRow[0] = 20;
+  vic._spriteLineLastShiftReg[0] = 0x400000;
+  vic._spriteLineRenderState[0] = vic._createSpriteRenderState(0x400000, 7, x, CANVAS_W);
+  vic.regs[0x1E] = 3;
+  vic._collPipeE.fill(3);
+  vic._collLateE.fill(3);
+  vic._offCanvasSpriteSpriteCollision(35);
+  expect(vic.regs[0x1E] === 0, 'the final-row gap clears the visible $D01E latch');
+  expect(!vic._collPipeE.some(Boolean), 'the gap clears pending sprite collisions');
+  expect(!vic._collLateE.some(Boolean), 'the gap clears late-half collision tags');
+  ok('VICII/spritegap3: a lone final row still clears collisions');
+}
+
 console.log(`\n${testNo} sprite-X-wrap spec tests; ${testsFailing} fail (expose impl≠spec)`);
 if (testsFailing) process.exit(1);

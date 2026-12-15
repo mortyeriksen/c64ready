@@ -1,6 +1,6 @@
 // Attract mode (src/achievements/attract.js) in a browser, against a stub
 // engine: a posted score opens it once the score's toast has gone, centered
-// over the whole window (the vibes view while open, else the page), it shows
+// over the whole window (the Virtual Breadbin view while open, else the page), it shows
 // the board just played, then every other board the player has a result on,
 // the pages turn on their own even with the pointer resting on it, an unlock
 // soon after the post (the game plays on) calls it off, a set with a
@@ -150,7 +150,7 @@ try {
   expect(!(await isOpen(page)), 'not while the score toast shows');
   await page.waitForFunction(() => window.attract.isOpen(), null, { timeout: 5000 }).catch(() => {});
   expect(await isOpen(page), 'open once it has gone');
-  expect(await page.evaluate(() => { const r = document.querySelector('body > .ach-attract'); return !!r && getComputedStyle(r).position === 'fixed'; }), 'over the whole window while the vibes view is closed');
+  expect(await page.evaluate(() => { const r = document.querySelector('body > .ach-attract'); return !!r && getComputedStyle(r).position === 'fixed'; }), 'over the whole window while the Virtual Breadbin view is closed');
   await wait(page, 600);
   const at = await page.evaluate(() => {
     const p = document.querySelector('.ach-attract-panel').getBoundingClientRect(), s = document.querySelector('.ach-attract-scrim').getBoundingClientRect();
@@ -227,7 +227,7 @@ try {
   await wait(page, 300);
   await page.keyboard.press('Escape');
   await wait(page, 300);
-  expect(await isOpen(page), 'Esc leaves it: in Retro Vibes or fullscreen it is the browser\'s');
+  expect(await isOpen(page), 'Esc leaves it: in Virtual Breadbin or fullscreen it is the browser\'s');
   await page.keyboard.press('Space');
   await wait(page, 400);
   expect(!(await isOpen(page)), 'Space continues');
@@ -241,12 +241,12 @@ try {
   expect(!(await isOpen(page)), 'a click beside it ends it');
   ok('ending it');
 
-  // 6. In the vibes view while it is open; opening or closing it ends attract mode.
+  // 6. In the Virtual Breadbin view while it is open; opening or closing it ends attract mode.
   await page.evaluate(() => { document.getElementById('model-viewer-overlay').hidden = false; });
   await page.evaluate(() => window.attract.open(window.posted));
   await wait(page, 300);
-  expect(await page.evaluate(() => !!document.querySelector('#model-viewer-overlay > .ach-attract')), 'in the vibes view while it is open');
-  // The vibes view draws fewer frames: at ten a second its page is still typed out in time.
+  expect(await page.evaluate(() => !!document.querySelector('#model-viewer-overlay > .ach-attract')), 'in the Virtual Breadbin view while it is open');
+  // The Virtual Breadbin view draws fewer frames: at ten a second its page is still typed out in time.
   const slowVibes = await page.evaluate(async () => {
     const raf = window.requestAnimationFrame;
     window.requestAnimationFrame = (f) => setTimeout(() => f(performance.now()), 100);
@@ -262,7 +262,7 @@ try {
   await page.evaluate(() => { document.getElementById('model-viewer-overlay').hidden = true; });
   await wait(page, 400);
   expect(!(await isOpen(page)), 'closing the view ends it');
-  ok('in the vibes view while it is open');
+  ok('in the Virtual Breadbin view while it is open');
 
   // 6a. A game that plays on after its score is posted, as OutRun's second at 0 can reach a checkpoint:
   // an unlock half a second later calls attract mode off, and one in the same moment does not.

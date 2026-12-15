@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { deflateRawSync } from 'node:zlib';
-import { buildQuery, quoteText, defaultSort } from '../src/assembly64/query.js';
+import { buildQuery, quoteText, defaultSort, sortAfterEdit } from '../src/assembly64/query.js';
 import { filterDefinitions, normalizePresets, normalizeCategories, quickFilters, sortOptions } from '../src/assembly64/filters.js';
 import { fixturePresets, fixtureCategories, sampleMedia, createFixtureTransport } from './fixtures/assembly64.js';
 import { normalizeItem, normalizeFiles, normalizePage, normalizeChart } from '../src/assembly64/normalize.js';
@@ -456,4 +456,61 @@ test('Charts are not requested offline', async () => {
   const controller = new Assembly64Controller({ requestIntervalMs: 0, online: () => false, transport: async () => { calls++; return new Response('[]'); } });
   await assert.rejects(controller.getChart('games'), /Offline/);
   assert.equal(calls, 0);
+});
+
+const catalogFields = filterDefinitions(normalizePresets([
+  { type: 'date', values: ['1980', '1995', '2026'] }, { type: 'latest', values: ['1week'] },
+  { type: 'sort', values: ['year', 'rating'] }, { type: 'order', values: ['asc', 'desc'] },
+]));
+test('Exact date ordering places the release constraint after update filters and skips sort:year', () => {
+  assert.equal(buildQuery({ latest: '1week' }, { id: 'released' }, catalogFields),
+    '(latest:1week) & (date:>=1980) & (order:desc)');
+});
+test('A selected release year replaces the range and respects direction', () => {
+  assert.equal(buildQuery({ date: '1995', latest: '1week' }, { id: 'released', direction: 'asc' }, catalogFields),
+    '(latest:1week) & (date:1995) & (order:asc)');
+});
+test('A dated search can return to sources with undated files', () => {
+  assert.equal(sortAfterEdit({ id: 'released' }, {}, { repo: 'oneload' }).id, 'relevance');
+});
+test('An explicit rating choice survives changing sources', () => {
+  assert.equal(sortAfterEdit({ id: 'rating' }, {}, { repo: 'oneload' }).id, 'rating');
+});
+test('Year sorting is labelled separately from exact date ordering', () => {
+  assert.deepEqual(sortOptions(catalogFields).slice(1, 3).map(o => o.label), ['Newest (dated)', 'Release year']);
+});
+test('Catalog ratings use the average with two decimals', () => {
+  assert.equal(normalizeItem({ id: 'a', category: 1, rating: 9, siteRating: 9.56818 }).rating, 9.57);
+});
+test('An update timestamp is never displayed as a release date', () => {
+  assert.equal(normalizeItem({ id: 'a', category: 1, updated: '2026-12-11 10:00' }).date, null);
+});
+test('Competition zero resolves to its label', () => {
+  const item = normalizeItem({ id: 'a', category: 1, compo: 0 }, [], new Map([[0, 'C64 DEMO']]));
+  assert.deepEqual(item.facts, [{ label: 'Competition', value: 'C64 DEMO' }]);
+});
+test('A failed competition lookup preserves results', async () => {
+  const transport = createFixtureTransport({ delayMs: 0 });
+  const controller = new Assembly64Controller({ requestIntervalMs: 0, transport: (url, init) => {
+    if (url.endsWith('/compotypes')) return new Response('', { status: 503 });
+    if (url.includes('/aql/0/')) return Response.json([{ id: 'a', category: 1, compo: 0, place: 3 }]);
+    return transport(url, init);
+  } });
+  await controller.search();
+  assert.deepEqual(controller.state.items[0].facts, [{ label: 'Place', value: 3 }]);
+});
+test('Group suggestions preserve category zero and use a selected year', async () => {
+  const fixture = createFixtureTransport({ delayMs: 0 });
+  const urls = [];
+  const controller = new Assembly64Controller({ requestIntervalMs: 0, transport: (url, init) => {
+    if (url.endsWith('/categories')) return Response.json([{ id: 0, name: 'Samples', type: 'csdb' }]);
+    if (url.includes('/groups/')) {
+      urls.push(new URL(url).pathname);
+      return Response.json(['Oxyron', 'Oxyron', null, 'Other', 'Oxy(test)']);
+    }
+    return fixture(url, init);
+  } });
+  const matches = await controller.suggestions('group', 'Oxy', { category: 'Samples', year: '1995' }, new AbortController().signal);
+  assert.deepEqual(urls, ['/leet/search/groups/Oxy/0/1995']);
+  assert.deepEqual(matches, ['Oxyron'], 'Only distinct usable completions reach the picker');
 });

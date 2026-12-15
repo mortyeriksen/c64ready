@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright © 2026 Morten Øien Eriksen
-// src/vibes/vibes-grade.js – the Retro Vibes view's last image stage.
+// src/vibes/vibes-grade.js – the Virtual Breadbin view's last image stage.
 //
 // The grade: chromatic aberration toward the edges, a vignette, an optional
 // split tone and film grain. It runs on the finished picture, so after tone

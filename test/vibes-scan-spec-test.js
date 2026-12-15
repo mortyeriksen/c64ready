@@ -204,4 +204,4 @@ const near = (a, b, eps = 1e-6) => Math.abs(a - b) < eps;
   console.log('ok  - test 10: depth samples lie where the projection and their depth put them');
 }
 
-console.log('\nok - vibes scan rules: 10 checks');
+console.log('\nok - Virtual Breadbin scan rules: 10 checks');

@@ -1,4 +1,4 @@
-// The Retro Vibes overlay's stylesheet (src/vibes/styles-vibes.css), where it
+// The Virtual Breadbin overlay's stylesheet (src/vibes/styles-vibes.css), where it
 // costs frame time over the 3D view.
 //
 //   1. Nothing over the view blurs what is behind it. The view changes every
@@ -23,4 +23,4 @@ assert.ok(/:not\([^)]*\.model-viewer-overlay/.test(rule[1]), 'and leaves the vie
 assert.ok(/::before/.test(rule[1]) && /::after/.test(rule[1]), 'pseudo-elements included, as the page\'s rolling scanlines are one');
 console.log('ok  - test 2: the page under the view holds its animations');
 
-console.log('\nok - vibes overlay css: 2 checks');
+console.log('\nok - Virtual Breadbin overlay css: 2 checks');

@@ -1,5 +1,5 @@
 // The Your Room scene in the real app (src/vibes/vibes-scene-room.js through
-// retrovibes.js), from files dropped on the Retro Vibes viewer:
+// retrovibes.js), from files dropped on the Virtual Breadbin viewer:
 //
 //   1. The room button opens a file picker, and a scan picked on its own, or
 //      a PLY dropped that is not a trained room (the scan's own init.ply),
@@ -228,5 +228,5 @@ try {
   await vite.close();
 }
 
-console.log(failing === 0 ? `\nok - vibes room: ${testNo} checks` : `\nFAILED - vibes room: ${failing} of ${testNo} checks`);
+console.log(failing === 0 ? `\nok - Virtual Breadbin room: ${testNo} checks` : `\nFAILED - Virtual Breadbin room: ${failing} of ${testNo} checks`);
 process.exit(failing === 0 ? 0 : 1);

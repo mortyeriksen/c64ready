@@ -224,5 +224,5 @@ try {
   await vite.close();
 }
 
-console.log(failing === 0 ? `\nok - vibes scan: ${testNo} checks` : `\nFAILED - vibes scan: ${failing} of ${testNo} checks`);
+console.log(failing === 0 ? `\nok - Virtual Breadbin scan: ${testNo} checks` : `\nFAILED - Virtual Breadbin scan: ${failing} of ${testNo} checks`);
 process.exit(failing === 0 ? 0 : 1);

@@ -25,7 +25,7 @@ const ctx = await browser.newContext({ viewport: { width: 1460, height: 1180 } }
 await ctx.addInitScript(roms => {
   if (sessionStorage.getItem('panels-seeded')) return;
   sessionStorage.setItem('panels-seeded', '1');
-  for (const [key, value] of Object.entries(roms)) localStorage.setItem(key, value);
+  for (const [key, value] of Object.entries(roms)) localStorage.setItem(key, JSON.stringify({ data: value }));
   localStorage.setItem('c64emu.splashSeen', '1'); localStorage.setItem('c64emu.themePickerShown', '1'); localStorage.setItem('c64emu.achievementsPromoShown', '1'); localStorage.setItem('c64emu.installDismissed', '1');
 }, roms);
 const page = await ctx.newPage();
@@ -60,21 +60,33 @@ async function loadWithoutFlash(reload = false) {
 try {
   await loadWithoutFlash();
   if (await page.locator('#btn-setup-later').isVisible()) await page.click('#btn-setup-later');
-  assert.deepEqual(await visible(), [['status', 'controls', 'ports'], ['media', 'media-browser', 'drive8']]);
+  assert.deepEqual(await visible(), [['status', 'controls', 'media'], ['media-browser', 'ports']]);
+  assert.equal(await page.textContent('#btn-size'), 'SIZE: 2.5X', 'fresh desktops start at 2.5X');
+  assert.equal(await page.locator('.crt-bezel').evaluate(e => e.clientWidth), 960, '2.5X is 960 pixels wide');
+  assert.equal(await page.locator('#media-browser-card .expand-btn').getAttribute('aria-expanded'), 'true', 'Assembly64 starts open');
   const savedLayout = await visible();
+  const breadbin = page.getByRole('button', { name: 'Virtual Breadbin', exact: true });
+  await page.evaluate(() => document.fonts.ready);
   for (const width of [500, 660, 390, 1460]) {
     await page.setViewportSize({ width, height: 1180 });
     await page.waitForFunction(() => {
+      const wideScreen = document.body.matches('.size-25x, .size-3x') && innerWidth >= 1180;
       const width = document.querySelector('.side-panel').getBoundingClientRect().width;
-      return getComputedStyle(document.querySelector('.panel-cols')).flexDirection === (width >= 600 ? 'row' : 'column');
+      return getComputedStyle(document.querySelector('.panel-cols')).flexDirection === (!wideScreen && width >= 600 ? 'row' : 'column');
     });
     const layout = await page.evaluate(() => ({ width: document.querySelector('.side-panel').getBoundingClientRect().width, direction: getComputedStyle(document.querySelector('.panel-cols')).flexDirection }));
-    assert.equal(layout.direction, layout.width >= 600 ? 'row' : 'column', `controls use available width at viewport ${width}`);
+    assert.equal(layout.direction, width < 1180 && layout.width >= 600 ? 'row' : 'column', `controls use available width at viewport ${width}`);
     assert.deepEqual(await visible(), savedLayout, 'responsive stacking preserves saved column membership');
+    // The button's container query can settle after the panel changes direction.
+    const expectedLabel = [500, 1460].includes(width) ? 'VIRTUAL BREADBIN' : 'BREADBIN';
+    await page.waitForFunction(label => document.querySelector('#btn-vibes').innerText.trim() === label,
+      expectedLabel, { timeout: 5000 });
+    assert.ok(await breadbin.evaluate(button => button.scrollWidth <= button.clientWidth),
+      'the 3D viewer label fits without clipping');
   }
   const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   await phone.addInitScript(cache => {
-    for (const [key, value] of Object.entries(cache)) localStorage.setItem(key, value);
+    for (const [key, value] of Object.entries(cache)) localStorage.setItem(key, JSON.stringify({ data: value }));
     localStorage.setItem('c64emu.splashSeen', '1'); localStorage.setItem('c64emu.themePickerShown', '1'); localStorage.setItem('c64emu.achievementsPromoShown', '1');
   }, roms);
   const phonePage = await phone.newPage();
@@ -82,8 +94,8 @@ try {
   assert.equal(await phonePage.locator('.panel-cols').evaluate(e => getComputedStyle(e).flexDirection), 'column', 'portrait phones use the same width rule as desktop');
   await phone.close();
   await page.reload({ waitUntil: 'networkidle' });
-  assert.deepEqual(await visible(), [['status', 'controls', 'ports'], ['media', 'media-browser', 'drive8']], 'fresh visibility survives reload');
-  console.log('ok  - fresh users see the requested two-column layout');
+  assert.deepEqual(await visible(), [['status', 'controls', 'media'], ['media-browser', 'ports']], 'fresh visibility survives reload');
+  console.log('ok  - fresh users see the five default panels at 2.5X');
   if (Object.keys(roms).length !== 3) console.log('ok  - media reveals and state restoration # SKIP local C64 ROMs missing');
   else {
     await page.setInputFiles('#prg-input', { name: 'panels.reu', mimeType: 'application/octet-stream', buffer: Buffer.alloc(128 * 1024, 17) });
@@ -111,21 +123,26 @@ try {
     await page.locator('#state-list .lib-name').filter({ hasText: 'Panel controls' }).click();
     await page.waitForFunction(() => document.querySelector('#status').textContent.startsWith('State loaded'));
     const columns = await visible();
-    assert.deepEqual(columns[0], ['status', 'controls', 'ports', 'cartridge', 'reu']);
-    assert.deepEqual(columns[1], ['media', 'media-browser', 'drive8', 'datasette'], 'saved states alternate new controls across both columns');
+    assert.deepEqual(columns[0], ['status', 'controls', 'media', 'cartridge', 'reu']);
+    assert.deepEqual(columns[1], ['media-browser', 'ports', 'datasette'], 'saved states alternate new controls across both columns');
     for (const key of ['reu', 'cartridge', 'datasette']) assert.equal(await page.locator(`[data-panel="${key}"]`).evaluate(card => card.classList.contains('expanded')), true);
     assert.equal(await page.locator('[data-panel="iec"]').evaluate(card => card.classList.contains('is-panel-hidden')), true, 'unrelated panels remain hidden');
     await loadWithoutFlash(true);
     assert.deepEqual(await visible(), columns, 'automatically revealed panels stay visible after reload');
     console.log('ok  - saved states reveal all restored media controls and preserve their layout');
+    await page.setInputFiles('#prg-input', { name: 'panels.d64', mimeType: 'application/octet-stream', buffer: Buffer.from(sampleMedia('d64')) });
+    await page.waitForSelector('#diskdrive-card.expanded:visible');
+    assert.equal(await page.locator('#diskdrive-card').isVisible(), true, 'loading a disk shows the hidden Drive 8 controls');
   }
   const custom = await page.locator('.panel-col').evaluateAll(columns => columns.map(column =>
     [...column.querySelectorAll(':scope > [data-panel]')].map(card => card.dataset.panel)).reverse().map(column => column.reverse()));
   await page.evaluate(custom => {
+    localStorage.setItem('c64emu.sizeMode', '2x');
     localStorage.setItem('c64emu.panelOrder', JSON.stringify(custom));
     localStorage.setItem('c64emu.panelHidden', '["reu","cartridge","datasette"]');
   }, custom);
   await loadWithoutFlash(true);
+  assert.equal(await page.textContent('#btn-size'), 'SIZE: 2X', 'a saved 2X preference overrides the default');
   assert.deepEqual(await page.locator('.panel-col').evaluateAll(columns => columns.map(column =>
     [...column.querySelectorAll(':scope > [data-panel]')].map(card => card.dataset.panel))), custom, 'existing customized order is retained exactly');
   assert.deepEqual(await visible(), custom.map(column => column.filter(key => !['reu', 'cartridge', 'datasette'].includes(key))), 'existing customized visibility is retained exactly');

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright © 2026 Morten Øien Eriksen
-// Just enough DOM for the side-panel and VIBES-button tests to run in Node:
+// Just enough DOM for the side-panel and BREADBIN-button tests to run in Node:
 // a tree of elements with attributes, classes, a small selector engine
 // (tag, #id, .class, [attr], [attr=v], :scope, ' ' and '>' combinators),
 // event listeners with bubbling, innerHTML in both directions, rects the test

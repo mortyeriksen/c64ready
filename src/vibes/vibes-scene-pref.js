@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright © 2026 Morten Øien Eriksen
 
-// The remembered Retro Vibes scene is stored by name, so adding or removing a
+// The remembered Virtual Breadbin scene is stored by name, so adding or removing a
 // scene never moves anyone to another one. Earlier versions stored the scene's
 // position in this list, which is kept to read them.
 export const LEGACY_SCENE_ORDER = ['Synthwave', 'Starry Plain', 'Spotlight', 'Foggy Spotlight', 'IK+ Sunset', '80s Bedroom'];

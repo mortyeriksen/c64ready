@@ -26,13 +26,14 @@ const SHEETS = [
   'src/styles/styles-controls.css', 'src/styles/styles-decks.css', 'src/styles/styles-ports.css', 'src/vibes/styles-vibes.css',
   'src/styles/styles-splash.css', 'src/styles/styles-splash-themes.css', 'src/styles/styles-assembly64.css',
   'src/styles/styles-achievements.css', 'src/styles/styles-float-window.css',
+  'src/styles/styles-panel-themes.css',
 ];
 
 // Not themed: the monitor and the CRT looks drawn over the picture, the
 // scanline overlays on the logo, the collision badge and the keyboard hint on
 // the screen, the splash's per-theme colours (generated from the themes by tools/splash-themes.mjs,
 // kept current by themes-spec-test.js), video frame and scanlines, and the
-// Retro Vibes 3D scenes.
+// Virtual Breadbin 3D scenes.
 const FIXED = [
   /\.c64-monitor(?!.*fullscreen)/, /\.crt-bezel/, /\.crt-shine/, /\.crt-roll/, /#fps-counter/, /#build-stamp/,
   /#collision-indicator/, /^\.screen-hint$/, /\.logo-text( \[data-t\]::after)?$/, /\.logo-text::before/, /^(:root\[data-mode="light"\] )?body\[data-splash-theme="[a-z]+"\] #splash$/, /\.splash-inner::after/, /\.splash-media$/,
@@ -112,5 +113,8 @@ for (const { file, decls } of sheets) {
     }
   }
 }
+
+const catalogIcons = fs.readFileSync(path.join(root, 'src/assembly64/icons.js'), 'utf8');
+expect(!COLOUR.test(catalogIcons), 'Assembly64 SVGs take their colours from the theme');
 
 console.log(`ok - ${tokens.size} theme tokens; ${sheets.length} stylesheets use only tokens outside ${literals} fixed-area declarations`);

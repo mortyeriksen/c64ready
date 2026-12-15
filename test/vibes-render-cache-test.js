@@ -178,6 +178,28 @@ import { mergeStatic } from '../src/vibes/vibes-scene-common.js';
   const desk = ik.waterMirror({ fine: true, lowPower: false }), phone = ik.waterMirror({ fine: false, lowPower: true });
   assert.deepEqual(desk, { size: 1024, hz: 30 }, 'a computer keeps the sharp 30 Hz water mirror');
   assert.ok(phone.size < desk.size && phone.hz === 15, 'a low-power device gets a smaller mirror, refreshed at 15 Hz');
+
+  const target = new THREE.WebGLRenderTarget(desk.size, desk.size);
+  const group = new THREE.Group();
+  water.material.uniforms.mirrorSampler = { value: target.texture };
+  const sea = { material: water.material, onBeforeRender() { renders++; } };
+  group.userData.ikWater = sea;
+  group.userData.reflection = cacheWaterReflection(sea, [], desk.hz);
+  const reflection = group.userData.reflection;
+  sea.onBeforeRender(renderer, null, camera);
+  const before = renders;
+  ik.scene.applyQuality(group, { bloom: true, extras: true });
+  assert.equal(target.width, 512, 'the first desktop reduction quarters the mirror pixel count');
+  assert.equal(reflection.hz, 30, 'a resolution step keeps the reflection cadence');
+  sea.onBeforeRender(renderer, null, camera);
+  assert.equal(renders, before + 1, 'the resized mirror gets fresh pixels on its first frame');
+  ik.scene.applyQuality(group, { bloom: false, extras: true });
+  const reduced = renders;
+  for (let i = 1; i <= 60; i++) { reflection.time = i / 60; sea.onBeforeRender(renderer, null, camera); }
+  assert.equal(renders - reduced, 15, 'a sustained slowdown also reduces the mirror update rate');
+  ik.scene.applyQuality(group, { bloom: false, extras: false });
+  assert.equal(target.height, phone.size, 'the final mirror fits the low-power budget');
+  target.dispose();
 }
 
 {
@@ -261,4 +283,4 @@ import { mergeStatic } from '../src/vibes/vibes-scene-common.js';
   assert.equal(freed, 1, 'the baked sky is freed with the scene');
 }
 
-console.log('ok  - Retro Vibes render caches');
+console.log('ok  - Virtual Breadbin render caches');

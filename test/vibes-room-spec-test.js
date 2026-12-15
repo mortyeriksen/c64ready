@@ -225,4 +225,4 @@ function splatPly(splats, header = null) {
   console.log('ok  - test 7: the room\'s colours come from its splats');
 }
 
-console.log('\nok - vibes room rules: 7 checks');
+console.log('\nok - Virtual Breadbin room rules: 7 checks');

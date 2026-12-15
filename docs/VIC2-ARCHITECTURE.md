@@ -154,10 +154,13 @@ Timing tricks in `write()`:
 
 VIC sees a 16 KB window selected by CIA2 port A (`currentVicBank`). Helpers:
 `_vicBusRead` / `_vicRead` / `_vicReadWithBank` (char-ROM shadow at
-`$1000-$1FFF` and `$9000-$9FFF` of each bank), and `_vicMemRead`, a
+physical addresses `$1000-$1FFF` and `$9000-$9FFF`), and `_vicMemRead`, a
 *non-bus-driving* peek the renderer uses to re-read g-bytes. The silicon latches
 them at g-access time. Re-fetching at render time is an emulator convenience
 and must **not** disturb the open bus.
+Outside Ultimax, address bits A14 through A12 select character ROM when
+they equal `001`. A15 does not affect that selection. The same test applies
+to the 6569 fetch address latch when switching graphics modes.
 
 **Ultimax**: PLA table A.11 maps the upper 4 KB of active cartridge ROMH into
 the VIC's local `$3000-$3FFF` window regardless of the CIA bank, while local
@@ -582,13 +585,33 @@ code carries no alternate implementations.
   [Automatic line batching](#automatic-line-batching) below.
 
 ### Sprite interval scheduling
+At the start of a visible line, the renderer samples the eight display
+latches. If all are clear it skips sprite pixel dispatch and same-cycle X
+corrections. The two DMA checks at cycles 55 and 56 still sample the live
+enable bits independently. A display turn-on at cycle 58 admits sprites on
+that same line, including idle-fetched data at X ≥ $164. A turn-off leaves
+the line eligible so a shifter can finish its last row. After a state
+restore the renderer takes the full path until the next line.
+
+Border rollback snapshots and collision-pipe drains remain independent of
+this check. The VIC reserves the off-canvas collision buffer and a pooled
+rollback snapshot when it is constructed.
+
 During deferred replay, an unchanged sprite waits until the segment that holds
 its next horizontal output position, or until cycle 58 once its shifter is
 exhausted. A register or sprite-payload change wakes it at once. A pending
 wrap, an invalid row or an uninitialized shifter keeps per-cycle processing.
-Cycle 58 always runs the wrap and off-canvas passes, and collision drains still
-run every virtual cycle in their original order. Live rendering and tracing
-keep per-cycle dispatch for phi2 rollback.
+On lines with displayed sprites, cycle 58 runs the wrap and off-canvas passes.
+The off-canvas pass counts active shifters with a bit mask. It skips clearing
+and scanning the collision strip when fewer than two remain, except when a
+final row can clear an earlier collision. It checks opacity once per shifter
+unit and tags each overlapping dot separately for early or late visibility.
+Live rendering and tracing keep per-cycle dispatch for phi2 rollback.
+
+Each segment spans eight pixels. Integer division of the next X position
+by eight gives the segment offset from cycle 11. When resuming a sprite, the
+low bits of the pixel offset give the phase within its current unit. A unit
+spans one pixel, two with multicolour or X expansion, and four with both.
 
 ### Fetch-fed graphics
 The renderer records 40 packed graphics/matrix/color samples per line. Live

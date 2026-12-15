@@ -74,7 +74,7 @@
    ]
   },
   "vibes-guide-work": {
-   "description": "Working dir for the Retro Vibes guide shots (tools/vibes-guide-shots.mjs writes, tools/vibes-strip.mjs reads)",
+   "description": "Working dir for the Virtual Breadbin guide shots (tools/vibes-guide-shots.mjs writes, tools/vibes-strip.mjs reads)",
    "env": "C64_VIBES_GUIDE_DIR",
    "paths": [
     "investigation/ikplus-scene/guide"

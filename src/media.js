@@ -198,7 +198,8 @@ async function _renderLibrary() {
     a.name.localeCompare(b.name, undefined, { sensitivity: 'base', numeric: true })
     || a.type.localeCompare(b.type));
   const q = (libraryFilterEl?.value || '').trim().toLowerCase();
-  const list = q ? all.filter(e => e.name.toLowerCase().includes(q) || e.type.includes(q)) : all;
+  const list = q ? all.filter(e => e.name.toLowerCase().includes(q) ||
+    e.releaseTitle?.toLowerCase().includes(q) || e.type.includes(q)) : all;
   if (libraryClear)     libraryClear.style.display = all.length ? '' : 'none';
   if (libraryExport)    libraryExport.style.display = all.length ? '' : 'none';
   if (libraryFilterEl)  libraryFilterEl.style.display = all.length ? '' : 'none';
@@ -3533,7 +3534,11 @@ drive8QueueView = createDiskQueueView(drive8Queue, {
   notify: (message, type) => setStatus?.(message, type),
 });
 
-export async function queueDisks(requests) { return drive8Queue.add(requests); }
+export async function queueDisks(requests) {
+  const added = await drive8Queue.add(requests);
+  if (added > 0) revealMediaPanel?.('drive8', { onlyIfHidden: true });
+  return added;
+}
 export async function nextQueuedDisk() {
   if (drive8Queue.state.busy) return;
   try { await drive8Queue.next(); }

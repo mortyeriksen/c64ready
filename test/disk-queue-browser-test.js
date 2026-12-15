@@ -59,9 +59,12 @@ try {
     await libSave('d64', 'Disk A.d64', sampleMedia('d64'));
     await libSave('d64', 'Disk B.d64', sampleMedia('d64'));
   });
+  const drive8 = page.locator('#btn-d64-queue');
+  assert.equal(await drive8.isVisible(), false, 'Drive 8 starts hidden in a new layout');
   await page.click('#btn-library');
   await page.getByRole('button', { name: 'Queue Disk A.d64', exact: true }).click();
   await page.waitForFunction(() => document.querySelector('#btn-d64-queue').textContent === 'QUEUE (1)');
+  assert.equal(await drive8.isVisible(), true, 'the first disk queued from Library reveals Drive 8');
   await page.getByRole('button', { name: 'Queue Disk B.d64', exact: true }).click();
   await page.waitForFunction(() => document.querySelector('#btn-d64-queue').textContent === 'QUEUE (2)');
   assert.equal(await mounted(), null, 'queueing from Library does not insert a disk');
@@ -100,6 +103,8 @@ try {
   await page.keyboard.press('Escape');
   console.log('ok  - Library queues, arrows, drag-and-drop, insertion and shortcuts');
 
+  await page.locator('#diskdrive-card .panel-drag-handle').press('Delete');
+  assert.equal(await drive8.isVisible(), false, 'Drive 8 can be hidden with a populated queue');
   await page.evaluate(async () => {
     const { openDetailsDialog } = await import('/src/assembly64/details-dialog.js');
     const { createAssembly64Actions } = await import('/src/assembly64/actions.js');
@@ -117,6 +122,8 @@ try {
   assert.equal(await queueButton.getAttribute('data-tip'), 'Queue to drive 8');
   await queueButton.click();
   await page.waitForFunction(() => document.querySelector('#btn-d64-queue').textContent === 'QUEUE (3)');
+  assert.equal(await drive8.isVisible(), true, 'adding a disk from Assembly64 reveals hidden Drive 8');
+  assert.equal(await mounted(), 'Disk A.d64', 'adding to the queue keeps the inserted disk in place');
   assert.equal(await details.getByRole('button', { name: /QUEUE SELECTED/ }).count(), 0);
   await details.getByRole('button', { name: 'QUEUE', exact: true }).last().click();
   await page.waitForFunction(() => document.querySelector('#btn-d64-queue').textContent === 'QUEUE (4)');

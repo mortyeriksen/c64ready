@@ -94,7 +94,7 @@ try {
   // A game with achievements opens the window on its GAME tab by itself.
   await game.locator('h3', { hasText: 'Uridium' }).waitFor({ timeout: 15_000 });
   expect(await page.locator('#online-window').isVisible() && await page.locator('#online-tab-game').getAttribute('aria-selected') === 'true', 'loading the game opens the window on its achievements');
-  // The trophy HUD heads the tab, as in Retro Vibes: a slot per achievement, the count, the chase.
+  // The trophy HUD heads the tab, as in Virtual Breadbin: a slot per achievement, the count, the chase.
   const items = await game.locator('.ach-trophies li').count();
   const summary = await game.locator('.ach-hud-card .ach-hud-words small').textContent();
   expect(items === 22, `the tab shows every one of Uridium's 22 trophies (got ${items})`);

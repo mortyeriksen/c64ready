@@ -264,4 +264,18 @@ assert.equal(renderBody('*A screenshot caption.*').trim(), '<p class="caption"><
   console.log('ok  - test 15: the published pages determine the media to copy');
 }
 
-console.log('\nok - blog build: 15 rules');
+// ── 16. Comments cannot create asset references ──────────────────────────────
+{
+  const assets = blogAssets([
+    '<im<!-- note -->g src="media/split.png">',
+    '<!-- <img src="media/hidden.png"> --><img src="media/visible.png">',
+    '<!-- unfinished comment\n<img src="media/unfinished.png">',
+  ], '');
+  assert.ok(!assets.has('media/split.png'), 'a comment cannot join fragments into an image tag');
+  assert.ok(!assets.has('media/hidden.png'), 'ignore tags inside comments');
+  assert.ok(assets.has('media/visible.png'), 'resume scanning immediately after a closed comment');
+  assert.ok(!assets.has('media/unfinished.png'), 'an unclosed comment extends to the end of the page');
+  console.log('ok  - test 16: comments cannot create asset references');
+}
+
+console.log('\nok - blog build: 16 rules');

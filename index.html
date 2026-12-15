@@ -18,14 +18,14 @@
   <meta property="og:site_name" content="C64 READY.">
   <meta property="og:title" content="C64 READY. – Serious emulation, retro vibes.">
   <meta property="og:description" content="Nostalgia boost - Run classic C64 games, demos and SID music right in your browser.">
-  <meta property="og:image" content="https://c64ready.com/c64rdy-3d-vibes-sm-v4.png">
+  <meta property="og:image" content="https://c64ready.com/c64rdy-3d-vibes-sm-v5.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="The Commodore 64, 1541 disk drive and 1702 monitor under a single overhead spotlight in a dark room, the BASIC READY screen lighting the CRT.">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="C64 READY. – Serious emulation, retro vibes.">
   <meta name="twitter:description" content="Nostalgia boost - Run classic C64 games, demos and SID music right in your browser.">
-  <meta name="twitter:image" content="https://c64ready.com/c64rdy-3d-vibes-sm-v4.png">
+  <meta name="twitter:image" content="https://c64ready.com/c64rdy-3d-vibes-sm-v5.png">
   <!-- ?v= is bumped whenever the icon artwork changes: the browser tab-favicon
        cache and the installed-PWA icon are keyed by URL and live OUTSIDE the
        service worker, so a same-URL content swap alone won't refresh them. -->
@@ -64,6 +64,7 @@
       var mode = pinned === 'dark' || pinned === 'light' ? pinned
         : a === 'dark' || a === 'light' ? a : (dark ? 'dark' : 'light');
       var root = document.documentElement;
+      try { root.setAttribute('data-theme', localStorage.getItem('c64emu.theme') || 'classic'); } catch (e) {}
       root.setAttribute('data-mode', mode);
       root.style.colorScheme = mode;
       if (pinned === 'dark' || pinned === 'light') root.setAttribute('data-theme-modes', pinned);
@@ -86,18 +87,18 @@
        deferred module, so without this the page paints at the CSS defaults
        (2X size, basic CRT) and then pops to the saved choice on reload. This
        mirrors the c64emu.sizeMode / c64emu.crtMode logic in main.js (size
-       default = 2X = no class · CRT default = 'on' = no class); the apply()
+       default = 2.5X · CRT default = 'on' = no class); the apply()
        calls there re-affirm these idempotently and set the button labels. -->
   <script>
     (function () {
       try {
         var s = localStorage.getItem('c64emu.sizeMode');
-        if (['1x', '2x', '25x', '3x'].indexOf(s) < 0) s = '2x';   // default matches main.js
+        if (['1x', '2x', '25x', '3x', 'max'].indexOf(s) < 0) s = '25x';   // default matches main.js
         if (s !== '2x') document.body.classList.add('size-' + s);
         var c = localStorage.getItem('c64emu.crtMode');
         if (c === 'tube' || c === 'bw' || c === 'arcade' || c === 'hum' || c === 'off')
           document.body.classList.add('crt-' + c);
-      } catch (e) {}
+      } catch (e) { document.body.classList.add('size-25x'); }
     })();
   </script>
 
@@ -154,7 +155,7 @@
             <ul class="splash-chips">
               <li>Cycle-exact 6510, VIC-II and dual SIDs</li>
               <li>True 1541 drive, real fastloaders</li>
-              <li>Six themes, or bring your own</li>
+              <li><span id="splash-theme-count">8</span> themes, or bring your own</li>
               <li class="splash-chip-more">Installs as an app, plays offline</li>
             </ul>
             <div class="splash-cta-row">
@@ -175,7 +176,7 @@
                    attribute here would be fetched even behind a hidden splash. -->
               <video src="/media/c64ready-teaser.mp4?v=4" width="1280" height="720"
                 muted loop playsinline preload="none"
-                aria-label="Teaser: C64 READY. in the Retro Vibes 3D scene, loading from disk at the BASIC prompt"></video>
+                aria-label="Teaser: C64 READY. in the Virtual Breadbin 3D scene, loading from disk at the BASIC prompt"></video>
               <span class="splash-media-badge">▶ Watch it run, with sound, on YouTube</span>
             </a>
           </div>
@@ -183,14 +184,14 @@
 
         <ul class="splash-cards">
           <li class="card-hard">
-            <img src="/screens/splash-hardstuff.jpg" width="800" height="449" loading="lazy"
-              alt="Raster Time by Genesis Project: a wall of cycle-timed raster bars">
+            <img src="/screens/splash-hardstuff.jpg" width="896" height="504" loading="lazy"
+              alt="Nine by Linus Åkesson, with colourful number sprites spilling into all four borders of the C64 screen">
             <h2>Runs the hard stuff</h2>
             <p>The demos and fastloaders that stump other emulators run here, cycle for cycle.</p>
           </li>
           <li class="card-achievements">
             <img src="/screens/splash-achievements.webp" width="800" height="450" loading="lazy"
-              alt="Six game cards from the Achievements window: Commando Arcade, Uridium, Ghosts 'n Goblins, Bomb Jack, Out Run and Defender of the Crown, each with its achievements, points, players and your progress">
+              alt="Achievement progress for Commando Arcade, Uridium, Ghosts 'n Goblins, Bomb Jack, Out Run and Defender of the Crown">
             <h2>Unlock achievements</h2>
             <p>Earn achievements in C64 classics and climb their high-score tables.</p>
           </li>
@@ -345,8 +346,8 @@
                 title="Freeze emulation and audio; press again to continue." disabled>⏸ PAUSE</button>
             </div>
             <div class="btn-group btn-group-toggles u-mb-8">
-              <button class="btn btn-vibes" id="btn-vibes" title="Retro Vibes: a full-screen 3D scene of the C64. Cmd/Ctrl+Shift+X opens Studio mode."><svg class="btn-ico" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><defs><linearGradient id="vibesSun" x1="0" y1="7" x2="0" y2="17" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffd36b"/><stop offset=".55" stop-color="#ff6ad5"/><stop offset="1" stop-color="#b362c4"/></linearGradient><mask id="vibesSunMask"><rect width="24" height="24" fill="#fff"/><rect y="12.4" width="24" height="0.9" fill="#000"/><rect y="14.4" width="24" height="0.9" fill="#000"/><rect y="16.4" width="24" height="0.9" fill="#000"/></mask></defs><g stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5V4.5A1.5 1.5 0 0 1 4.5 3h4"/><path d="M15.5 3h4A1.5 1.5 0 0 1 21 4.5v4"/><path d="M21 15.5v4a1.5 1.5 0 0 1-1.5 1.5h-4"/><path d="M8.5 21h-4A1.5 1.5 0 0 1 3 19.5v-4"/></g><circle cx="12" cy="12" r="5" fill="url(#vibesSun)" mask="url(#vibesSunMask)"/></svg> VIBES</button>
-              <button class="btn" id="btn-size" title="Picture size: 1X, 2X, 2.5X, 3X (whole multiples of 384x272) or MAX to fill the width. Never stretched.">SIZE: 1X</button>
+              <button class="btn btn-vibes" id="btn-vibes" aria-label="Virtual Breadbin" title="Virtual Breadbin: a full-screen 3D scene of the C64. Cmd/Ctrl+Shift+X opens Studio mode."><svg class="btn-ico" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><defs><linearGradient id="vibesSun" x1="0" y1="7" x2="0" y2="17" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffd36b"/><stop offset=".55" stop-color="#ff6ad5"/><stop offset="1" stop-color="#b362c4"/></linearGradient><mask id="vibesSunMask"><rect width="24" height="24" fill="#fff"/><rect y="12.4" width="24" height="0.9" fill="#000"/><rect y="14.4" width="24" height="0.9" fill="#000"/><rect y="16.4" width="24" height="0.9" fill="#000"/></mask></defs><g stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5V4.5A1.5 1.5 0 0 1 4.5 3h4"/><path d="M15.5 3h4A1.5 1.5 0 0 1 21 4.5v4"/><path d="M21 15.5v4a1.5 1.5 0 0 1-1.5 1.5h-4"/><path d="M8.5 21h-4A1.5 1.5 0 0 1 3 19.5v-4"/></g><circle cx="12" cy="12" r="5" fill="url(#vibesSun)" mask="url(#vibesSunMask)"/></svg> <span class="breadbin-prefix">VIRTUAL </span>BREADBIN</button>
+              <button class="btn" id="btn-size" title="Picture size: 1X, 2X, 2.5X, 3X (whole multiples of 384x272) or MAX to fill the width. Never stretched.">SIZE: 2.5X</button>
               <button class="btn btn-fullscreen" id="btn-fullscreen" title="Enter fullscreen">⛶ FULL</button>
             </div>
             <div class="btn-group u-mb-8">
@@ -359,6 +360,39 @@
                 title="Hardware settings — VIC-II / SID / palette variants and ROM files"><span class="cog" aria-hidden="true">⚙</span> OPTIONS</button>
               <button class="btn btn-record" id="btn-record" disabled title="Record the browser window with sound to an .mp4 file"><span class="rec-dot" aria-hidden="true">●</span> RECORD</button>
             </div>
+          </div>
+
+          <!-- Media load -->
+          <div class="panel-card" id="media-load-card" data-panel="media">
+            <div class="panel-card-header">
+              <h2>Media load</h2>
+            </div>
+            <div class="btn-group u-mb-8">
+              <button class="btn btn-prg btn-primary" id="btn-prg"
+                title="Load any C64 file: .prg, .d64, .d71, .d81, .g64, .nbz, .crt, .tap, .t64, .sid, .wav, .dmp or .reu. Powers the machine on if it is off, as dropping a file on the screen does.">▶ LOAD ANY</button>
+              <input type="file" id="prg-input" accept=".prg,.d64,.d71,.d81,.g64,.nbz,.crt,.tap,.t64,.sid,.wav,.dmp,.reu">
+              <button class="btn" id="btn-library"
+                title="Open your library of saved files.">📂 LOAD LIB</button>
+            </div>
+            <div class="btn-group">
+              <button class="btn" id="btn-load-state"
+                title="Restore a saved state; import and export state files.">📂 LOAD
+                STATE</button>
+              <button class="btn" id="btn-save-state" disabled
+                title="Freeze the whole machine, media included, into a named slot in this browser.">💾 SAVE
+                STATE</button>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="panel-col" data-col="1">
+          <div class="panel-card expanded" id="media-browser-card" data-panel="media-browser" data-persist-expanded="media-browser">
+            <div class="panel-card-header">
+              <h2>Assembly64</h2>
+              <button class="expand-btn" aria-label="Toggle Assembly64" aria-controls="media-browser-body">▼</button>
+            </div>
+            <div class="panel-body" id="media-browser-body"></div>
           </div>
 
           <!-- Control Port -->
@@ -429,41 +463,8 @@
             </div>
           </div>
 
-        </div>
-
-        <div class="panel-col" data-col="1">
-          <!-- Media load -->
-          <div class="panel-card" id="media-load-card" data-panel="media">
-            <div class="panel-card-header">
-              <h2>Media load</h2>
-            </div>
-            <div class="btn-group u-mb-8">
-              <button class="btn btn-prg btn-primary" id="btn-prg"
-                title="Load any C64 file: .prg, .d64, .d71, .d81, .g64, .nbz, .crt, .tap, .t64, .sid, .wav, .dmp or .reu. Powers the machine on if it is off, as dropping a file on the screen does.">▶ LOAD ANY</button>
-              <input type="file" id="prg-input" accept=".prg,.d64,.d71,.d81,.g64,.nbz,.crt,.tap,.t64,.sid,.wav,.dmp,.reu">
-              <button class="btn" id="btn-library"
-                title="Files you have loaded before, cached in this browser.">📂 LOAD LIB</button>
-            </div>
-            <div class="btn-group">
-              <button class="btn" id="btn-load-state"
-                title="Restore a saved state; import and export state files.">📂 LOAD
-                STATE</button>
-              <button class="btn" id="btn-save-state" disabled
-                title="Freeze the whole machine, media included, into a named slot in this browser.">💾 SAVE
-                STATE</button>
-            </div>
-          </div>
-
-          <div class="panel-card expanded" id="media-browser-card" data-panel="media-browser" data-persist-expanded="media-browser">
-            <div class="panel-card-header">
-              <h2>Assembly64</h2>
-              <button class="expand-btn" aria-label="Toggle Assembly64" aria-controls="media-browser-body">▼</button>
-            </div>
-            <div class="panel-body" id="media-browser-body"></div>
-          </div>
-
           <!-- Disk drive -->
-          <div class="panel-card expanded" id="diskdrive-card" data-panel="drive8" data-persist-expanded="diskdrive">
+          <div class="panel-card expanded is-panel-hidden" id="diskdrive-card" data-panel-default-hidden data-panel="drive8" data-persist-expanded="diskdrive">
             <div class="panel-card-header">
               <h2>Disk drive 8</h2>
               <button class="expand-btn" title="Expand" aria-label="Toggle Disk drive 8">▼</button>
@@ -777,10 +778,10 @@
     </div>
   </div>
 
-  <!-- VIBES button at 10x (Cmd+Shift+Z / Ctrl+Shift+Z) — vibes-btn-fx.js clones the live button into
+  <!-- BREADBIN button at 10x (Cmd+Shift+Z / Ctrl+Shift+Z) — vibes-btn-fx.js clones the live button into
        #vibes-zoom-stage and scales it, so its pixel demo can be watched big. -->
   <div class="modal-backdrop vibes-zoom-modal" id="vibes-zoom-modal" hidden>
-    <div class="vibes-zoom-dialog" role="dialog" aria-modal="true" aria-label="VIBES button at 10x">
+    <div class="vibes-zoom-dialog" role="dialog" aria-modal="true" aria-label="Virtual Breadbin button at 10x">
       <div class="vibes-zoom-stage" id="vibes-zoom-stage"></div>
       <button class="dialog-close vibes-zoom-close" type="button" id="btn-vibes-zoom-close"
         title="Close the zoom (Esc, or Cmd+Shift+Z / Ctrl+Shift+Z)" aria-label="Close"></button>
@@ -810,7 +811,7 @@
           <button class="btn" id="btn-wakelock-toggle"
             title="Keep the screen awake while a demo runs.">STAY AWAKE: ON</button>
           <button class="btn" id="btn-vibes-fx"
-            title="Animate the VIBES button with its pixel demo. Off for a plain button.">VIBES BUTTON FX: ON</button>
+            title="Animate the Virtual Breadbin button with its pixel demo. Off for a plain button.">BREADBIN BUTTON FX: ON</button>
           <button class="btn" id="btn-panel-order-reset"
             title="Restore the original card order and bring back hidden cards.">RESET PANELS</button>
         </div>
@@ -895,7 +896,7 @@
             title="Achievements and high scores for games that have them. Off, nothing loaded is looked at and the machine runs without them. The chat stays.">ACHIEVEMENTS:
             ON</button>
           <button class="btn" id="btn-toast-pos"
-            title="Where achievement and score toasts show on the screen: a corner or the middle of the top or bottom border. In Retro Vibes the toast button under the framer drags one anywhere.">TOAST: TOP CENTER</button>
+            title="Where achievement and score toasts show on the screen: a corner or the middle of the top or bottom border. In Virtual Breadbin the toast button under the framer drags one anywhere.">TOAST: TOP CENTER</button>
         </div>
       </div>
 
@@ -1028,7 +1029,7 @@
           aria-label="Filter loaded files" autocomplete="off" spellcheck="false">
         <button class="dialog-close" type="button" id="btn-library-close" aria-label="Close"></button>
       </div>
-      <p class="library-hint">Files you've loaded before, cached in this browser. Click a name to load it, or click QUEUE to add a disk to the drive 8 queue.</p>
+      <p class="library-hint">Click a name to load it, or click QUEUE to add a disk to the drive 8 queue.</p>
       <div class="library-list dialog-scroll" id="library-list"></div>
       <p class="library-empty" id="library-empty" hidden>
         No cached files yet. Load a .PRG, .D64, .D71, .D81, .G64, .CRT, .TAP, .T64, .SID, .WAV or .DMP and it'll show up here.
@@ -1281,7 +1282,7 @@
       stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path
       d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg><span class="chat-badge" hidden></span></button>
 
-  <!-- Retro Vibes — 3D model viewer (opened by the 🌇 Retro Vibes button). Fills
+  <!-- Virtual Breadbin — 3D model viewer (opened by the 🌇 Virtual Breadbin button). Fills
        the browser window; the Three.js canvas is injected into .model-viewer-stage.
        Cmd+Shift+X / Ctrl+Shift+X strips it to the model and the logo (.studio). -->
   <div class="model-viewer-overlay" id="model-viewer-overlay" hidden aria-hidden="true">
@@ -1350,7 +1351,7 @@
       alt="C64 READY." aria-hidden="true">
   </div>
 
-  <!-- Retro Vibes AR (the 🥽 ENTER AR button): the WebXR DOM overlay a phone
+  <!-- Virtual Breadbin AR (the 🥽 ENTER AR button): the WebXR DOM overlay a phone
        shows over the camera view. The touch joystick, the keyboard input and
        the model credit move in here for the session. -->
   <div class="model-viewer-ar-overlay" id="ar-overlay" hidden>

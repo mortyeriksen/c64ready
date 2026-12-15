@@ -9,7 +9,7 @@ export async function createGuideContext(browser, options, { roms = true } = {})
   const cache = {};
   for (const [slot, asset] of Object.entries({ kernal: 'kernal', basic: 'basic', charRom: 'chargen', drive1541: 'drive1541' })) {
     const file = roms && assetPath(asset);
-    if (file) cache[`c64emu.rom.${slot}`] = fs.readFileSync(file).toString('base64');
+    if (file) cache[`c64emu.rom.${slot}`] = JSON.stringify({ data: fs.readFileSync(file).toString('base64') });
   }
   await context.addInitScript(roms => {
     for (const [key, value] of Object.entries(roms)) localStorage.setItem(key, value);

@@ -1,4 +1,4 @@
-// A mock WebXR device for the Retro Vibes AR browser tests, installed into a
+// A mock WebXR device for the Virtual Breadbin AR browser tests, installed into a
 // page with `context.addInitScript(mockXr, mode)`: it runs in the page, so it
 // may use nothing from this module's scope.
 //

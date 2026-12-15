@@ -58,7 +58,7 @@ The Datasette has a scope that draws the signal under the tape head as it
 plays. Load any tape, power on, press **▶ PLAY**, and open it from the
 waveform button beside the card title:
 
-![The Tape signal dialog: a green square wave of varying pulse widths on a graticule, reading PLAYING at the bottom left and "43 pulses · 20 ms window · 384–688 cycles" at the right.](/guide/tape-scope.webp)
+![The Tape signal dialog shows a square wave with pulses ranging from 384 to 688 cycles over 20 ms.](/guide/tape-scope.webp)
 
 The window shows about 20 ms of tape, and the readout under it counts the
 pulses and gives the shortest and longest in cycles. On a KERNAL tape it

@@ -95,6 +95,9 @@ export function createFixtureTransport({ delayMs = 80 } = {}) {
     const url = new URL(address);
     const path = url.pathname;
     const json = value => new Response(JSON.stringify(value), { headers: { 'content-type': 'application/json' } });
+    if (path.includes('/releases/')) return json(fixtureItems.map(item => item.name));
+    if (path.includes('/groups/')) return json(['C64 READY']);
+    if (path.includes('/handles/')) return json(['Lab']);
     if (path.endsWith('/presets')) return json(fixturePresets);
     if (path.endsWith('/categories')) return json(fixtureCategories);
     // A chart lists references, best first, with the CSDb visitors' average.
@@ -106,6 +109,7 @@ export function createFixtureTransport({ delayMs = 80 } = {}) {
         if (key === 'sort' || key === 'order') return true;
         if (key === 'category') return value !== 'demos' || item.kind === 'Demo';
         if (key === 'rating') return item.rating >= Number(value.replace('>=', ''));
+        if (key === 'file') return item.files.some(file => file.path.includes(value));
         if (key === 'type') return item.files.some(f => f.id === value);
         const field = { subcat: 'kind', repo: 'source', event: 'event' }[key] || key;
         return String(item[field] || '').toLowerCase().includes(value.toLowerCase());

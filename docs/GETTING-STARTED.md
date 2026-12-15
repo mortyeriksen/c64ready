@@ -59,9 +59,9 @@ on. You can add the optional 1541 ROM through the VICE or upload tab. You only
 do this once, since the ROMs stay in your browser. **⚙ OPTIONS ▸ ROM Files**
 shows or clears them. See [Specifications](SPECIFICATIONS.md) on revisions.
 
-Once the ROMs are ready, **Choose your look** appears once. Pick a card and
-press **APPLY THEME**, or **KEEP CURRENT**. You can reopen it from
-**Options ▸ Theme** at any time.
+When your ROMs are ready, **Choose your look** appears once. Try **Dark** and
+**Light** to preview the colours. Pick a card and press **APPLY THEME**, or
+**KEEP CURRENT**. Reopen the picker from **Options ▸ Theme** at any time.
 
 ![The theme picker with eight illustrated cards, from Phosphor and Classic to Art Deco and Lookout Point.](/guide/theme-picker.webp)
 
@@ -129,7 +129,7 @@ and moves the whole [library](GUIDE-MEDIA.md#library-dialog) between browsers.
 
 ### Discover demos, intros and music with Assembly64
 
-The **Assembly64** card, open by default at the top of the right column,
+The **Assembly64** card, open by default below Media Load,
 explores demos, intros, music, graphics and diskmags:
 
 1. Demos is selected to start with. Type a demo title, or a favorite scene group
@@ -209,10 +209,12 @@ freeze.
 
 On the [Controls](GUIDE-INTERFACE.md#controls) card, **SIZE** cycles
 **1X / 2X / 2.5X / 3X / MAX** and **⛶ FULL** goes fullscreen, always keeping the
-C64's own proportions. **VIBES** opens
-[Retro Vibes](GUIDE-LOOKS.md#retro-vibes) full-screen: a 3D C64 whose TV plays the
-live picture, with **🎬** to cycle scenes and **🥽 Enter VR** if you have a
-headset.
+C64's own proportions.
+
+Choose [**VIRTUAL BREADBIN**](GUIDE-LOOKS.md#virtual-breadbin) (**BREADBIN** on
+narrow panels) to see the live picture on a 3D monitor. Use **🎬** to switch
+scenes, **🥽 Enter VR** for a headset or [**🥽 Enter AR**](GUIDE-LOOKS.md#virtual-breadbin-in-ar)
+to put the C64 on your desk.
 
 In [⚙ OPTIONS](GUIDE-OPTIONS.md#options):
 

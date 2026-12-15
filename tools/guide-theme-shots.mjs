@@ -71,14 +71,18 @@ async function sideBySide(dark, light) {
 
 console.log(`\nTheme gallery → ${OUT}\n  base=${BASE}`);
 for (const theme of THEMES) {
+  const overview = capture(theme, 'dark', true).catch(error => ({ error }));
   if (!OVERVIEW_ONLY) try {
-    const info = saveGuideShot(await sideBySide(await capture(theme, 'dark'), await capture(theme, 'light')), OUT, `theme-${theme}`);
+    const [dark, light] = await Promise.all([capture(theme, 'dark'), capture(theme, 'light')]);
+    const info = saveGuideShot(await sideBySide(dark, light), OUT, `theme-${theme}`);
     console.log('  ✓', shotLabel(`theme-${theme}`, info));
   } catch (e) {
     console.error('  ✗', `theme-${theme}`, '—', e.message.split('\n')[0]);
   }
   try {
-    const info = saveGuideShot(await capture(theme, 'dark', true), OUT, `overview-${theme}`);
+    const image = await overview;
+    if (image.error) throw image.error;
+    const info = saveGuideShot(image, OUT, `overview-${theme}`);
     console.log('  ✓', shotLabel(`overview-${theme}`, info));
   } catch (e) {
     console.error('  ✗', `overview-${theme}`, '—', e.message.split('\n')[0]);

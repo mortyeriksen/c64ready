@@ -14,7 +14,7 @@ catalog. Part of the [User Guide](USER-GUIDE.md).
 | Button | What it does |
 | --- | --- |
 | **▶ LOAD ANY** | Picks any C64 file (`.prg`, `.d64`, `.d71`, `.d81`, `.g64`, `.nbz`, `.crt`, `.tap`, `.t64`, `.sid`, `.wav`, `.dmp` or `.reu`) and does the right thing with it. With the machine off, it powers it on first, as dropping a file on the screen does. |
-| **📂 LOAD LIB** | Opens the [Library dialog](#library-dialog) of files you've loaded before, cached in this browser. |
+| **📂 LOAD LIB** | Opens the [Library dialog](#library-dialog) with Last Light 1.3 and the files you have cached in this browser. |
 | **📂 LOAD STATE** | Opens the [Save states dialog](#save-states-dialog) to restore a frozen machine. It also imports and exports state files. |
 | **💾 SAVE STATE** | Freezes the *whole* machine (RAM, every chip register, and whatever disk / tape / cartridge is inserted) into a named slot stored in this browser (browse them later with LOAD STATE). |
 
@@ -51,9 +51,12 @@ dialog is empty, with just an **IMPORT** button:
 
 ### Library dialog
 
-![The Library dialog listing three cached disk images, each with a D64 type badge, its filename, size and load time and a ✕ remove button, with a filter box and the IMPORT / EXPORT / CLEAR ALL buttons.](/guide/library-loaded.webp)
+![The Library with Last Light 1.3 and three disk images. Each disk has a QUEUE button.](/guide/library-loaded.webp)
 
-Opened with **📂 LOAD LIB**. Every `.PRG` / `.D64` / `.CRT` / `.TAP` / `.T64` / `.SID` / `.WAV` / `.DMP` you open is
+**📂 LOAD LIB** includes [Last Light 1.3](https://mortyeriksen.itch.io/last-light).
+If you remove it, it stays removed.
+
+Every `.PRG` / `.D64` / `.CRT` / `.TAP` / `.T64` / `.SID` / `.WAV` / `.DMP` you open is
 cached here so you can reload it without picking it from disk again. Each row is
 tagged with its file type and shows the name, size and when you loaded it.
 
@@ -68,19 +71,21 @@ media selected from ZIP archives. Saved files can be loaded again offline.
 
 | Control | What it does |
 | --- | --- |
-| **Filter…** | Filters the list by name. |
+| **Filter…** | Filters the list by filename, title or file type. |
 | *List item* | Click to load that file again. From the keyboard the list is one Tab stop: **↑** / **↓** move between files, **←** / **→** reach a file's QUEUE and ✕ buttons, and **Enter** loads. |
 | **📥 IMPORT** | Imports a `.rdy` library archive. |
 | **📤 EXPORT** | Exports your library to a `.rdy` file (to move it to another browser / device). |
 | **🗑 CLEAR ALL** | Removes every cached file (asks first). |
 
-Before you've loaded anything the list is empty, with just an **IMPORT** button:
+After **CLEAR ALL**, you can still use **IMPORT** to restore an exported library.
 
-![The empty Library dialog before any file has been cached.](/guide/library.webp)
+![The empty Library after CLEAR ALL.](/guide/library.webp)
 
 ---
 
 ## Disk drive 8
+
+Load or queue a disk to show Drive 8, or open **+** and choose **Disk drive 8**.
 
 ![Disk drive 8 with a disk inserted: LOAD, BLANK, EJECT, write-protect, FORMAT and EXPORT buttons, a TDE toggle, INSERT FIRST and QUEUE controls, the disk name, and the directory listing with a magnifier button.](/guide/drive8-loaded.webp)
 
@@ -521,7 +526,7 @@ tape *is* a square wave, so the trace is the signal itself, read from the
 Both are greyed out until there is a tape in the deck and the machine is on,
 since until then there is no signal to hear or see.
 
-![The Tape signal dialog: a green square wave of varying pulse widths on a graticule, reading PLAYING at the bottom left and "43 pulses · 20 ms window · 384–688 cycles" at the right.](/guide/tape-scope.webp)
+![The Tape signal dialog shows a square wave with pulses ranging from 384 to 688 cycles over 20 ms.](/guide/tape-scope.webp)
 
 The window is about 20 ms of tape, and the readout under it says what the deck
 is doing and what has just gone past: how many pulses, and the shortest and
@@ -553,7 +558,7 @@ by a loader that isn't known yet says so instead of listing anything.
 
 ## Playing a .sid tune
 
-![The C64 SID player running Double Dragon with two stacked oscilloscope traces and blue SID1 ENV 3 and SID2 ENV 3 bars](/guide/sid-player.webp)
+![The C64 SID player running Phat Frog with two stacked oscilloscope traces and blue SID1 ENV 3 and SID2 ENV 3 bars](/guide/sid-player.webp)
 
 A `.sid` is a tune, not a program, so C64 READY. wraps one around it: a small
 6502 player goes in front of the file. The C64 then runs the tune's own driver
@@ -596,9 +601,8 @@ Explore the C64 demoscene: demos, intros, music, graphics, diskmags and the
 people who make them. Find a production by title, browse a group's releases,
 or discover something new in the catalog.
 
-Assembly64 starts open at the top of the right column, and Media load sits
-below Control Ports in the left column. If you've arranged the panels yourself,
-your layout wins.
+Assembly64 starts open below Media Load. If you have arranged the panels
+yourself, your layout wins.
 
 ### Quick search
 
@@ -619,9 +623,16 @@ your layout wins.
 
 ![The Assembly64 Browser showing demo search results for Group / producer lft.](/guide/assembly64-browser.webp)
 
-- **EXPLORE** opens the **Assembly64 Browser** with Demos sorted by Newest.
-  It starts fresh, separate from the quick search.
-- Search by title or group/producer, then adjust type, source and sorting.
+- **EXPLORE** starts fresh with the newest dated demos. Choose **Relevance**
+  to include releases with no date. Changing the title, type, source or update
+  period switches **Newest (dated)** back to **Relevance**.
+- Type three characters of a title, group or artist for suggestions. Click one
+  or use **↑** / **↓** and **Enter**. **Escape** dismisses the suggestions.
+- On a phone, tap **Refine search** to show the filters.
+- Filter by file format, release year and minimum rating. **Recently updated**
+  finds catalog changes, including older releases added this week.
+- Results show the release date, rating, party, competition and placing when
+  available. Click a filter above the list to remove it.
 - **ADVANCED** has more filters and shares the browser's search. **SHOW
   RESULTS** applies them and **Reset** clears them.
 - **LOAD MORE** adds ten results.

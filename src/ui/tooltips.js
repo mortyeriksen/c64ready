@@ -68,7 +68,7 @@ function hide() {
 function show(el) {
   const text = el.dataset.tip;
   if (!text || !el.isConnected) return;
-  // Retro Vibes fullscreens its own overlay, and only that subtree is painted —
+  // Virtual Breadbin fullscreens its own overlay, and only that subtree is painted —
   // the bubble has to live inside whatever is fullscreen at the time.
   const host = document.fullscreenElement || document.body;
   if (tip.parentNode !== host) host.appendChild(tip);

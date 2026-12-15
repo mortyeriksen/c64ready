@@ -1,4 +1,4 @@
-// The remembered Retro Vibes scene (src/vibes/vibes-scene-pref.js): stored by
+// The remembered Virtual Breadbin scene (src/vibes/vibes-scene-pref.js): stored by
 // name, and a position stored by an earlier version still opens the scene it
 // meant, though scenes have since been removed and the rest moved up.
 
@@ -43,4 +43,4 @@ assert.equal(listed.length, names.length, 'the scene list has the scenes this te
 assert.match(viewer, /this\._sceneLabelShown = true;\s*this\._setLoading\('LOADING SCENE…'\);\s*this\._readyScene\(\)\.then\(\(current\) => \{ if \(current\) this\._disarmSceneLabel\(\); \}\);/,
   'the first scene\'s LOADING SCENE label is cleared by whichever scene becomes ready');
 
-console.log('ok  - vibes scene memory: by name, legacy positions map to the scenes they meant, removed Spotlight opens Foggy Spotlight, a quick first switch clears the loading label');
+console.log('ok  - Virtual Breadbin scene memory: by name, legacy positions map to the scenes they meant, removed Spotlight opens Foggy Spotlight, a quick first switch clears the loading label');

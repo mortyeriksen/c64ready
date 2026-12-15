@@ -19,9 +19,9 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const columns = panelHtml.split(/<div class="panel-col" data-col="\d">/).slice(1)
     .map(column => [...column.matchAll(/<div class="panel-card[^>]*data-panel="([^"]+)"[^>]*>/g)]);
   const visible = columns.map(column => column.filter(match => !match[0].includes('data-panel-default-hidden')).map(match => match[1]));
-  expect(same(visible, [['status', 'controls', 'ports'], ['media', 'media-browser', 'drive8']]), 'fresh users see the requested three panels in each column');
+  expect(same(visible, [['status', 'controls', 'media'], ['media-browser', 'ports']]), 'a fresh layout shows five panels in reading order');
   const optional = columns.flat().filter(match => match[0].includes('data-panel-default-hidden')).map(match => match[1]);
-  expect(same(optional, ['drive9', 'iec', 'cartridge', 'datasette', 'reu', 'userport']), 'optional device panels start hidden');
+  expect(same(optional, ['drive8', 'drive9', 'iec', 'cartridge', 'datasette', 'reu', 'userport']), 'optional device panels start hidden');
 }
 
 // Mirrors the authored layout in index.html, so the fixture reads like the real

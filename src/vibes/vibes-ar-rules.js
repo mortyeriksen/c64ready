@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright © 2026 Morten Øien Eriksen
-// src/vibes/vibes-ar-rules.js – the pure rules behind Retro Vibes AR mode.
+// src/vibes/vibes-ar-rules.js – the pure rules behind Virtual Breadbin AR mode.
 //
 // Kept apart from vibes-ar.js (which needs three.js and a WebXR session) so the
 // rules can be tested in Node: the real-size scale, which detected plane is the

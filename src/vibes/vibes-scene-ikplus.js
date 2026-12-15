@@ -219,6 +219,17 @@ export const scene = {
     grade: { aberration: 0.0002, vignette: 0.18, grain: 0.008, split: 0.46, shadow: [0.8, 0.92, 1.16], highlight: [1.08, 0.98, 0.84] },
     fog: { color: 0x28172f, near: 5, far: 68 },
     shadowHz: 10,   // only the maple's slow sway moves a caster
+    applyQuality(g, plan) {
+      // Reduce only the offscreen mirror. The ripples still move every frame.
+      const { ikWater, reflection } = g.userData;
+      const target = ikWater.material.uniforms.mirrorSampler.value.renderTarget;
+      const size = plan.extras ? 512 : 256;
+      if (target.width > size) {
+        target.setSize(size, size);
+        reflection.lastTime = -Infinity;   // the resized texture is empty
+      }
+      if (!plan.bloom) reflection.hz = 15;
+    },
     bg: [[0, '#12081f'], [1, '#2a0e3f']],
     build(g, { sphere, box, lowPower }) {
       const R = sphere.radius, cx = sphere.center.x, cy = sphere.center.y, cz = sphere.center.z, gy = box.min.y;

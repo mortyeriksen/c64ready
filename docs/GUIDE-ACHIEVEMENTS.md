@@ -4,7 +4,7 @@
 
 # Achievements
 
-![How achievements work, in four steps: load a game and its file is matched to the game's set, play while each frame the set reads the C64's memory, your unlocks and best scores are saved, and they are shared as Trophy Hunters, high scores and activity. Below, where you see it: the GAME tab, the trophy HUD in Retro Vibes, toasts and attract mode.](/guide/achievements-overview.svg)
+![How achievements work, in four steps: load a game and its file is matched to the game's set, play while each frame the set reads the C64's memory, your unlocks and best scores are saved, and they are shared as Trophy Hunters, high scores and activity. Below, where you see it: the GAME tab, the trophy HUD in Virtual Breadbin, toasts and attract mode.](/guide/achievements-overview.svg)
 
 Some games have achievements: goals like clearing a level or passing a score.
 Each one unlocks the moment you reach it, and your best score goes on the
@@ -51,7 +51,7 @@ instead.
 
 The **GAME** tab shows:
 
-- **The trophy HUD**, as in [Retro Vibes](#trophies-in-retro-vibes): a slot per
+- **The trophy HUD**, as in [Virtual Breadbin](#trophies-in-virtual-breadbin): a slot per
   achievement with the next one marked, and your points. Under the slots, the
   next one's name, what it takes and its points.
 - **The high-score screens**, in the game's own style, with your row
@@ -92,14 +92,16 @@ points. A new best is stamped **BEST**. A new first place, or the unlock that
 completes a game, turns the toast to gold.
 
 Options ▸ Other ▸ **TOAST** places them on the screen, top center by default.
-In [Retro Vibes](GUIDE-LOOKS.md#retro-vibes) its toast button lets you drag one
+In [Virtual Breadbin](GUIDE-LOOKS.md#virtual-breadbin) its toast button lets you drag one
 anywhere and resize it. The browser remembers both.
 
-![Retro Vibes' IK+ Sunset with Commando Arcade in play on the TV, and a new first place toast at the top: turned to gold with a crown, stamped #1, PETSCII hearts, diamonds, spades and stars showering from it.](/guide/vibes-toast.webp)
+![IK+ Sunset in Virtual Breadbin with Commando Arcade in play on the TV, and a new first place toast at the top: turned to gold with a crown, stamped #1, PETSCII hearts, diamonds, spades and stars showering from it.](/guide/vibes-toast.webp)
 
-### Trophies in Retro Vibes
+<div id="trophies-in-retro-vibes"></div>
 
-While a game with achievements is loaded, [Retro Vibes](GUIDE-LOOKS.md#retro-vibes)
+### Trophies in Virtual Breadbin
+
+While a game with achievements is loaded, [Virtual Breadbin](GUIDE-LOOKS.md#virtual-breadbin)
 shows a trophy HUD: a slot per achievement and the next player to pass, on
 a running speedrun when there is one. Its trophy button shows and hides it.
 
@@ -117,7 +119,7 @@ A challenge, such as a stage without a crash, goes out when you can no longer
 earn it this time: its slot powers down and its card is stamped **OUT**. It
 comes back when you can try again.
 
-![Retro Vibes' IK+ Sunset with Commando Arcade in play on the TV. The trophy HUD runs along the foot: the game's icon and points, a slot per achievement with five lit and the next one marked, and the chase with the best score, fourth place and the next player to pass. An unlock toast lands at the top.](/guide/vibes-hud.webp)
+![IK+ Sunset in Virtual Breadbin with Commando Arcade in play on the TV. The trophy HUD runs along the foot: the game's icon and points, a slot per achievement with five lit and the next one marked, and the chase with the best score, fourth place and the next player to pass. An unlock toast lands at the top.](/guide/vibes-hud.webp)
 
 ### Attract mode
 

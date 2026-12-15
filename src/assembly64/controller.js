@@ -2,7 +2,7 @@
 // Copyright © 2026 Morten Øien Eriksen
 import { createAssembly64Api } from './api.js';
 import { filterDefinitions, normalizeCategories, normalizePresets } from './filters.js';
-import { buildQuery, defaultQuery, defaultSort, validateSearchState } from './query.js';
+import { buildQuery, defaultQuery, defaultSort, quoteText, validateSearchState } from './query.js';
 import { normalizeItem, normalizeFiles, normalizePage, normalizeChart } from './normalize.js';
 
 // The charts the server ranks, by the name its charts/ path takes.
@@ -36,16 +36,58 @@ export class Assembly64Controller {
         signal.throwIfAborted();
         const fields = filterDefinitions(normalizePresets(presets));
         this.categories = normalizeCategories(categories, fields);
+        this.suggestionCategories = categories;
         this.fields = fields;
         this.emit({});
       }).catch(error => { this.initializing = null; throw error; });
     }
     return this.initializing;
   }
+  async suggestions(key, value, filters, signal) {
+    const prefix = value.trim();
+    if (!['name', 'group', 'handle'].includes(key) || prefix.length < 3 || !this.online()) return [];
+    quoteText(prefix);
+    await this.initialize();
+    signal.throwIfAborted();
+    const category = this.fields.find(f => f.key === 'category')?.options.find(o => o.value === filters.category);
+    const matches = this.suggestionCategories.filter(c =>
+      (!filters.repo || c.type === filters.repo) &&
+      (!filters.subcat || c.name === filters.subcat) &&
+      (!category || c.name === category.value || c.groupingName === category.label));
+    const scope = matches.length === 1 ? matches[0] : category && matches.find(c => c.type === 'csdb');
+    let names;
+    if (scope) {
+      names = await this.api.suggest(key, prefix, scope.id, signal, filters.date || filters.year);
+    } else {
+      // The completion endpoints require a numeric category. Ask AQL for
+      // matches across sources when the search has no single category.
+      const query = buildQuery({ ...filters, [key]: prefix }, { id: 'relevance' }, this.fields);
+      const rows = await this.api.search({ query, offset: 0, limit: 10, signal });
+      names = rows.map(row => row?.[key]);
+    }
+    const unique = new Set();
+    for (const name of names) {
+      if (typeof name !== 'string' || !name.toLowerCase().includes(prefix.toLowerCase())) continue;
+      try { quoteText(name); } catch { continue; }
+      unique.add(name);
+      if (unique.size === 6) break;
+    }
+    return [...unique];
+  }
+  async competitionNames(items, signal) {
+    if (!Array.isArray(items) || !items.some(i => Number.isInteger(i?.compo))) return;
+    try {
+      const types = await this.api.competitions(signal);
+      return new Map(types.filter(t => Number.isInteger(t?.id) && typeof t.name === 'string').map(t => [t.id, t.name]));
+    } catch {
+      signal?.throwIfAborted(); // Competition labels are optional.
+    }
+  }
   async getDetails(item, { signal } = {}) {
     const [meta, entries] = await requestTogether([signal => this.api.meta(item.ref, signal), signal => this.api.entries(item.ref, signal)], signal);
     if (!meta || Array.isArray(meta) || typeof meta !== 'object') throw new Error('Assembly64 returned invalid metadata.');
-    const details = normalizeItem({ ...meta, id: item.ref.id, category: item.ref.categoryId, name: meta.name || item.title }, this.categories);
+    const competitions = await this.competitionNames([meta], signal);
+    const details = normalizeItem({ ...meta, id: item.ref.id, category: item.ref.categoryId, name: meta.name || item.title }, this.categories, competitions);
     details.files = normalizeFiles(entries, item.ref);
     return details;
   }
@@ -102,7 +144,9 @@ export class Assembly64Controller {
       const query = buildQuery(this.state.filters, this.state.sort, this.fields);
       const raw = await this.api.search({ query, offset, limit: this.limit, signal: this.controller.signal });
       if (generation !== this.generation) return;
-      const page = normalizePage(raw, { offset, limit: this.limit }, this.categories);
+      const competitions = await this.competitionNames(raw, this.controller.signal);
+      if (generation !== this.generation) return;
+      const page = normalizePage(raw, { offset, limit: this.limit }, this.categories, competitions);
       const items = [...new Map([...(more ? this.state.items : []), ...page.items].map(item => [item.id, item])).values()];
       this.emit({ items, offset: page.nextOffset, hasMore: page.hasMore, status: 'ready', message: items.length ? `${items.length} results` : 'No results. Try fewer filters.' });
     } catch (error) {

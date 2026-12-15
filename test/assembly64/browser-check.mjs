@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
+import { checkExplore, exploreFixture } from './explore-check.mjs';
 
 if (process.argv.includes('--pwa')) {
   await import('./pwa-check.mjs');
@@ -8,9 +9,9 @@ if (process.argv.includes('--pwa')) {
 }
 
 const { createFixtureTransport } = await import('../fixtures/assembly64.js');
-const fixtureTransport = createFixtureTransport();
+const fixtureTransport = process.argv.includes('--explore') ? exploreFixture : createFixtureTransport();
 
-const browser = await chromium.launch({ headless: true, channel: 'chrome' });
+const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
 const page = await context.newPage();
 const { installTdeTestChoice, checkTde } = await import('./tde-check.mjs');
@@ -28,7 +29,7 @@ await context.route('**/*', async route => {
     }
     return route.fulfill({ status: response.status, body: Buffer.from(await response.arrayBuffer()), headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'client-id', 'content-type': response.headers.get('content-type') || 'application/octet-stream' } });
   }
-  if (url.hostname === '127.0.0.1' && ['/roms/kernal.bin', '/roms/basic.bin', '/roms/chargen.bin', '/roms/1541.bin'].includes(url.pathname)) {
+  if (['localhost', '127.0.0.1'].includes(url.hostname) && ['/roms/kernal.bin', '/roms/basic.bin', '/roms/chargen.bin', '/roms/1541.bin'].includes(url.pathname)) {
     return route.fulfill({ body: await readFile(new URL(`../../${url.pathname.slice(1)}`, import.meta.url)), contentType: 'application/octet-stream' });
   }
   if (url.hostname === '127.0.0.1' || url.hostname === 'localhost') return route.continue();
@@ -37,6 +38,8 @@ await context.route('**/*', async route => {
 });
 await page.addInitScript(() => {
   localStorage.setItem('c64emu.splashSeen', '1');
+  localStorage.setItem('c64emu.themePickerShown', '1');
+  localStorage.setItem('c64emu.achievementsPromoShown', '1');
   localStorage.setItem('c64emu.installDismissed', '1');
   localStorage.setItem('c64emu.pauseDemo', 'off');
   localStorage.setItem('c64emu.tde', 'off');
@@ -45,7 +48,10 @@ try {
   await page.goto(new URL('/?SPLASH=0', process.argv.find(arg => arg.startsWith('--url='))?.slice(6) || 'http://127.0.0.1:5173').href, { waitUntil: 'networkidle' });
   await page.keyboard.press('Escape');
   assert.equal(await page.locator('#media-browser-card .expand-btn').getAttribute('aria-expanded'), 'true', 'Assembly64 is expanded without a saved preference');
-  if (process.argv.includes('--d71')) {
+  if (process.argv.includes('--explore')) {
+    await checkExplore(page, apiRequests);
+    assert.deepEqual(errors, [], 'Explore has no browser runtime errors');
+  } else if (process.argv.includes('--d71')) {
     const { checkD71 } = await import('./d71-check.mjs');
     await checkD71(page);
     assert.deepEqual(errors, [], 'D71 checks have no browser runtime errors');
@@ -116,7 +122,7 @@ try {
   await page.keyboard.press('Shift+Tab');
   assert.equal(await advanced.getByRole('button', { name: 'SHOW RESULTS' }).evaluate(node => node === document.activeElement), true, 'Focus wraps inside the advanced dialog');
   await page.getByRole('dialog', { name: 'Advanced search' }).getByLabel('Group / producer').fill('C64 READY');
-  await advanced.getByLabel('Handle / artist').fill('Lab');
+  await advanced.getByLabel('File name').fill('browser-sample');
   await page.getByRole('button', { name: 'SHOW RESULTS' }).click();
   await page.waitForFunction(() => document.querySelectorAll('.mb-result').length === 10);
   assert.equal(await catalog.getByRole('button', { name: 'ADVANCED · 1' }).count(), 1, 'Advanced filters are indicated');

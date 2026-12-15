@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright © 2026 Morten Øien Eriksen
 import { el, button, renderField, createDialog, closeAssembly64Dialogs } from './dom.js';
-import { quickFilters, advancedFilters, sortOptions } from './filters.js';
+import { sortAfterEdit } from './query.js';
+import { createSuggestions } from './suggestions.js';
+import { exploreFilters, advancedFilters, sortOptions } from './filters.js';
 import { directRunFile } from '../media/formats.js';
 import { openAdvancedDialog } from './advanced-dialog.js';
 import { openDetailsDialog } from './details-dialog.js';
@@ -41,6 +43,8 @@ export function openBrowserDialog(controller, store, perform, { view = 'results'
   input.value = controller.state.filters.name || '';
   const search = button('SEARCH', null, { type: 'submit', class: 'btn mb-primary' });
   searchForm.append(el('span', '⌕', { class: 'mb-search-icon', 'aria-hidden': true }), input, search);
+  const suggest = createSuggestions(dialog, controller, () => controller.state.filters);
+  suggest(input, 'name');
   const navigation = el('nav', null, { class: 'mb-navigation', 'aria-label': 'Assembly64 browser views' });
   const tabs = new Map();
   for (const [key, label] of [['results', 'Explore'], ['charts', 'Charts'], ['favorites', 'Favorites'], ['saved', 'Saved searches']]) {
@@ -54,11 +58,13 @@ export function openBrowserDialog(controller, store, perform, { view = 'results'
   const reset = button('Reset', () => {
     clearTimeout(timer); mode = 'results'; controller.resetQuery(); sync(); controller.search();
   }, { class: 'mb-text-button' });
-  filterHeading.append(el('h3', 'Refine search'), reset);
+  const toggle = button('Refine search', () => {
+    const expanded = sidebar.classList.toggle('mb-expanded');
+    toggle.setAttribute('aria-expanded', String(expanded));
+  }, { class: 'mb-filter-toggle mb-text-button', 'aria-expanded': false });
+  filterHeading.append(el('h3', 'Refine search'), toggle, reset);
   const advanced = button('ADVANCED', () => { clearTimeout(timer); openAdvancedDialog(controller, () => { mode = 'results'; sync(); }); }, { class: 'btn mb-advanced' });
-  const sidebarNote = el('div', null, { class: 'mb-sidebar-note' });
-  sidebarNote.append(el('span', 'READY TO LOAD', { class: 'mb-eyebrow' }), el('p', 'PRG · D64 · CRT · TAP · T64 · SID · REU'), el('p', 'Open media in your emulator, or save a copy to Library for later.'));
-  sidebar.append(filterHeading, fields, advanced, sidebarNote);
+  sidebar.append(filterHeading, fields, advanced);
   const main = el('section', null, { class: 'mb-browser-main', 'aria-label': 'Catalog' });
   const resultHeader = el('div', null, { class: 'mb-result-header' });
   const count = el('h3', 'Explore the catalog', { 'aria-live': 'polite', 'aria-atomic': true });
@@ -72,9 +78,9 @@ export function openBrowserDialog(controller, store, perform, { view = 'results'
     const node = button(label, () => loadChart(key), { class: 'mb-filter-chip', 'aria-pressed': key === chart });
     chartButtons.set(key, node); chartPicker.append(node);
   }
-  const chips = el('div', null, { class: 'mb-active-filters', 'aria-label': 'Active filters' });
+  const chips = el('div', null, { class: 'mb-active-filters', role: 'group', 'aria-label': 'Active filters' });
   const status = el('p', '', { class: 'mb-status', role: 'status', 'aria-live': 'polite' });
-  const results = el('div', null, { class: 'mb-results', 'aria-label': 'Search results' });
+  const results = el('div', null, { class: 'mb-results', role: 'group', 'aria-label': 'Search results' });
   rovingList(results, '.mb-result');   // one Tab stop; arrow keys move through the results
   const more = button('LOAD MORE ↓', () => controller.search(true), { class: 'btn mb-more' });
   main.append(resultHeader, chartPicker, chips, status, results, more); layout.append(sidebar, main);
@@ -104,40 +110,43 @@ export function openBrowserDialog(controller, store, perform, { view = 'results'
     }
     if (request === chartRequest) { chartRequest = null; if (!dialog.closed) render(controller.state); }
   }
+  function applyFilters(filters) {
+    const sort = sortAfterEdit(controller.state.sort, controller.state.filters, filters);
+    if (sort !== controller.state.sort) fields.querySelector('.mb-sort select').value = sort.id;
+    controller.setQuery(filters, sort);
+  }
   function updateFilter(key, value) {
     if (controller.state.filters[key] === value && (controller.state.filters.name || '') === input.value) return;
     clearTimeout(timer); mode = 'results';
-    controller.setQuery({ ...controller.state.filters, name: input.value, [key]: value });
+    applyFilters({ ...controller.state.filters, name: input.value, [key]: value });
     timer = setTimeout(() => controller.search(), 300);
   }
   function sync() {
     input.value = controller.state.filters.name || '';
     fields.replaceChildren();
-    for (const field of quickFilters(controller.fields)) {
+    for (const field of exploreFilters(controller.fields)) {
       const node = renderField(field, controller.state.filters[field.key], value => updateFilter(field.key, value));
-      if (field.key === 'group') {
-        node.classList.add('mb-producer-field');
-        node.querySelector('input').addEventListener('keydown', event => {
-          if (event.key === 'Enter') { event.preventDefault(); searchForm.requestSubmit(); }
-        });
-      }
+      node.dataset.filter = field.key;
+      if (field.type === 'text') suggest(node.querySelector('input'), field.key);
       fields.append(node);
     }
-    fields.append(renderField({ label: 'Sort by', type: 'select', allowEmpty: false, options: sortOptions(controller.fields, controller.state.sort.id) }, controller.state.sort.id, value => {
+    const sortField = renderField({ label: 'Sort by', type: 'select', allowEmpty: false, options: sortOptions(controller.fields, controller.state.sort.id) }, controller.state.sort.id, value => {
       clearTimeout(timer); mode = 'results';
       const filters = { ...controller.state.filters, name: input.value };
       controller.setQuery(filters, { id: value, direction: null }); timer = setTimeout(() => controller.search(), 300);
-    }));
+    });
+    sortField.classList.add('mb-sort');
+    fields.append(sortField);
   }
   searchForm.addEventListener('submit', event => {
     event.preventDefault();
     if (controller.state.status === 'loading') return;
     clearTimeout(timer); mode = 'results';
-    controller.setQuery({ ...controller.state.filters, name: input.value }); controller.search();
+    applyFilters({ ...controller.state.filters, name: input.value }); controller.search();
   });
   input.addEventListener('input', () => {
     clearTimeout(timer); mode = 'results';
-    controller.setQuery({ ...controller.state.filters, name: input.value });
+    applyFilters({ ...controller.state.filters, name: input.value });
   });
   function render(state) {
     if (availableFields !== controller.fields) { availableFields = controller.fields; sync(); }
@@ -153,7 +162,7 @@ export function openBrowserDialog(controller, store, perform, { view = 'results'
     more.hidden = mode !== 'results' || !state.hasMore;
     more.disabled = state.status === 'loading' || !controller.online();
     count.classList.toggle('mb-loading', (state.status === 'loading' && mode === 'results') || (charted.status === 'loading' && mode === 'charts'));
-    const quickKeys = ['name', 'group', 'category', 'repo'];
+    const quickKeys = ['name', ...exploreFilters(controller.fields).map(field => field.key)];
     const active = Object.entries(state.filters).filter(([, value]) => value !== '' && value != null);
     const advancedCount = active.filter(([key]) => !quickKeys.includes(key)).length;
     advanced.textContent = advancedCount ? `ADVANCED · ${advancedCount}` : 'ADVANCED';
@@ -166,7 +175,7 @@ export function openBrowserDialog(controller, store, perform, { view = 'results'
       chips.append(button(`${label}: ${valueLabel} ×`, () => {
         clearTimeout(timer);
         const filters = { ...controller.state.filters }; delete filters[key];
-        controller.setQuery(filters); sync(); controller.search();
+        applyFilters(filters); sync(); controller.search();
       }, { class: 'mb-filter-chip', 'aria-label': `Remove ${label} filter` }));
     }
     results.replaceChildren();
@@ -206,6 +215,9 @@ export function openBrowserDialog(controller, store, perform, { view = 'results'
       else empty('Search the catalog', 'Enter a title or select SEARCH to browse everything.', '⌕');
     }
   }
+  function stateUpdated(item) {
+    return mode === 'results' && controller.state.filters.latest && item.updated ? 'Updated ' + item.updated : null;
+  }
   function resultRow(item) {
     const row = el('article', null, { class: 'mb-result' });
     const viewDetails = () => openDetailsDialog(controller, item, perform);
@@ -215,11 +227,14 @@ export function openBrowserDialog(controller, store, perform, { view = 'results'
     if (item.rank) title.prepend(el('span', `#${item.rank} `, { class: 'mb-rank' }));
     if (item.producer) title.append(el('span', ` — ${item.producer}`, { class: 'mb-producer' }));
     const summary = el('div', null, { class: 'mb-result-summary' });
-    summary.append(title, el('p', [item.kind, item.source, item.year || item.date].filter(Boolean).join(' · '), { class: 'mb-meta' }));
+    summary.append(title, el('p', [item.kind, item.source, item.date || item.year, stateUpdated(item)].filter(Boolean).join(' · '), { class: 'mb-meta' }));
+    const contest = item.facts.filter(f => ['Party', 'Competition', 'Place'].includes(f.label))
+      .map(f => f.label === 'Place' ? '#' + f.value : f.value);
+    if (contest.length) summary.append(el('p', contest.join(' · '), { class: 'mb-meta' }));
     const tags = el('div', null, { class: 'mb-format-tags' });
     if (formats.length > 1) for (const format of formats) tags.append(el('span', format));
     summary.append(tags);
-    const rating = el('span', item.rating == null ? '—' : `★ ${item.rating}`, { class: 'mb-rating', 'aria-label': item.rating == null ? 'No rating' : `Rating ${item.rating}` });
+    const rating = el('span', item.rating == null ? '—' : `★ ${item.rating}`, { class: 'mb-rating', role: 'img', 'aria-label': item.rating == null ? 'No rating' : `Rating ${item.rating}` });
     const star = button(store.isFavorite(item) ? '★' : '☆', () => {
       try {
         store.toggleFavorite(item);

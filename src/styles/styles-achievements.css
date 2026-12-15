@@ -1270,7 +1270,7 @@
   .ach-toast .ach-toast-icon { width: 1.9em; height: 1.9em; --ach-icon-pad: 0.15em; }
 }
 
-/* Being dragged into place in the vibes view: a sample that stays, outlined. */
+/* Being dragged into place in the Virtual Breadbin view: a sample that stays, outlined. */
 .ach-toast.ach-toast-placing {
   cursor: grab;
   touch-action: none;
@@ -1297,7 +1297,7 @@
 }
 .ach-toast-resize:hover { opacity: 1; }
 
-/* In the vibes view, sized with the screen, where the player dragged it with
+/* In the Virtual Breadbin view, sized with the screen, where the player dragged it with
    the view's toast button (--ach-x and --ach-y on the overlay), top center
    until then. 18px from the edges, as the view's buttons. */
 .model-viewer-overlay > .ach-toast {
@@ -1313,7 +1313,7 @@
 .model-viewer-overlay > .ach-toast,
 .ach-hud { --ach-spark-share: 0.0035; --ach-spark-min: 3; }
 
-/* The vibes view's own cyan, as its round buttons' (styles-vibes.css): not themed, as the scenes are not. */
+/* The Virtual Breadbin view's own cyan, as its round buttons' (styles-vibes.css): not themed, as the scenes are not. */
 .model-viewer-overlay {
   --ach-hud-cyan: #7df9ff;
   --ach-hud-cyan-hot: #05d9e8;
@@ -1322,7 +1322,7 @@
   --ach-hud-tool-bg: rgba(10, 6, 24, 0.8);
 }
 
-/* ── The trophy HUD in the vibes view (achievements/hud.js) ───────────────
+/* ── The trophy HUD in the Virtual Breadbin view (achievements/hud.js) ───────────────
    The toast's skin, a slot per achievement and the chase of the next player
    up. data-layout is picked by the shape it was dragged to, and its font size
    (set inline) scales everything in em, so it fits that shape. Under the
@@ -1805,7 +1805,7 @@
 }
 
 /* ── The trophy HUD at the head of the GAME tab (achievements/hud-card.js) ─
-   The vibes HUD in its box shape, in the window: the same game block, slots
+   The Virtual Breadbin HUD in its box shape, in the window: the same game block, slots
    and chase, so a player knows it from the 3D view. In the page's theme, so
    the next slot blinks in the theme's info colour rather than the view's cyan. */
 .ach-hud.ach-hud-card {
@@ -1995,7 +1995,7 @@
 
 /* ── Attract mode (achievements/attract.js) ────────────────────────────────
    After a posted score, the game's high-score screen cycles as an arcade's
-   does between games, centered over the whole window, the page or the vibes
+   does between games, centered over the whole window, the page or the Virtual Breadbin
    scene dimmed behind it. The toast's skin round a
    CRT, in the theme's colours: it switches on from a line, a title in cycling
    colours over raster bars, rows PRINTed behind a cursor. Every motion is a transform,
@@ -2009,7 +2009,7 @@
   font-size: clamp(9px, min(1.1vw, 2.2vh), 20px);
   animation: ach-attract-fade 300ms ease-out both;
 }
-/* Over the page: fixed to the window, over everything but the vibes view and dialogs' own layers. */
+/* Over the page: fixed to the window, over everything but the Virtual Breadbin view and dialogs' own layers. */
 .ach-attract.is-window { position: fixed; z-index: 2500; }
 .ach-attract.is-closing { animation: ach-attract-fade 240ms ease-in reverse forwards; }
 @keyframes ach-attract-fade { from { opacity: 0; } }

@@ -88,7 +88,10 @@ in the browser or `NAME=0` in Node harnesses.
   array access materializes the dense view, and tracing and diagnostic history
   access keep dense recording. Sprite snapshots use one contiguous 96-byte copy
   with typed field views. Diagnostic recording keeps separate field copies.
-- **Sprite interval scheduling.** Deferred sprites with stable inputs wait for
+- **Sprite interval scheduling.** Lines with no displayed sprites skip pixel
+  dispatch and X corrections. A late turn-on still renders on the same line.
+  The VIC reserves collision scratch space and a border rollback snapshot at
+  startup. Deferred sprites with stable inputs wait for
   their next output interval. Input changes wake them immediately. Collision
   drains and end-of-line passes keep their cycle ordering. Live rendering keeps
   the reference (per-cycle) sprite dispatch path.
@@ -162,12 +165,12 @@ in the browser or `NAME=0` in Node harnesses.
   dense array with index loops, so no iterator or event objects are allocated
   per cycle. Plugin UI and printer page rendering stay outside the emulation
   loop.
-- **Lazy three.js chunk.** The 3D "Retro Vibes" scene and the model viewer
+- **Lazy three.js chunk.** The 3D "Virtual Breadbin" scene and the model viewer
   import three.js only on first open, so the library stays out of the initial
-  bundle. See [Retro Vibes](RETROVIBES-ARCHITECTURE.md).
-- **Retro Vibes render reuse.** Bedroom and Foggy Spotlight retain static shadow maps
+  bundle. See [Virtual Breadbin](RETROVIBES-ARCHITECTURE.md).
+- **Virtual Breadbin render reuse.** Bedroom and Foggy Spotlight retain static shadow maps
   until casting geometry or the shadow rig changes. IK+ and Synthwave update their
-  reflections at 30 Hz, rendered before the main pass so lit materials skip
+  reflections at up to 30 Hz outside XR, rendered before the main pass so lit materials skip
   three's per-frame program re-check. IK+ wave shading keeps display cadence.
   IK+ merges its still, opaque scenery per material (`mergeStatic`), and the
   swaying maple within itself: about 170 draws a frame instead of 390, and half
@@ -176,25 +179,29 @@ in the browser or `NAME=0` in Node harnesses.
   part, the time passed in a typed array, so V8 inlines the three.js setters
   and boxes no numbers: about 13 bytes a frame, from about 260. The screen provider
   reuses its descriptor, and Starry pools its meteor geometry
-  and material. See [Retro Vibes](RETROVIBES-ARCHITECTURE.md) §§4–5.
-- **Retro Vibes on the page's tick.** The 3D view has no loop of its own: the
+  and material. See [Virtual Breadbin](RETROVIBES-ARCHITECTURE.md) §§4–5.
+- **Virtual Breadbin on the page's tick.** The 3D view has no loop of its own: the
   page's tick runs the machine's frames and then draws the view, once per
   display frame. The modelled screen's texture is uploaded, and its mipmaps
   rebuilt, only when the machine has made a new picture, so a 120 Hz display
   uploads 50 times a second and a paused machine not at all. The page canvas
   under the view is not drawn while the view covers it, and its animations are
-  paused. See [Retro Vibes](RETROVIBES-ARCHITECTURE.md) §4.
-- **Retro Vibes quality.** The view draws at most a 4K picture's pixels, so a
+  paused. See [Virtual Breadbin](RETROVIBES-ARCHITECTURE.md) §4.
+- **Virtual Breadbin quality.** The view draws at most a 4K picture's pixels, so a
   5K or 6K screen costs no more than a 4K one. A low-power device runs a lean
   pipeline: the scene into one multisampled buffer, then tone mapping, sRGB and
   the grade in one pass, at pixel ratio 1.5 at most. A view whose frames keep
   coming too slowly steps down by itself (`VIBES_QUALITY_GUARD`, default on,
   `?VIBES_QUALITY_GUARD=0` to turn it off): pixel ratio first, then the bloom,
-  then smoke and contact shadows. Scene files are parsed inside the pause
+  then smoke and contact shadows. The guard skips redundant pixel ratio caps
+  and samples again after a resize. IK+ scales down its water mirror and
+  Bedroom can drop two accent lights. SMAA uses six bytes per pixel for its
+  two working buffers (about 47.5 MiB at 3840 × 2160).
+  Scene files are parsed inside the pause
   around a scene swap, not before it. A key press re-uploads one keycap's
   vertices and leaves the cached shadow maps alone. Starry Plain draws its
   Milky Way once into a texture. See
-  [Retro Vibes](RETROVIBES-ARCHITECTURE.md) §2 and §5.
+  [Virtual Breadbin](RETROVIBES-ARCHITECTURE.md) §2 and §5.
 - **Trophy HUD and toasts.**
   - A running score is painted at most once per display frame and writes only
     what changed. A hidden HUD formats and writes nothing: only the rank is
@@ -280,11 +287,14 @@ of magnitude, not benchmarks.
   sprite-heavy full-frame demo slowest. In the browser, presentation (the WebGL
   texture upload) and SID synthesis run on separate GPU/audio threads on top of
   this main-thread emulation cost.
-- **Garbage is negligible, and the JIT settles.** A running demo allocates
-  roughly 300 bytes per frame, a few kilobytes a second, costing well under a
-  millisecond of collection per thousand frames. The optimiser's picture is
-  equally quiet: it gives up on a handful of functions while warming up, then
-  holds, with no recurring deoptimisation once a demo is underway.
+- **Effect transitions can spike after warm-up.** A running demo usually
+  allocates little, but V8 can deoptimize several callers together the first
+  time a raster effect takes a new path. The VIC uses one address test for
+  both character ROM windows, integer sprite phase and wake calculations,
+  and checks the CSEL edge direction even on ordinary lines. To assess a
+  change, time the same transition and its neighbouring frames across runs.
+  Check sustained busy frames and P99 as well. Collect deoptimization traces
+  separately because tracing affects frame time.
 - **Memory is small and flat.** All ArrayBuffers reachable from the machine
   total ~1.7 MB: the ~1 MB `SharedArrayBuffer` SID event ring (128k
   cycle-stamped entries), the ~408 KB framebuffer (384×272 RGBA), the 64 KB C64

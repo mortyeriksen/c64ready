@@ -32,7 +32,9 @@ export function createThemePicker(themes) {
         onClose();
       });
       dialog.card.classList.add('theme-picker');
-      const intro = el('p', 'Pick a theme. You can change it in Options.', { class: 'theme-picker-intro' });
+      const intro = el('div', null, { class: 'theme-picker-intro' });
+      const modes = el('div', null, { class: 'theme-picker-modes', role: 'group', 'aria-label': 'Preview mode' });
+      intro.append(el('p', 'Preview colours here. Apply keeps your appearance setting.'), modes);
       const grid = el('div', null, { class: 'theme-picker-grid', role: 'radiogroup', 'aria-label': 'Colour theme', 'data-roving-list': '' });
       const entries = themes.themes();
       const classic = { modes: themes.classic(), look: CLASSIC_LOOK };
@@ -48,20 +50,38 @@ export function createThemePicker(themes) {
           card.tabIndex = checked ? 0 : -1;
         }
       }
+      function preview(mode) {
+        for (const control of modes.children) {
+          control.setAttribute('aria-pressed', String(control.dataset.mode === mode));
+        }
+        entries.forEach(({ theme }, i) => {
+          const shown = !theme || theme.modes[mode] ? mode : theme.modes.dark ? 'dark' : 'light';
+          const set = { ...classic.modes[shown], ...themeModeSet(theme || classic, shown) };
+          const style = cards[i].style;
+          style.setProperty('--tile-bg', set['panel-bg']);
+          style.setProperty('--tile-ink', set.text);
+          style.setProperty('--tile-accent', set.accent);
+          style.setProperty('--pattern-ink', set['pattern-ink']);
+          style.setProperty('--tile-pattern', set['page-pattern']);
+          style.setProperty('--tile-pattern-size', set['page-pattern-size']);
+          style.setProperty('--tile-load-bg', set['load-bg']);
+          style.setProperty('--tile-load-ink', set['load-ink']);
+        });
+      }
+      for (const mode of ['dark', 'light']) {
+        modes.append(button(mode === 'dark' ? 'Dark' : 'Light', () => preview(mode), {
+          class: 'theme-picker-mode', 'data-mode': mode,
+        }));
+      }
       for (const entry of entries) {
-        const mode = !entry.theme || entry.theme.modes[document.documentElement.dataset.mode] ? document.documentElement.dataset.mode : entry.theme.modes.dark ? 'dark' : 'light';
-        const preview = entry.theme ? { ...entry.theme, modes: { [mode]: { ...classic.modes[mode], ...entry.theme.modes[mode] } } } : classic;
-        const set = themeModeSet(preview, mode);
         const card = el('button', null, { type: 'button', class: 'theme-tile', role: 'radio', 'data-theme': entry.id, 'aria-label': entry.name });
-        card.style.setProperty('--tile-bg', set['panel-bg'] || '#161622');
-        card.style.setProperty('--tile-ink', set.text || '#ffffff');
-        card.style.setProperty('--tile-accent', set.accent || set.text || '#ffffff');
-        card.style.setProperty('--pattern-ink', set['pattern-ink'] || 'rgba(128,128,128,.07)');
-        card.style.setProperty('--tile-pattern', set['page-pattern'] || 'none');
-        card.style.setProperty('--tile-pattern-size', set['page-pattern-size'] || 'auto');
         const art = el('span', null, { class: 'theme-tile-art', 'aria-hidden': 'true' });
         art.innerHTML = `<svg viewBox="0 0 128 128" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">${MOTIFS[entry.id] || '<path d="M64 18l45 46-45 46-45-46zM43 64h42m-21-21v42"/>'}</svg>`;
-        card.append(art, el('span', entry.name, { class: 'theme-tile-name' }), el('span', TAGLINES[entry.id] || 'Your own colours', { class: 'theme-tile-caption' }), el('span', '✓', { class: 'theme-tile-check', 'aria-hidden': 'true' }));
+        card.append(art,
+          el('span', entry.name, { class: 'theme-tile-name' }),
+          el('span', TAGLINES[entry.id] || 'Your own colours', { class: 'theme-tile-caption' }),
+          el('span', '▶ LOAD ANY', { class: 'theme-tile-load', 'aria-hidden': 'true' }),
+          el('span', '✓', { class: 'theme-tile-check', 'aria-hidden': 'true' }));
         card.addEventListener('click', () => choose(entry.id));
         cards.push(card); grid.append(card);
       }
@@ -76,6 +96,7 @@ export function createThemePicker(themes) {
         const next = event.key === 'Home' ? 0 : event.key === 'End' ? cards.length - 1 : (at + step + cards.length) % cards.length;
         choose(cards[next].dataset.theme); cards[next].focus();
       });
+      preview(document.documentElement.dataset.mode);
       choose(selected);
       const actions = el('div', null, { class: 'theme-picker-actions' });
       actions.append(button('KEEP CURRENT', () => dialog.close()), button('APPLY THEME', () => { themes.select(selected); dialog.close(); }, { class: 'btn btn-primary', 'data-theme-use': '' }));

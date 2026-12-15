@@ -84,7 +84,8 @@ see the [Getting Started](GETTING-STARTED.md) guide.
   right slot automatically.
 - **LOAD ANY and file pickers**: one button takes any supported file and works
   out what to do with it. Each media card also has its own load button.
-- **LOAD library**: everything you open is cached in the browser and
+- **LOAD library** includes the **Last Light 1.3** cartridge for offline play.
+  Files you open are cached in the browser and
   re-loadable from a searchable list, with import/export of the whole library.
 - **Auto-run**: disk loads type `LOAD` and `RUN` for you (you can turn this
   off). A PRG loaded through a drive runs if it is BASIC or has a BASIC `SYS`
@@ -99,8 +100,9 @@ of scene groups and creators.
 
 - **Quick search**: search production titles and groups/producers, with Type and
   Source filters, and see ten results in the control. Demos is the default type.
-- **Explore**: start with the newest demos in the Assembly64 Browser, with
-  advanced filters, sorting and pages. Refine Search carries a quick search into
+- **Explore** opens with the newest dated demos. Get suggestions for titles,
+  groups and artists. Filter by source, category, file format, release year,
+  rating or recent catalog updates. Refine Search carries a quick search into
   the browser.
 - **Charts**: the top-rated demos, one-file demos, games, music, graphics and
   tools, ranked by CSDb visitors' votes.
@@ -140,8 +142,8 @@ Each of the two ports is assignable independently, with a **SWAP PORTS** button:
 - **PETSCII directory listings**: disk directories render through the real
   character ROM, so custom cracker-art charsets display correctly.
 - **App shortcuts**: **Cmd+Shift** on a Mac, **Ctrl+Shift** on Windows and
-  Linux (both work everywhere) for paste, the CRT settings, the VIBES zoom and
-  Retro Vibes Studio mode. The **KEY MAP** dialog lists them. Only those letters
+  Linux (both work everywhere) for paste, the CRT settings, the BREADBIN zoom and
+  Virtual Breadbin Studio mode. The **KEY MAP** dialog lists them. Only those letters
   are taken. **Ctrl** on its own still belongs to the C64.
 
 ## Disk drives
@@ -252,8 +254,8 @@ Each of the two ports is assignable independently, with a **SWAP PORTS** button:
 - **CRT settings**: **CRT SETTINGS** in Options (or **Cmd/Ctrl+Shift+F**)
   opens a draggable panel with the six looks and a slider for every setting
   behind them, remembered per look.
-- **Picture size**: 1X / 2X / 2.5X / 3X of the C64's 384x272 screen, so no
-  scaling softens a pixel. **MAX** fills the width, and there is
+- **Picture size**: 1X / 2X / 2.5X / 3X of the C64's 384x272 screen. The
+  default is 2.5X where it fits. **MAX** fills the width, and there is
   **fullscreen**. Sizes too big for the window are skipped. The picture is
   never stretched: it keeps the C64's proportions at any size or window shape.
 - **VIC-II model**: switch between **6569** (original PAL) and **8565** (C64C).
@@ -266,8 +268,9 @@ Each of the two ports is assignable independently, with a **SWAP PORTS** button:
   Commando, Art Deco, Lookout Point), plus your own as a file of colours and an
   optional, twinkling page pattern, for dark mode, light mode or both. Export
   any theme to start from (see [Themes](GUIDE-LOOKS.md#themes)). A visual
-  picker appears once ROMs are loaded and opens from Options. The docs follow
-  your theme.
+  picker appears once ROMs are loaded and opens from Options. Preview light
+  and dark colours, including **LOAD ANY**, before choosing a theme. The docs
+  follow your theme.
 - **FPS and per-frame timer** readout on the Status card.
 
 ## Sound
@@ -317,7 +320,7 @@ Each of the two ports is assignable independently, with a **SWAP PORTS** button:
   floats, docks or shares the screen in fullscreen.
 - **Your games from a folder**: GAMES finds every game with achievements in a
   folder of your own files and adds it to the library.
-- **Trophy HUD in Retro Vibes**: your trophies and the next player to pass, in
+- **Trophy HUD in Virtual Breadbin**: your trophies and the next player to pass, in
   a bar, column or pill you place anywhere.
 - **Challenges out for now**: a challenge trophy you can no longer earn this
   time powers down in the HUD and is stamped OUT until you can try again.
@@ -343,10 +346,10 @@ Each of the two ports is assignable independently, with a **SWAP PORTS** button:
 
 ## Extras & conveniences
 
-- **Retro Vibes 3D viewer**: the C64 in a full-screen 3D scene, its monitor
+- **Virtual Breadbin 3D viewer**: the C64 in a full-screen 3D scene, its monitor
   showing the live picture, in five scenes you can switch between. Open it with
-  **VIBES** in Controls. **Cmd/Ctrl+Shift+X** is Studio mode, for clean
-  screenshots and video. See [Retro Vibes](GUIDE-LOOKS.md#retro-vibes).
+  **VIRTUAL BREADBIN** or **BREADBIN** in Controls. **Cmd/Ctrl+Shift+X** opens Studio mode for clean
+  screenshots and video. See [Virtual Breadbin](GUIDE-LOOKS.md#virtual-breadbin).
 - **VR (WebXR), experimental**: with a headset, the 3D viewer offers
   **🥽 Enter VR**, the scene in stereo with head tracking. Its limits are in
   [Known Issues](KNOWN-ISSUES.md#vr-webxr-experimental).
@@ -357,7 +360,7 @@ Each of the two ports is assignable independently, with a **SWAP PORTS** button:
   headset's controllers. A Quest remembers where it stood. Its limits are in
   [Known Issues](KNOWN-ISSUES.md#ar-webxr-experimental).
 - **Record to MP4**: **● RECORD** in Controls captures everything on screen,
-  fullscreen and Retro Vibes included, with the emulator's own sound, as
+  fullscreen and Virtual Breadbin included, with the emulator's own sound, as
   `c64ready-<date>.mp4`. Browser support and the size setting are in the
   [user guide](GUIDE-LOOKS.md#recording).
 - **Rearrangeable side panel**: drag the control cards into the order and
@@ -365,7 +368,7 @@ Each of the two ports is assignable independently, with a **SWAP PORTS** button:
   the handles work from the keyboard too, and **Options ▸ Display** resets it
   all (see
   [Rearranging the interface](GUIDE-INTERFACE.md#rearranging-the-interface)).
-- **VIBES button demo**: a small pixel demo plays inside the VIBES button.
+- **BREADBIN button demo**: a small pixel demo plays inside the BREADBIN button.
   **Cmd/Ctrl+Shift+Z** zooms it to ten times the size. Switch it off in
   Options ▸ Display.
 - **Powered-off attract animation**: an animated idle screen. Off by default,

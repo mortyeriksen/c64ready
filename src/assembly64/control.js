@@ -5,6 +5,7 @@ import { openBrowserDialog } from './browser-dialog.js';
 import { openDetailsDialog } from './details-dialog.js';
 import { singleLoadableFile } from '../media/formats.js';
 import { createFavoriteIcon } from './icons.js';
+import { hasReleaseRange } from './filters.js';
 import { defaultSort } from './query.js';
 import { createDownloadProgress } from './progress.js';
 import { rovingList } from '../ui/roving-list.js';
@@ -23,7 +24,7 @@ export function createAssembly64Control(root, controller, store, perform) {
   const quick = button('⌕', null, { type: 'submit', class: 'btn mb-quick-search', 'aria-label': 'Quick search', title: 'Quick search · top 10 results' });
   const panel = el('div', null, { class: 'mb-quick-panel', hidden: '' });
   const status = el('p', '', { class: 'mb-quick-status', role: 'status', 'aria-live': 'polite' });
-  const results = el('div', null, { class: 'mb-quick-results', 'aria-label': 'Quick search results' });
+  const results = el('div', null, { class: 'mb-quick-results', role: 'group', 'aria-label': 'Quick search results' });
   rovingList(results, '.mb-quick-result');   // one Tab stop; arrow keys move through the results
   const progress = createDownloadProgress({ card: true });
   const refine = button('REFINE SEARCH', () => open('results', true), { class: 'btn mb-refine', 'aria-haspopup': 'dialog' });
@@ -43,7 +44,7 @@ export function createAssembly64Control(root, controller, store, perform) {
   function open(view = 'results', refining = false) {
     cancelQuick();
     if (refining && lastQuickSearch) controller.setQuery({ ...lastQuickSearch }, defaultSort(lastQuickSearch));
-    else if (view === 'results') controller.setQuery({ category: 'demos' }, defaultSort());
+    else if (view === 'results') controller.setQuery({ category: 'demos' }, hasReleaseRange(controller.fields) ? { id: 'released', direction: null } : defaultSort());
     else controller.resetQuery();
     if (!browser || browser.closed) browser = openBrowserDialog(controller, store, perform, { view });
     if (view === 'results') controller.search();

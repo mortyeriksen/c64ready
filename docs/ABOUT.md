@@ -25,9 +25,11 @@ It's a Commodore 64 rebuilt from the silicon up, running right in your browser. 
 
 Curious how it all works? The [technical docs](/docs/) go chip by chip.
 
-## Retro Vibes
+<div id="retro-vibes"></div>
 
-Step into an 80s bedroom bathed in synthwave light, your C64 humming on the desk with the demo playing live on its 1702 monitor. It's the emulator, but make it a scene, and you can slip on a headset and pull up a chair, because it runs in VR, too. → [Retro Vibes](/docs/retrovibes-architecture.html)
+## Virtual Breadbin
+
+Step into an 80s bedroom bathed in synthwave light, your C64 humming on the desk with the demo playing live on its 1702 monitor. It's the emulator, but make it a scene, and you can slip on a headset and pull up a chair, because it runs in VR, too. → [Virtual Breadbin](/docs/retrovibes-architecture.html)
 
 ## How it started
 

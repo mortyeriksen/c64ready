@@ -17,6 +17,7 @@ export function button(label, action, attrs = {}) {
   if (action) node.addEventListener('click', action);
   return node;
 }
+let fieldId = 0;
 export function renderField(definition, value, change) {
   const label = el('label', definition.hideLabel ? null : definition.label, { class: 'mb-field' });
   let input;
@@ -31,7 +32,15 @@ export function renderField(definition, value, change) {
     else input.value = value ?? '';
   } else throw new Error('Unsupported filter control.');
   input.addEventListener('change', () => change(input.type === 'checkbox' ? input.checked : input.value));
-  if (definition.type === 'text') input.addEventListener('input', () => change(input.value));
+  if (definition.type === 'text') {
+    input.addEventListener('input', () => change(input.value));
+    // Completion options are siblings of the input, outside its label.
+    const field = el('div', null, { class: 'mb-field' });
+    label.removeAttribute('class');
+    label.htmlFor = input.id = 'mb-field-' + ++fieldId;
+    field.append(label, input);
+    return field;
+  }
   label.append(input);
   return label;
 }
@@ -68,6 +77,7 @@ export function createDialog(title, onClose = () => {}) {
     onClose();
     if (previous?.isConnected) previous.focus();
   }
+  const inputKeys = new WeakMap();
   function keyboard(event) {
     if (dialogStack.at(-1) !== overlay) return;
     if (document.querySelector('.modal-backdrop:not([hidden])')) return;
@@ -75,6 +85,7 @@ export function createDialog(title, onClose = () => {}) {
     // A result list moves its own focus with the arrow keys (ui/roving-list.js).
     if (rovingListKey(event)) return;
     event.stopImmediatePropagation();
+    inputKeys.get(event.target)?.(event);
     if (event.key === 'Tab') {
       const focusable = [...card.querySelectorAll('button, input, select, a[href], [tabindex="0"]')].filter(n => !n.disabled && !n.hidden && n.getClientRects().length);
       const first = focusable[0], last = focusable.at(-1);
@@ -95,6 +106,7 @@ export function createDialog(title, onClose = () => {}) {
   card.focus();
   return {
     body, card, close, signal: controller.signal,
+    onInputKey(input, handler) { inputKeys.set(input, handler); },
     setTitle(value) { heading.textContent = value; closeButton.setAttribute('aria-label', `Close ${value}`); },
     get closed() { return closed; },
   };

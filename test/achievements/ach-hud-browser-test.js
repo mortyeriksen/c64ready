@@ -1,4 +1,4 @@
-// The trophy HUD in the vibes view (src/achievements/hud.js) in a browser,
+// The trophy HUD in the Virtual Breadbin view (src/achievements/hud.js) in a browser,
 // against a stub engine with a loaded game: its button shows and hides it,
 // it takes the box its corner is dragged to, its contents arranged to fit it,
 // it stays in the view and snaps to its edges, phones and tablets start
