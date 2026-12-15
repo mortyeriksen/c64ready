@@ -12,9 +12,6 @@ turbo:
   - Stairway to Heaven started as an endless stair climb, and the question "why is he running?" shaped everything else.
   - Of three story pitches, Last Light won. Eirik carries the last ember of daylight up the stairs, and every bell he reaches sends light home to his daughter Sunna.
   - A playable HTML and JavaScript prototype, The Endless Stair, came out of it. Proving it on a real C64 is the work still ahead.
-coming:
-  - The full game design of Stairway to Heaven
-  - The inner workings of Stairway to Heaven
 tools:
   - ChatGPT Astra 6.1
 ---
