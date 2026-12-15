@@ -65,5 +65,17 @@
       "points": 25,
       "memaddr": "0xH0051=255_d0xH0051=255_0xH0058<=19_0xJ0053>=1048576_d0xJ0053<1048576"
     }
+  ],
+  "leaderboards": [
+    {
+      "id": 1,
+      "title": "Hiscores",
+      "description": "Your best score in one game.",
+      "format": "SCORE",
+      "lowerIsBetter": false,
+      "definition": "STA:0xH00B1=0_0xH0098=6_d0xH0098=6_0xJ0053=0_0xH0058<=19::CAN:0xH00B1=255_0xJ0053=0_0xT00A5=0::SUB:0xH00B1=255_d0xH00B1=0S0xJ0053>0S0xT00A5=1::VAL:b0xH0053*10000_b0xH0054*100_b0xH0055$0xT00A5*1000000",
+      "min": 1,
+      "max": 1000000
+    }
   ]
 }

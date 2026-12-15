@@ -58,7 +58,7 @@ function activate() {
 function frame() {
   for (const e of rc.doFrame(ram)) {
     if (e.type === EVENT.ACHIEVEMENT_TRIGGERED) unlocked.add(e.id);
-    else if (e.type >= EVENT.LBOARD_STARTED && e.type <= EVENT.LBOARD_TRIGGERED && e.type !== EVENT.LBOARD_UPDATED) lb.push({ ...e });
+    else if (e.type >= EVENT.LBOARD_STARTED && e.type <= EVENT.LBOARD_TRIGGERED) lb.push({ ...e });
   }
 }
 const frames = (n) => { for (let i = 0; i < n; i++) frame(); };
@@ -205,6 +205,41 @@ function gameOver() { ram[PHASE] = GAME_OVER; frames(30); ram[WHITE_HUMAN] = 0; 
   newGame();
   expect(started() === 2, 'the next game starts a new attempt');
   ok('High Score start, submit and value');
+}
+
+{
+  // The set arrives after setup, with the opening fight still scoreless.
+  activate();
+  ram[WHITE_HUMAN] = ram[HUMANS] = ram[LEVEL] = 1;
+  ram[PHASE] = FIGHTING; frames(5);
+  expect(started() === 1, 'the opening fight starts the board even if setup was missed');
+  setScore(800); frames(2);
+  expect(lb.find((e) => e.type === EVENT.LBOARD_UPDATED)?.value === 800, 'the running score shows the first 800 points');
+  setScore(8000); frames(2);
+  expect(has('Yellow Belt'), 'the opening fight also arms the trophies');
+  fight(0, 4, 2); gameOver();
+  expect(submitted().length === 1 && submitted()[0].value === 8000, 'the late start posts once at game over');
+  ok('recognition during the opening fight');
+}
+
+{
+  activate(); newGame(); fight(0, 4, 2);
+  ram[PHASE] = GAME_OVER; frames(5);
+  expect(lb.some((e) => e.type === EVENT.LBOARD_CANCELED), 'game over with zero closes the attempt');
+  expect(!submitted().length, 'zero points are never posted');
+  // Fire can restart immediately, with the human count still at one.
+  ram[WHITE_HUMAN] = 0; frame(); newGame();
+  expect(started() === 2, 'the replay has its own start without a demo in between');
+  fight(1, 4, 2); gameOver();
+  expect(submitted().length === 1 && submitted()[0].value === 200, 'only the replay score is posted');
+  ok('an immediate replay after a scoreless defeat');
+}
+
+{
+  activate(); ram[WHITE_HUMAN] = ram[HUMANS] = ram[LEVEL] = 1;
+  ram[PHASE] = FIGHTING; setScore(8000); frames(5);
+  expect(!started() && !unlocked.size, 'a game already carrying points cannot start an attempt or award a belt');
+  ok('recognition after scoring');
 }
 
 if (failing) { console.log(`\n${failing} of ${testNo} failing`); process.exit(1); }

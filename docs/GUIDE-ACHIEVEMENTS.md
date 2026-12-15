@@ -176,8 +176,8 @@ every board.
 | Great Giana Sisters | 10 | yes | OneLoad64 v5: `Great Giana Sisters, The.crt` |
 | Green Beret | 14 | yes | OneLoad64 v5: `Green Beret.crt`, or its crunched and uncrunched programs |
 | Gribbly's Day Out | | yes | OneLoad64 v5: `Gribbly's Day Out.crt` |
-| H.E.R.O. | 8 |  | OneLoad64 v5: `H.E.R.O.crt` |
-| IK+ | 13 | yes | OneLoad64 v5: `IK+.crt`, or the disk `IKplus.d64` |
+| H.E.R.O. | 8 | yes | OneLoad64 v5: `H.E.R.O.crt` |
+| IK+ | 13 | one player against the computer | OneLoad64 v5: `IK+.crt`, or the disk `IKplus.d64`. Start with fire on joystick port 2. |
 | Impossible Mission | 10 | yes | OneLoad64 v5: `Impossible Mission.crt` |
 | International Karate | 11 | yes | OneLoad64 v5: `International Karate (Side 1).crt` or `International Karate (Side 2).crt` |
 | International Karate Ultimate | 11 | yes | OneLoad64 v5 extras: `International Karate Ultimate [EasyFlash].crt`, with no trainer |

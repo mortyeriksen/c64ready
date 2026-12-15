@@ -9,6 +9,14 @@ The version you are running is shown at the bottom of the About dialog.
 
 ---
 
+## Next release
+
+- **H.E.R.O.** Follow your score in the GAME tab. Hiscores records your best
+  score after you lose your last life.
+- **IK+** tracks your score even if the game is recognized partway through
+  the opening fight, before you score. A quick restart after a scoreless
+  loss starts a fresh attempt.
+
 ## 2026.12.2 — December 15, 2026
 
 Last Light 1.3 comes with C64 READY. Open **LOAD LIB** and choose
