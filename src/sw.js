@@ -29,7 +29,7 @@ precache(self.__WB_MANIFEST);
 // GLBs, and the guide screenshots the docs embed. Versioned so bumping a suffix
 // drops stale copies on activate.
 const MODEL_CACHE = 'c64emu-models-v4';
-const GUIDE_CACHE = 'c64emu-guide-v8';
+const GUIDE_CACHE = 'c64emu-guide-v9';
 const RUNTIME_CACHES = [MODEL_CACHE, GUIDE_CACHE];
 
 // Network-only analytics markers (empty pages in public/, beacons in main.js).
@@ -154,14 +154,17 @@ self.addEventListener('fetch', (event) => {
   // and cached the same way — the first docs page that shows one pays for it, and
   // it is offline from then on. Bump GUIDE_CACHE when a shot is replaced, since
   // the filenames are stable (tools/guide-shots.mjs overwrites them in place).
-  if (url.pathname.startsWith('/models/') || url.pathname.startsWith('/guide/')) {
-    const bucket = url.pathname.startsWith('/guide/') ? GUIDE_CACHE : MODEL_CACHE;
+  const guide = url.pathname.startsWith('/guide/');
+  if (guide || url.pathname.startsWith('/models/')) {
+    const bucket = guide ? GUIDE_CACHE : MODEL_CACHE;
     event.respondWith((async () => {
       const cache = await caches.open(bucket);
       const hit = await cache.match(request);
       if (hit) return withCoiHeaders(hit);
       try {
-        const resp = await fetch(request);
+        // A fresh guide bucket can still hit a month-old HTTP cache entry.
+        // Revalidate on the first read, then serve the saved image offline.
+        const resp = guide ? await fetch(request, { cache: 'no-cache' }) : await fetch(request);
         if (resp && resp.status === 200) cache.put(request, resp.clone()).catch(() => {});
         return withCoiHeaders(resp);
       } catch {

@@ -17,7 +17,7 @@ export const PROMO_VIDEO_ID = 'XCAIGjXj_7I';
 export const PROMO_BOARD = { hash: '504708239b910d8dd5c75e29e3dc346f', id: 1, title: 'Wastelands Speedrun' };
 export const PROMO_BOARD_ROWS = 3;
 const VIDEO_TITLE = 'The Last Ninja speedrun in C64 READY.';
-const POSTER = '/screens/splash-achievements-lastninja.webp';
+const POSTER = '/screens/splash-achievements-lastninja.webp?v=4d9a7fb9';
 /** A YouTube frame can load here: the page is not cross-origin isolated, or the browser has credentialless frames. */
 const canEmbed = () => !globalThis.crossOriginIsolated || 'credentialless' in HTMLIFrameElement.prototype;
 

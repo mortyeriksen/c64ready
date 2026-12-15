@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { readFileSync, readdirSync } from 'node:fs';
 import { shouldShowSplash, SPLASH_SEEN_KEY } from '../src/ui/splash-policy.js';
 
 function expect(cond, msg) {
@@ -48,3 +50,15 @@ expect(
 );
 
 console.log('ok  - splash first-visit visibility policy');
+
+// The host caches /screens/ for a month. Each splash image keeps its filename
+// and uses the first eight hex digits of its SHA-256 digest as its URL version.
+const screens = new URL('../public/screens/', import.meta.url);
+const sources = ['../index.html', '../src/ui/achievements-promo.js']
+  .map(path => readFileSync(new URL(path, import.meta.url), 'utf8')).join('\n');
+for (const file of readdirSync(screens).filter(name => /^splash-.*\.(jpg|png|webp)$/.test(name))) {
+  const hash = createHash('sha256').update(readFileSync(new URL(file, screens))).digest('hex').slice(0, 8);
+  const url = '/screens/' + file + '?v=' + hash;
+  expect(sources.includes(url), 'splash artwork needs the current versioned URL ' + url);
+}
+console.log('ok  - splash picture URLs match the shipped artwork');
