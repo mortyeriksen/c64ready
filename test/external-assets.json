@@ -630,6 +630,20 @@
    ],
    "note": "Built from the Last Light repository with make"
   },
+  "last-light-1.3-d64": {
+   "description": "Last Light: Stairway to Heaven (RetroMorty), the 1.3 release disk, MD5 3ccae8825ff8cf722c41c490b939348f",
+   "env": "C64_LAST_LIGHT_13_D64",
+   "paths": [
+    "~/projects/stairway/build/lastlight-1.3.d64"
+   ]
+  },
+  "last-light-1.3-tap": {
+   "description": "Last Light: Stairway to Heaven (RetroMorty), the 1.3 release tape, MD5 ffb41010853ad3a6d2936806ec927ecc",
+   "env": "C64_LAST_LIGHT_13_TAP",
+   "paths": [
+    "~/projects/stairway/build/lastlight-1.3.tap"
+   ]
+  },
   "super-mario-bros-64-crt": {
    "description": "Super Mario Bros 64 (ZeroPaige 2019), the OneLoad64 v5 cartridge, MD5 1c08be698922fdd0505d9d84ff4b63f6: the release its own-design achievement set targets",
    "env": "C64_SUPER_MARIO_BROS_64_CRT",

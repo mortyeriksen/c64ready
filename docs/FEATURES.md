@@ -85,6 +85,8 @@ see the [Getting Started](GETTING-STARTED.md) guide.
 - **LOAD ANY and file pickers**: one button takes any supported file and works
   out what to do with it. Each media card also has its own load button.
 - **LOAD library** includes the **Last Light 1.3** cartridge for offline play.
+  It shares 22 trophies and three leaderboards with the 1.3 disk and tape
+  and the 1.2 disk.
   Files you open are cached in the browser and
   re-loadable from a searchable list, with import/export of the whole library.
 - **Auto-run**: disk loads type `LOAD` and `RUN` for you (you can turn this

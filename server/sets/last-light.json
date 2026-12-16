@@ -5,6 +5,18 @@
     {
       "hash": "e9d6f47b1c503d978e9316ad5fe4b9b3",
       "label": "Release 1.2 disk (lastlight-1.2.d64)"
+    },
+    {
+      "hash": "e89242627aac2178b00708e8f1c8a928",
+      "label": "Release 1.3 cartridge (lastlight-1.3.crt)"
+    },
+    {
+      "hash": "3ccae8825ff8cf722c41c490b939348f",
+      "label": "Release 1.3 disk (lastlight-1.3.d64)"
+    },
+    {
+      "hash": "ffb41010853ad3a6d2936806ec927ecc",
+      "label": "Release 1.3 tape (lastlight-1.3.tap)"
     }
   ],
   "achievements": [

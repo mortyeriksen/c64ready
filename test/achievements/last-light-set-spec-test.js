@@ -84,13 +84,25 @@ function newRun() {
   ok('the set parses');
 }
 
-// 2. The listed hash is the 1.2 release disk's.
-for (const [key, label] of [['last-light-d64', 'the 1.2 release disk']]) {
-  const file = assetPath(key);
-  if (!file) { console.log(`ok  - test ${++testNo}: ${key} hashes to a listed hash # SKIP ${missingNote(key)}`); continue; }
-  const h = rc.hash(fs.readFileSync(file));
-  expect(set.hashes.some((x) => x.hash === h), `${label} hashes to ${h}, which the set lists`);
-  ok(`${key} hashes to a listed hash`);
+// 2. Both releases share the same player records, including the Library cartridge.
+{
+  expect(set.id === 'last-light', 'both releases use the existing game id');
+  expect(set.hashes.some(x => x.hash === 'e9d6f47b1c503d978e9316ad5fe4b9b3'), 'the original 1.2 disk remains supported');
+  expect(set.achievements.length === 22, 'all 22 trophies remain available');
+  expect(set.leaderboards.map(l => l.id).join() === '1,2,3', 'the three boards keep their ids');
+  ok('both releases share the original game, trophies and boards');
+}
+for (const [name, key] of [
+  ['lastlight-1.3.crt', null],
+  ['lastlight-1.3.d64', 'last-light-1.3-d64'],
+  ['lastlight-1.3.tap', 'last-light-1.3-tap'],
+  ['lastlight-1.2.d64', 'last-light-d64'],
+]) {
+  const file = key ? assetPath(key) : path.join(root, 'public', name);
+  if (!file) { console.log(`ok  - test ${++testNo}: ${name} recognition # SKIP ${missingNote(key)}`); continue; }
+  const hash = rc.hash(fs.readFileSync(file));
+  expect(set.hashes.find(x => x.hash === hash)?.label.includes(name), `${name} is listed under its release hash ${hash}`);
+  ok(`${name} recognition`);
 }
 
 // 3. Each district, the laps and the top level unlock as the level climbs, one each.
@@ -227,7 +239,22 @@ for (const [key, label] of [['last-light-d64', 'the 1.2 release disk']]) {
   ok('the boards submit at game over');
 }
 
-// 12. The digits wrapped into the sixth place, and the highest height and bells.
+// 12. A 1.3 climb continues beyond nine lives. Only the last life ends it.
+{
+  start({ boards: true });
+  ram[LIVES] = 8; frame();
+  ram[LIVES] = 9; frame();
+  ram[LIVES] = 10; frame();
+  ram[LIVES] = 99; frame();
+  ram[LIVES]--; frame();
+  expect(has('Nine Lives'), 'the ninth life still earns the trophy with a cap of 99');
+  expect(of(EVENT.LBOARD_TRIGGERED).length === 0, 'losing a spare life submits no results');
+  setScore(999999); ram[LIVES] = 0; ram[STATE] = 4; frames(2);
+  expect(of(EVENT.LBOARD_TRIGGERED).find(e => e.id === 1)?.value === 999999, 'the score at the six-digit cap is recorded');
+  ok('1.3 spare lives and the maximum score');
+}
+
+// 13. The digits wrapped into the sixth place, and the highest height and bells.
 {
   start({ boards: true });
   setScore(123456); setHeight(1234); setBells(108); frames(2);
@@ -237,7 +264,7 @@ for (const [key, label] of [['last-light-d64', 'the 1.2 release disk']]) {
   ok('every digit counts');
 }
 
-// 13. The boot program and the title start nothing: the state stays 0 until GAME runs.
+// 14. The boot program and the title start nothing: the state stays 0 until GAME runs.
 {
   rc.clear(); events.length = 0; ram.fill(0);
   for (const a of set.achievements) rc.activateAchievement(a.id, a.memaddr);

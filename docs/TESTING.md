@@ -369,6 +369,9 @@ These live in `test/chat/` and `test/achievements/`.
 - `test/achievements/` holds the rcheevos module's own checks, the engine (a
   file without a set never leaves the browser), and one spec test per
   achievement set, which synthesizes RAM frame by frame.
+- `last-light-set-spec-test.js` checks the bundled 1.3 cartridge against the
+  same set as the 1.2 disk. With the optional release files it also checks
+  the hashes of both disks and the 1.3 tape.
 - `now-loaded-spec-test.js` checks how loaded media are named.
 
 The browser tests drive the app in headless Chromium against a dev server,

@@ -11,6 +11,8 @@ The version you are running is shown at the bottom of the About dialog.
 
 ## Next release
 
+- **Last Light 1.3** shares all 22 trophies and three leaderboards with the
+  1.2 disk. Play the cartridge in **LOAD LIB** or load the 1.3 disk or tape.
 - **H.E.R.O.** Follow your score in the GAME tab. Hiscores records your best
   score after you lose your last life.
 - **IK+** tracks your score even if the game is recognized partway through
