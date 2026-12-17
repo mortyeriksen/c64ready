@@ -71,6 +71,7 @@ const accounts = db
       log: (t) => console.log(t),
       bans,
       onDeleted: (uid) => chat.dropAccount(uid),
+      onLogout: (token) => chat.dropLogin(token),
     })
   : null;
 if (!accounts) console.warn('accounts are off, and with them the chat: set CHAT_DATA_DIR to a persistent directory');
@@ -91,7 +92,7 @@ const chat = createChatServer({
   blockedWords: list(env.CHAT_BLOCKED_WORDS),
   chatLog,
   // Chatting needs an account; without CHAT_DATA_DIR there are none, and no one can chat.
-  authenticate: (token) => accounts?.userForToken(token) ?? null,
+  authenticate: (token, options) => accounts?.userForToken(token, options) ?? null,
   findGame: (id) => (db ? gameById(db, id) : null),
   removePicture: (uid) => accounts?.removePicture(uid),
   log: (t) => console.warn(t),

@@ -131,12 +131,13 @@ export function imageInfo(b) {
  * @param {string[]} [o.blockedWords]
  * @param {() => number} [o.now]
  * @param {(id: number) => void} [o.onDeleted]  an account its owner deleted: the chat lets it go
+ * @param {(token: string) => void} [o.onLogout]  close Chat sockets for this login only
  * @param {{ get: (key: string) => object|null }} [o.bans]  banned addresses (server/bans.mjs): only public reading
  * @param {(api: object) => object} [o.extend]  more routes on the same API: given
  *   { db, now, log, HttpError, requireUser, optionalUser }, returns a route map
  *   like the one below (keys "METHOD /path", with :params)
  */
-export function createAccounts({ db, origins = [], allowLoopback = false, trustProxy = 0, blockedWords = [], now = Date.now, log = () => {}, limits = {}, extend = null, bans = null, onDeleted = () => {} }) {
+export function createAccounts({ db, origins = [], allowLoopback = false, trustProxy = 0, blockedWords = [], now = Date.now, log = () => {}, limits = {}, extend = null, bans = null, onDeleted = () => {}, onLogout = () => {} }) {
   const L = { ...ACCOUNT_DEFAULTS, ...limits };
   const words = wordFilter(blockedWords);
   const challenges = new Map();   // challengeId → { challenge, kind, name?, handle?, userId?, recoveryHash?, expiresAt }
@@ -254,13 +255,13 @@ export function createAccounts({ db, origins = [], allowLoopback = false, trustP
   }
 
   /** The signed-in user for a session token, or null. Also used by the chat. */
-  function userForToken(token) {
+  function userForToken(token, { touch = true } = {}) {
     if (typeof token !== 'string' || token.length > 100) return null;
     const hash = sha256hex(token);
     const s = q.session.get(hash);
     if (!s) return null;
     if (s.expires_at <= now()) { q.deleteSession.run(hash); return null; }
-    q.touchSession.run(now(), hash);
+    if (touch) q.touchSession.run(now(), hash);
     const u = q.userById.get(s.user_id);
     return u ? publicUser(u) : null;
   }
@@ -361,7 +362,9 @@ export function createAccounts({ db, origins = [], allowLoopback = false, trustP
     },
     'POST /api/auth/logout'(body, req) {
       logLogin(req, requireUser(req).id, 'sign-out');
-      q.deleteSession.run(sha256hex(bearer(req)));
+      const token = bearer(req);
+      q.deleteSession.run(sha256hex(token));
+      onLogout(token);
       return { ok: true };
     },
     'GET /api/me'(body, req) {

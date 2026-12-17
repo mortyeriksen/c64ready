@@ -12,6 +12,7 @@ export const LIMITS = Object.freeze({
   text: 280,
   mentions: 3,
   channelSize: 500,
+  viewers: 4,
   history: 100,
   reportMessages: 20,
 });

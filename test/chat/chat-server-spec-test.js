@@ -44,6 +44,7 @@ const notified = [];
 const SETUP_KEY = newSetupKey();
 const adminPasskeys = createAdminPasskeys({ db: openDatabase(':memory:') });
 const signedOut = new Set();   // account tokens signed out since they said hello
+const otherLogin = new Map();  // extra login token → account name
 const accountIds = new Map();
 const accountId = (name) => { if (!accountIds.has(name)) accountIds.set(name, accountIds.size + 1); return accountIds.get(name); };
 const logDir = fs.mkdtempSync(path.join(os.tmpdir(), 'c64chat-log-'));
@@ -56,7 +57,11 @@ const chat = createChatServer({
   admin: { passkeys: adminPasskeys, setupKeySha256: setupKeyHash(SETUP_KEY), keyUsed: adminPasskeys.keyUsed, useKey: adminPasskeys.useKey },
   notify: (t) => notified.push(t),
   blockedWords: ['frak'],
-  authenticate: (token) => (/^acct:\w+$/.test(token) && !signedOut.has(token) ? { id: accountId(token.slice(5)), name: token.slice(5) } : null),
+  authenticate(token) {
+    if (!/^acct:\w+$/.test(token) || signedOut.has(token)) return null;
+    const name = otherLogin.get(token) ?? token.slice(5);
+    return { id: accountId(name), name };
+  },
   // The games with achievements a message may mention.
   findGame: (id) => ({ uridium: { id: 'uridium', title: 'Uridium' }, 'bomb-jack': { id: 'bomb-jack', title: 'Bomb Jack' } })[id] ?? null,
   now: () => clock,
@@ -95,6 +100,13 @@ function client({ path = '/chat', ip = freshIp(), headers = {} } = {}) {
   c.req = (t, fields = {}) => { const id = c.nextId++; c.send({ t, id, ...fields }); return c.next((m) => (m.t === 'ok' || m.t === 'err') && m.id === id); };
   c.drop = () => { c.events.length = 0; };
   return c;
+}
+async function watch(account, opts = {}) {
+  const x = client(opts);
+  await x.opened;
+  x.send({ t: 'watch', v: PROTOCOL, account });
+  await x.next(m => m.t === 'watching');
+  return x;
 }
 // A client signed in as the account `as` (a fresh one by default); a chat
 // token resumes that session, under the account it belongs to.
@@ -220,6 +232,143 @@ function rawSocket(ip = freshIp()) {
     expect(await x.closed === 4004, 'and closed');
   }
   ok('hello needs an account, and gives a session for it');
+}
+{
+  await settle();
+  const denied = client();
+  await denied.opened;
+  denied.send({ t: 'watch', v: PROTOCOL });
+  expect(await denied.closed === 4004, 'activity signals require a signed-in account');
+  const speaker = await guest({ as: 'Listener' });
+  const before = chat.stats().sessions;
+  const listener = await watch('acct:Listener');
+  expect(chat.stats().sessions === before, 'watching does not create a chat session');
+  expect((await speaker.req('say', { text: 'My own message' })).t === 'ok', 'watching leaves the existing chat connected');
+  const revoked = await watch('acct:Departed');
+  signedOut.add('acct:Departed');
+  const friend = await guest({ as: 'Friend' });
+  expect(friend.welcome.room.members.length === 2, 'only joined players appear online');
+  await friend.req('say', { text: 'Hello there' });
+  expect(await listener.closed === 1000, 'the first message from another account completes the watch');
+  expect(JSON.stringify(listener.events) === '[{"t":"activity"}]', 'the signal contains no message, history, presence or sender information');
+  expect(await revoked.closed === 4004 && !revoked.events.length, 'signing out revokes the activity signal');
+  speaker.ws.close();
+  friend.ws.close();
+  ok('the pre-join dot signals only new messages and leaves presence alone');
+}
+{
+  otherLogin.set('acct:Tablet', 'Silent');
+  const first = await watch('acct:Silent');
+  const sameLogin = await watch('acct:Silent');
+  const tablet = await watch('acct:Tablet');
+  signedOut.add('acct:Silent');
+  chat.dropLogin('acct:Silent');
+  expect(await first.closed === 4004 && await sameLogin.closed === 4004, 'logout closes all watches on that login without a message or tick');
+  expect(tablet.closeCode === null, 'another login on the same account stays connected');
+  chat.dropAccount(accountId('Silent'));
+  expect(await tablet.closed === 4004, 'an account-wide sign-out closes the other login too');
+  const expired = await watch('acct:Expired');
+  signedOut.add('acct:Expired');
+  advance(DEFAULTS.pingMs);
+  expect(await expired.closed === 4004, 'the keep-alive check ends an expired watch even in a quiet channel');
+  ok('passive Chat connections follow login and account revocation');
+}
+{
+  const { all: [host, viewer, other] } = await channelWith(3);
+  const invite = () => host.req('share-invite', { member: viewer.id, game: 'uridium', audio: true });
+  const { call } = await invite();
+  const invitation = await viewer.next(m => m.t === 'share-invite');
+  expect(invitation.member === host.id && invitation.game === 'Uridium' && invitation.audio, 'the server names the inviting member and known game');
+  const signal = { call, sdp: 'v=0\r\n' + 'a=example\r\n'.repeat(550) };
+  expect((await host.req('share-signal', { call, sdp: 'v=0\r\n' })).code === 'BAD_REQUEST', 'no peer signalling before acceptance');
+  expect((await other.req('share-accept', { call })).code === 'NOT_FOUND', 'a third player cannot accept an invitation');
+  expect((await host.req('share-accept', { call })).code === 'BAD_REQUEST', 'a host cannot consent for the viewer');
+  expect((await other.req('share-invite', { member: viewer.id })).code === 'BUSY', 'a player has only one invitation');
+  expect((await viewer.req('share-accept', { call })).t === 'ok', 'only the invited viewer can accept');
+  await host.next(m => m.t === 'share-accepted');
+  expect((await host.req('share-signal', signal)).t === 'ok', 'an accepted pair can exchange a browser-sized description');
+  expect((await viewer.next(m => m.t === 'share-signal')).type === 'offer', 'the host sends the offer');
+  expect((await viewer.req('share-signal', signal)).t === 'ok', 'the viewer can answer');
+  expect((await host.next(m => m.t === 'share-signal')).type === 'answer', 'the answer reaches the host');
+  expect((await viewer.req('share-invite', { member: other.id })).code === 'BUSY', 'a viewer cannot host a second stream');
+  await host.req('say', { text: 'Still here' });
+  await other.next(m => m.t === 'msg');
+  expect(!other.events.some(m => m.t.startsWith('share-')), 'the shared chat carries no invitations or private descriptions');
+  signedOut.add('acct:' + viewer.as);
+  advance(1000);
+  await host.next(m => m.t === 'share-end' && m.call === call);
+  expect(await viewer.closed === 4004, 'a revoked viewer loses an established stream without sending another request');
+  signedOut.delete('acct:' + viewer.as);
+  const returned = await guest({ as: viewer.as });
+  const reinvite = () => host.req('share-invite', { member: returned.id });
+  const again = await reinvite();
+  expect((await returned.req('share-accept', { call })).code === 'NOT_FOUND', 'a stale invitation cannot start another session');
+  advance(46_000);
+  expect((await host.next(m => m.t === 'share-end' && m.call === again.call)).reason === 'expired', 'unanswered invitations expire');
+  const last = await reinvite();
+  returned.ws.close();
+  await host.next(m => m.t === 'share-end' && m.call === last.call);
+  host.ws.close(); other.ws.close();
+  ok('private game sharing requires consent, stays out of Chat and ends on disconnect');
+}
+{
+  const { first: host, others: viewers } = await channelWith(6);
+  const invite = v => host.req('share-invite', { member: v.id });
+  const calls = [];
+  for (const v of viewers.slice(0, 4)) calls.push((await invite(v)).call);
+  expect(calls.every(Boolean) && new Set(calls).size === 4, 'four simultaneous invitations have separate calls');
+  expect((await invite(viewers[4])).code === 'FULL', 'a pending invitation reserves a place');
+  expect((await viewers[0].req('share-accept', { call: calls[1] })).code === 'NOT_FOUND', 'viewers cannot accept for each other');
+  for (let i = 0; i < 4; i++) await viewers[i].req('share-accept', { call: calls[i] });
+  const sdp = 'v=0\r\n' + 'a=example\r\n'.repeat(550);
+  for (let i = 3; i >= 0; i--) {
+    const call = calls[i];
+    expect((await host.req('share-signal', { call, sdp })).t === 'ok', 'concurrent offers retain their payload allowance');
+    expect((await viewers[i].next(m => m.t === 'share-signal')).call === call, 'each offer reaches only its viewer');
+    expect((await viewers[i].req('share-signal', { call, sdp })).t === 'ok', 'each viewer can answer independently');
+  }
+  expect((await invite(viewers[4])).code === 'FULL', 'four live viewers fill the stream');
+  await host.req('share-end', { call: calls[1] });
+  await viewers[1].next(m => m.t === 'share-end');
+  const replacement = await invite(viewers[4]);
+  expect(!!replacement.call, 'removing one viewer frees a slot immediately');
+  advance(46_000);
+  await host.next(m => m.t === 'share-end' && m.call === replacement.call);
+  expect(!viewers[0].events.some(m => m.t === 'share-end'), 'another invitation timing out leaves active viewers connected');
+  host.ws.close();
+  for (const i of [0, 2, 3]) await viewers[i].next(m => m.t === 'share-end' && m.call === calls[i]);
+  for (const v of viewers) v.ws.close();
+  ok('four viewers share a host with independent signalling and lifetimes');
+}
+{
+  const { all: [host, viewer, other] } = await channelWith(3);
+  const invite = sender => sender.req('share-invite', { member: viewer.id });
+  for (let i = 0; i < 5; i++) {
+    const { call } = await invite(host);
+    expect(!!call, 'the host may send an initial burst of five invitations');
+    await viewer.req('share-end', { call });
+  }
+  otherLogin.set('acct:AnotherDevice', host.as);
+  const replacement = await guest({ as: 'AnotherDevice' });
+  expect((await invite(replacement)).code === 'RATE_LIMITED', 'a replacement Chat session on another login keeps the same account limit');
+  const independent = await invite(other);
+  expect(!!independent.call, 'an unrelated account has its own invitation limit');
+  await viewer.req('share-end', { call: independent.call });
+  advance(15_000);
+  const fresh = await invite(replacement);
+  expect(!!fresh.call, 'one invitation becomes available after 15 seconds');
+  await viewer.req('share-end', { call: fresh.call });
+  expect((await invite(replacement)).code === 'RATE_LIMITED', 'only one invitation was replenished');
+  for (const x of [replacement, viewer, other]) x.ws.close();
+  ok('invitation limits follow the account and refill over time');
+}
+{
+  const { first, others: [stale] } = await channelWith(2);
+  signedOut.add('acct:' + stale.as);
+  expect((await first.req('share-invite', { member: stale.id })).code === 'NOT_FOUND', 'the server checks the recipient session before sending an invitation');
+  expect(await stale.closed === 4004 && !stale.events.some(m => m.t === 'share-invite'), 'a signed-out viewer never receives an invitation');
+  first.ws.close();
+  ok('both sides of game sharing need an active account session');
 }
 {
   const c = await guest({ as: 'Leaver' });
@@ -470,7 +619,15 @@ function rawSocket(ip = freshIp()) {
   await b.req('vote', { member: c.id });
   const r = await a.next((m) => m.t === 'room' && m.room.members.find((x) => x.id === c.id)?.votes === 1);
   expect(r.room.members.some((x) => x.id === c.id), 'one vote of the two others present is not a majority');
+  const accountWatch = await watch('acct:' + c.as);
+  const addressWatch = await watch('acct:SameAddress', { ip: c.ip });
   await a.req('vote', { member: c.id });
+  expect(await accountWatch.closed === 4003, 'a vote immediately stops watches by that account');
+  expect(await addressWatch.closed === 4003, 'a vote immediately stops watches from that address');
+  const excluded = client();
+  await excluded.opened;
+  excluded.send({ t: 'watch', v: PROTOCOL, account: 'acct:' + c.as });
+  expect(await excluded.closed === 4003 && !excluded.events.length, 'a banned account cannot start a watch');
   const kicked = await c.next((m) => m.t === 'kicked');
   expect(kicked.by === 'vote' && kicked.until === clock + DEFAULTS.voteBanMs, 'a majority of the others present removes a member, for an hour');
   expect((await c.req('join')).code === 'BANNED', 'the removed session cannot come back meanwhile');
@@ -595,15 +752,20 @@ let adminCredId = null;
   await target.next((m) => m.t === 'room' && m.room.members.find((x) => x.id === target.id)?.muted);
   expect((await target.req('say', { text: 'hello?' })).code === 'MUTED', 'the admin mutes the member');
   expect((await neighbour.req('say', { text: 'still talking' })).t === 'ok', 'but not another account at the same address');
+  const targetWatch = await watch('acct:' + target.as);
+  const neighbourWatch = await watch('acct:' + neighbour.as, { ip: shared });
   admin.send({ t: 'kick', room: 'CHAT', member: target.id, id: 2 });
   await target.next((m) => m.t === 'kicked');
+  expect(await targetWatch.closed === 4003, 'an admin removal stops watches by that account immediately');
   expect((await target.req('join')).code === 'BANNED', 'a member the admin removes stays out');
   const third = await guest({ ip: shared });
   expect(third.welcome.room?.code === 'CHAT', 'while another account from the same address still gets in');
   for (const c of [target, neighbour, third]) c.ws.close();
   await Promise.all([target.closed, neighbour.closed, third.closed]);
   advance(DEFAULTS.graceMs + DEFAULTS.unusedSessionMs);
+  expect(neighbourWatch.closeCode === null, 'an account-only removal leaves other watches at the address alone');
   admin.send({ t: 'ban', addr, hours: 1, reason: 'from a report', id: 3 });
+  expect(await neighbourWatch.closed === 4003, 'an address ban immediately ends a watch outside the channel');
   expect((await admin.next((m) => (m.t === 'ok' || m.t === 'err') && m.id === 3)).t === 'ok', 'a ban from a report works after its member has gone');
   expect(await upgradeStatus('/chat', { 'x-forwarded-for': shared }) === 403, 'and keeps the address out');
   advance(3600_000);

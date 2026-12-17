@@ -17,6 +17,33 @@ Then development can use it with
 `localStorage.setItem('c64emu.chat.server', 'wss://c64ready-chat-production.up.railway.app/chat')`
 (undo with `localStorage.removeItem('c64emu.chat.server')`).
 
+### Local players
+
+On the default Vite dev server, each signed-out tab gets a temporary Chat
+name. Open **Achievements** in two tabs and select **Chat** to test sharing.
+Reloading a tab keeps its player. No passkey or saved account is created.
+Open up to four viewer tabs. Each viewer must accept their own invitation.
+
+A signed-in player keeps their account. Temporary names work only in the
+dev server's Chat. They grant no access to account data, saved scores or
+the admin console. To exercise the normal sign-in flow locally, explicitly
+set `c64emu.chat.server` to the dev server's WebSocket URL and reload.
+
+## Private game sharing
+
+A signed-in member can invite up to four signed-in members of Chat.
+Each pending invitation reserves one of the four places for 45 seconds.
+Each account can send five invitations in a burst, then one every 15
+seconds. The limit survives reconnects and is held in server memory.
+A viewer can only watch one host at a time. Each accepted pair exchanges
+a private offer and answer. The server checks both account sessions while
+sharing, even when the chat is quiet. Leaving ends that viewer's connection.
+A host disconnect ends all invitations and connections. Invitations and
+session descriptions stay out of channel history, reports and logs.
+
+The browsers use Cloudflare STUN outside loopback and send media directly.
+There is no TURN relay. Deploy the server before publishing the client.
+
 ## Deployment
 
 1. In `server/`, run `railway init` once, naming the service `c64ready-chat`.
@@ -73,7 +100,9 @@ device is lost, set a new hash.
 - **Games:** every game with a set and its numbers. A game's page lists each
   board's scores, placed as in public, and each trophy with who unlocked it.
   **remove** takes out a score or an unlock with its activity.
-- **Live:** the channel and **Online users**. **mute** and **kick** (an hour) act
+- **Live:** the channel and **Online users**. Only players who join the chat
+  appear here. Listening for the new message dot neither joins the channel
+  nor refreshes the account's last activity time. **mute** and **kick** (an hour) act
   on the account, **ban** on the address, also from a report after the member
   has left (addresses are kept a week). Bans outlast a restart and are listed
   here.

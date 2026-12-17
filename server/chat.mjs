@@ -10,7 +10,8 @@
 //
 // Wire format: JSON text frames. A client request is { t, id?, ...fields } and
 // is answered { t: 'ok', id, ... } or { t: 'err', id, code }. Pushed events:
-// welcome, room, msg, del, notice, kicked, banned, replaced.
+// welcome, room, msg, del, notice, kicked, banned, replaced. A watch instead
+// of hello gets only watching and one activity signal, without joining.
 
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -53,7 +54,7 @@ const fail = (code) => { throw new ChatError(code); };
  * @param {(text: string) => void} [o.notify]   told about each report
  * @param {string[]} [o.blockedWords]
  * @param {ReturnType<import('./log.mjs').createChatLog>|null} [o.chatLog]   where events are logged
- * @param {(accountToken: string) => {id: number, name: string}|null} [o.authenticate]
+ * @param {(accountToken: string, options?: {touch: boolean}) => {id: number, name: string}|null} [o.authenticate]
  * @param {(id: string) => {id: string, title: string}|null} [o.findGame]  a game with achievements, by its id: what a message may mention
  * @param {(userId: number) => void} [o.removePicture]  takes an account's picture down (the admin's remove picture)
  *   the account a session token from server/accounts.mjs belongs to; without
@@ -79,7 +80,12 @@ export function createChatServer({
   const rooms = new Map();      // code → room
   const conns = new Set();      // every open socket, users and admins
   const perAddress = new Map(); // address key → its users' open sockets
-  const pending = new Set();    // user sockets that have not said hello
+  const pending = new Set();    // user sockets awaiting hello or watch
+  const watchers = new Map();   // socket → signed-in account, outside the channel
+  const shares = new Set();
+  // An invitation costs the account a token, even across Chat sessions.
+  const inviteBuckets = new Map();
+  const inviteBurst = LIMITS.viewers + 1, inviteSeconds = 15;
   const adminConns = new Set();
   // Address codes seen lately → { key, ip, at }: a ban from a report still finds
   // the address after its member has gone. Kept a week, and at most SEEN_MAX.
@@ -129,6 +135,17 @@ export function createChatServer({
     broadcast(room, { t: 'notice', room: room.code, text });
     adminBroadcast({ t: 'notice', room: room.code, text });
   }
+  function closeWatches(matches, code) {
+    for (const [conn, watch] of watchers) {
+      if (matches(watch, conn)) conn.close(code, code === 4003 ? 'banned' : 'signed out');
+    }
+  }
+  function validWatch(conn, watch) {
+    if (authenticate(watch.account, { touch: false })?.id !== watch.user.id) conn.close(4004, 'signed out');
+    else if (bans.get(conn.addrKey) || bannedUntil(channel, watch)) conn.close(4003, 'banned');
+    else return true;
+    return false;
+  }
   function addMessage(room, from, text, sysop = false, games = null) {
     const m = { n: ++room.n, from, text, at: now() };
     if (sysop) m.sysop = true;
@@ -138,6 +155,11 @@ export function createChatServer({
     room.lastMessageAt = m.at;
     broadcast(room, { t: 'msg', room: room.code, m });
     adminBroadcast({ t: 'msg', room: room.code, m });
+    for (const [conn, watch] of watchers) {
+      if (watch.user.id === from.uid || !validWatch(conn, watch)) continue;
+      send(conn, { t: 'activity' });
+      conn.close(1000, 'notified');
+    }
     return m;
   }
 
@@ -162,6 +184,7 @@ export function createChatServer({
   // lifetime, also when they rejoin. Others at the same address are not
   // touched: the address-wide block is a ban.
   function setMuted(room, m, on) {
+    if (on) endShare(m.session);
     if (on) { room.mutedIds.add(m.id); room.mutedUid.add(m.uid); }
     else { room.mutedIds.delete(m.id); room.mutedUid.delete(m.uid); }
     for (const x of room.members.values()) if (x.id === m.id || x.uid === m.uid) x.muted = on;
@@ -169,6 +192,7 @@ export function createChatServer({
   function removeMember(room, id, text) {
     const m = room.members.get(id);
     if (!m) return;
+    endShare(m.session);
     room.members.delete(id);
     if (m.session.room === room) m.session.room = null;
     room.votes.delete(id);
@@ -186,6 +210,7 @@ export function createChatServer({
     room.banned.set(id, until);
     if (by === 'vote') room.bannedAddr.set(m.session.addrId, until);
     room.bannedUid.set(m.uid, until);
+    closeWatches(watch => bannedUntil(room, watch), 4003);
     record({ ev: 'kick', room: room.code, by, ...who(m.session, m.nick) });
     send(m.session.conn, { t: 'kicked', room: room.code, by, until });
     const how = by === 'vote' ? ' by vote' : by === 'sysop' ? ' by SYSOP' : '';
@@ -256,8 +281,102 @@ export function createChatServer({
     return target;
   }
 
+  // Each invitation reserves one slot. Only a sender with a pending
+  // description needs the larger frame allowance, even with concurrent offers.
+  function signalLimit(s) {
+    if (!s.conn) return;
+    s.conn.maxPayload = 4096;
+    for (const pair of s.calls.values()) {
+      if (pair.phase === (pair.host === s ? 'offer' : 'answer')) {
+        s.conn.maxPayload = 32_768;
+        break;
+      }
+    }
+  }
+  function endPair(pair, reason = 'ended') {
+    if (!shares.delete(pair)) return;
+    for (const peer of [pair.host, pair.viewer]) {
+      peer.calls.delete(pair.id);
+      signalLimit(peer);
+      send(peer.conn, { t: 'share-end', call: pair.id, reason });
+    }
+  }
+  function endShare(s) {
+    for (const pair of s.calls.values()) endPair(pair);
+  }
+  function signedIn(s) {
+    if (authenticate(s.account, { touch: false })?.id === s.user.id) return true;
+    deleteSession(s);
+    s.conn?.close(4004, 'signed out');
+    return false;
+  }
+  function shareFor(s, msg) {
+    const pair = s.calls.get(msg.call);
+    if (!pair) fail('NOT_FOUND');
+    if (pair.expires <= now()) { endPair(pair, 'expired'); fail('NOT_FOUND'); }
+    return pair;
+  }
+
   // ── Requests from the app ────────────────────────────────────────────────
   const HANDLERS = {
+    'share-invite'(s, msg) {
+      const { room, me } = memberOf(s);
+      if (me.muted) fail('MUTED');
+      const target = targetIn(room, msg.member, s);
+      const viewer = target.session;
+      if (!viewer.conn || !target.connected || !signedIn(viewer)) fail('NOT_FOUND');
+      if (viewer.calls.size || s.calls.values().next().value?.viewer === s) fail('BUSY');
+      if (s.calls.size >= LIMITS.viewers) fail('FULL');
+      let bucket = inviteBuckets.get(s.user.id);
+      if (!bucket) {
+        if (inviteBuckets.size >= L.maxSessions) fail('RATE_LIMITED');
+        bucket = new Bucket(1 / inviteSeconds, inviteBurst, now);
+        inviteBuckets.set(s.user.id, bucket);
+      }
+      if (!bucket.take()) fail('RATE_LIMITED');
+      const game = typeof msg.game === 'string' && msg.game.length <= 100 ? findGame(msg.game) : null;
+      const pair = { host: s, viewer, id: randomId(12), expires: now() + 45_000, phase: 'invited' };
+      s.calls.set(pair.id, pair);
+      viewer.calls.set(pair.id, pair);
+      shares.add(pair);
+      send(viewer.conn, { t: 'share-invite', call: pair.id, member: s.id, game: game?.title ?? null, audio: msg.audio === true });
+      return { call: pair.id };
+    },
+    'share-accept'(s, msg) {
+      const pair = shareFor(s, msg);
+      if (pair.viewer !== s || pair.phase !== 'invited') fail('BAD_REQUEST');
+      if (!signedIn(pair.host)) fail('NOT_FOUND');
+      pair.phase = 'offer';
+      pair.expires = now() + 35_000;
+      // Browser SDP can exceed the usual 4 KiB. Only the next sender
+      // gets the larger allowance, and only during negotiation.
+      pair.host.conn.maxPayload = 32_768;
+      send(pair.host.conn, { t: 'share-accepted', call: pair.id });
+      return {};
+    },
+    'share-signal'(s, msg) {
+      const pair = shareFor(s, msg);
+      const host = s === pair.host;
+      if (pair.phase !== (host ? 'offer' : 'answer')) fail('BAD_REQUEST');
+      if (typeof msg.sdp !== 'string' || !msg.sdp.startsWith('v=0\r\n') || msg.sdp.length > 30_000) fail('BAD_REQUEST');
+      const other = host ? pair.viewer : pair.host;
+      if (!signedIn(other)) fail('NOT_FOUND');
+      send(other.conn, { t: 'share-signal', call: pair.id, type: pair.phase, sdp: msg.sdp });
+      if (host) {
+        pair.phase = 'answer';
+        other.conn.maxPayload = 32_768;
+      } else {
+        pair.phase = 'live';
+        pair.expires = Infinity;
+      }
+      signalLimit(s);
+      return {};
+    },
+    'share-end'(s, msg) {
+      const pair = shareFor(s, msg);
+      endPair(pair, s === pair.viewer && pair.phase === 'invited' ? 'declined' : 'ended');
+      return {};
+    },
     /** Back into the channel, after a removal has run out. */
     join(s) {
       const r = joinChannel(s);
@@ -323,6 +442,7 @@ export function createChatServer({
       addrKey: conn.addrKey, addrId: conn.addrId, ip: conn.ip, conn: null, room: null, nick: '', user: null,
       disconnectedAt: null,
       events: new Bucket(20, 60, now),
+      calls: new Map(),
       sayBucket: new Bucket(1, 5, now),
       reportBucket: new Bucket(1 / 60, 3, now),
     };
@@ -338,12 +458,21 @@ export function createChatServer({
 
   function hello(conn, msg) {
     if (msg.v !== PROTOCOL) { send(conn, { t: 'err', code: 'OLD_CLIENT' }); conn.close(4000, 'old client'); return; }
-    // Chatting needs an account: the hello carries its session token.
-    const user = typeof msg.account === 'string' && authenticate ? authenticate(msg.account) : null;
+    const watching = msg.t === 'watch';
+    const user = typeof msg.account === 'string' && authenticate ? authenticate(msg.account, { touch: !watching }) : null;
     if (!user) { send(conn, { t: 'err', code: 'SIGN_IN' }); conn.close(4004, 'sign in'); return; }
+    if (watching) {
+      const watch = { account: msg.account, user: { id: user.id }, addrId: conn.addrId };
+      if (bannedUntil(channel, watch)) { conn.close(4003, 'banned'); return; }
+      pending.delete(conn);
+      watchers.set(conn, watch);
+      send(conn, { t: 'watching' });
+      return;
+    }
     let s = typeof msg.token === 'string' ? sessions.get(msg.token) : null;
     if (s && s.user.id !== user.id) s = null;   // another account's session: a new one
     if (s && s.conn && s.conn !== conn) {
+      endShare(s);
       const old = s.conn;
       send(old, { t: 'replaced' });
       old.close(4001, 'replaced');
@@ -388,6 +517,7 @@ export function createChatServer({
 
   function disconnected(s) {
     s.conn = null;
+    endShare(s);
     s.disconnectedAt = now();
     const m = s.room?.members.get(s.id);
     if (m) { m.connected = false; m.goneAt = now(); pushRoom(s.room); }
@@ -397,10 +527,11 @@ export function createChatServer({
     let msg;
     try { msg = JSON.parse(text); } catch { conn.close(1008, 'bad message'); return; }
     if (!msg || typeof msg !== 'object' || typeof msg.t !== 'string') { conn.close(1008, 'bad message'); return; }
+    if (msg.t !== 'share-signal' && Buffer.byteLength(text) > 4096) { conn.close(1009, 'too big'); return; }
     const s = conn.session;
     if (!(s ? s.events : conn.events).take()) return;
     if (!s) {
-      if (msg.t === 'hello') hello(conn, msg);
+      if (pending.has(conn) && (msg.t === 'hello' || msg.t === 'watch')) hello(conn, msg);
       else conn.close(1008, 'hello first');
       return;
     }
@@ -453,6 +584,7 @@ export function createChatServer({
     conn.onmessage = (text) => onUserMessage(conn, text);
     conn.onclose = () => {
       conns.delete(conn);
+      watchers.delete(conn);
       const n = perAddress.get(key) - 1;
       if (n > 0) perAddress.set(key, n); else perAddress.delete(key);
       pending.delete(conn);
@@ -466,6 +598,7 @@ export function createChatServer({
   function banAddress(key, hours, reason, ip = null) {
     const addr = hashAddr(key);
     bans.add({ key, ip, hours, reason });
+    closeWatches((_, conn) => conn.addrKey === key, 4003);
     record({ ev: 'ban', addr, ip, hours, reason });
     for (const s of [...sessions.values()]) {
       if (s.addrKey !== key) continue;
@@ -593,14 +726,17 @@ export function createChatServer({
 
   // Who is in the chat now, by account id: for the console's players views.
   const onlineUids = () => [...new Set([...channel.members.values()].filter((m) => m.connected).map((m) => m.uid))];
-  // A player the admin signed out, renamed or deleted leaves the chat, and signs in again to come back.
-  function dropAccount(uid) {
+  // A normal logout ends only that login. Account-wide changes cover every device.
+  function dropAccess(matches) {
+    closeWatches(matches, 4004);
     for (const s of [...sessions.values()]) {
-      if (s.user?.id !== uid) continue;
+      if (!matches(s)) continue;
       s.conn?.close(4004, 'signed out');
       deleteSession(s);
     }
   }
+  const dropAccount = uid => dropAccess(s => s.user.id === uid);
+  const dropLogin = token => dropAccess(s => s.account === token);
   const apiJson = (res, status, body) => res.writeHead(status, { 'Content-Type': 'application/json', ...ADMIN_HEADERS }).end(JSON.stringify(body));
   function readAdminJson(req) {
     return new Promise((resolve, reject) => {
@@ -737,9 +873,17 @@ export function createChatServer({
   // ── Housekeeping ─────────────────────────────────────────────────────────
   function tick() {
     const t = now();
+    // A direct stream sends no chat requests. Check both account sessions
+    // even when nobody types, without renewing either player's activity.
+    for (const pair of shares) {
+      if (pair.expires <= t) endPair(pair, 'expired');
+      else if (signedIn(pair.host)) signedIn(pair.viewer);
+    }
     for (const c of [...pending]) if (t >= c.deadline) c.close(4002, 'hello timeout');
     if (t - lastPing >= L.pingMs) {
       lastPing = t;
+      // Catch natural expiry even in an idle channel, without touching last_seen_at.
+      for (const [conn, watch] of watchers) validWatch(conn, watch);
       for (const c of [...conns]) c.ping();
     }
     for (const room of [...rooms.values()]) {
@@ -758,6 +902,9 @@ export function createChatServer({
     if (bans.sweep()) adminBroadcast({ t: 'bans', bans: banList() });
     gate?.sweep();
     admission.sweep();
+    // Only forget idle accounts once their full burst would be available again.
+    const fullBefore = t - inviteBurst * inviteSeconds * 1000;
+    for (const [uid, bucket] of inviteBuckets) if (bucket.at <= fullBefore) inviteBuckets.delete(uid);
     if (chatLog && t - lastLogSweep >= 3600_000) { lastLogSweep = t; chatLog.sweep(); }
   }
   const timer = manualClock ? null : setInterval(tick, 1000);
@@ -782,8 +929,7 @@ export function createChatServer({
       return serveAdmin(req, res, path);
     },
     tick,
-    /** An account deleted elsewhere (by its owner): its sessions leave the chat. */
-    dropAccount,
+    dropAccount, dropLogin,
     stats: () => ({ sessions: sessions.size, connections: conns.size, rooms: rooms.size }),
     close() {
       if (timer) clearInterval(timer);

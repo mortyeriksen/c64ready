@@ -38,7 +38,12 @@ const dbPath = path.join(dbDir, 'c64ready.db');
 let db = openDatabase(dbPath);
 // One trusted proxy, so each request's X-Forwarded-For address is the one counted.
 const deletedIds = [];
-let accounts = createAccounts({ db, origins: [ORIGIN], trustProxy: 1, now: () => clock, blockedWords: ['badword'], onDeleted: (id) => deletedIds.push(id) });
+const loggedOut = [];
+let accounts = createAccounts({
+  db, origins: [ORIGIN], trustProxy: 1, now: () => clock, blockedWords: ['badword'],
+  onDeleted: (id) => deletedIds.push(id),
+  onLogout: (token) => loggedOut.push(token),
+});
 const server = http.createServer((req, res) => { if (!accounts.handleRequest(req, res)) res.writeHead(404).end(); });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${server.address().port}`;
@@ -114,6 +119,14 @@ const first = await register('Alice', alice);
   const me = await api('GET', '/api/me', { token: first.verify.body.token });
   expect(me.status === 200 && me.body.user.name === 'Alice', 'the session token identifies the account');
   ok('registration: a passkey creates an account and a session');
+  const lastSeen = () => db.prepare('SELECT last_seen_at FROM sessions WHERE user_id = ?').get(me.body.user.id).last_seen_at;
+  const seen = lastSeen();
+  clock += 1000;
+  expect(accounts.userForToken(first.verify.body.token, { touch: false })?.id === me.body.user.id, 'passive checks still authenticate the player');
+  expect(lastSeen() === seen, 'passive notifications do not extend active presence');
+  accounts.userForToken(first.verify.body.token);
+  expect(lastSeen() === clock, 'active account use still refreshes presence');
+  ok('passive chat notifications leave the active player count alone');
 }
 {
   const ed = authenticator('ed25519');
@@ -200,6 +213,7 @@ const first = await register('Alice', alice);
   const out = await api('POST', '/api/auth/logout', { token });
   const after = await api('GET', '/api/me', { token });
   expect(out.status === 200 && after.status === 401, 'signing out ends the session');
+  expect(loggedOut.length === 1 && loggedOut[0] === token, 'logout tells Chat exactly which login ended');
   const l2 = await login(alice, first.credId);
   clock += 181 * 24 * 3600_000;
   expect((await api('GET', '/api/me', { token: l2.body.token })).status === 401, 'a session ends after 180 days');
