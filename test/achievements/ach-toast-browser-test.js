@@ -151,6 +151,7 @@ try {
     const early = await page.evaluate(() => ({ sparks: document.querySelectorAll('.ach-toast-spark').length, chip: document.querySelector('.ach-toast-points').textContent }));
     await wait(page, 700);
     const at = await page.evaluate(() => ({
+      sharedSpark: window.lasting.overlayFor(document.querySelector('.crt-bezel')).spark?.canvas === document.querySelector('.ach-toast-spark'),
       chip: document.querySelector('.ach-toast-points').textContent,
       pop: document.querySelector('.ach-toast-points').classList.contains('ach-toast-pop'),
       sweep: document.querySelector('.ach-toast').classList.contains('ach-toast-sweep'),
@@ -166,6 +167,7 @@ try {
       const c = document.querySelector('.ach-toast-shower');
       const box = c?.getBoundingClientRect(), room = c?.parentElement.getBoundingClientRect();
       return {
+        sharedShower: window.lasting.overlayFor(document.querySelector('.crt-bezel')).shower === c,
         pieces: document.querySelectorAll('.ach-toast-shower').length, rings: document.querySelectorAll('.ach-toast-ring').length,
         shower: c ? { w: c.width, h: c.height, cssW: box.width, cssH: box.height, roomW: room.width, roomH: room.height } : null,
       };
@@ -185,6 +187,8 @@ try {
   expect(sp && sp.w === sp.h && Number.isInteger(dot) && dot >= 2 && sp.cssH / sp.h === dot, `in spark-sized pixels, each a whole number of page pixels (${JSON.stringify(sp)})`);
   expect(sp && sp.cssW < sp.roomW / 2, `and only as large as the sparks reach (${JSON.stringify(sp)})`);
   expect(p50.big.pieces === 1 && p50.big.rings > 0, `50 points: the PETSCII shower and a shockwave (${JSON.stringify(p50.big)})`);
+  expect(p25.at.sharedSpark, 'the stream uses the player’s own spark canvas');
+  expect(p50.big.sharedShower, 'the stream uses the player’s own PETSCII shower');
   expect(true, 'and every piece is gone after');
   // The shower's canvas holds character pixels, each a whole number of page pixels, and covers its layer.
   const sh = p50.big.shower, cell = sh ? sh.cssW / sh.w : 0;
@@ -199,7 +203,10 @@ try {
     await wait(page, 3600);
     const r = await page.evaluate(() => {
       const t = document.querySelector('.ach-toast');
+      const overlay = window.lasting.overlayFor(document.querySelector('.crt-bezel'));
       return {
+        shared: [overlay.title, overlay.value.trim(), overlay.badge, overlay.detail],
+        outside: window.lasting.overlayFor(document.body) === null,
         num: t.querySelector('.ach-toast-num').textContent, stamp: t.querySelector('.ach-toast-stamp')?.textContent ?? null,
         title: t.querySelector('.ach-toast-title').getAttribute('aria-label'),
         gold: t.classList.contains('ach-toast-gold'), text: t.querySelector('.ach-toast-text')?.textContent ?? '',
@@ -223,6 +230,10 @@ try {
   expect(top.num === '9,120' && top.stamp === '#1' && top.gold && top.text === 'Top of the board!', `a new first place turns gold and is stamped #1 (${JSON.stringify(top)})`);
   expect(top.crown === '#...##...#', `with a crown for its icon (${top.crown})`);
   ok('a new best and a new first place');
+  expect(plain.outside, 'a notification outside the shared display is excluded');
+  expect(climbed.shared.join('|') === 'Your Score|7,300|BEST|New best! Was 4,600. Rank 2', 'the stream gets the updated score and rank');
+  expect(top.shared.join('|') === 'High Score|9,120|#1|Top of the board!', 'the stream follows the turn to first place');
+  ok('shared score notifications follow the active C64 display');
 
   // 4c. The unlock that finishes a set turns to gold with the game's icon, stamped 100%, and stays longer.
   const ICON = '/gameicons/commando-arcade.svg';
@@ -451,6 +462,28 @@ try {
   await wait(still.page, 2600);
   expect(await still.page.evaluate(() => !document.querySelector('.ach-toast-stamp, .ach-toast-shower, .ach-toast-ring, .ach-toast-gold')), 'no stamp, turn or celebration');
   ok('reduced motion');
+  const shared = await still.page.evaluate(async () => {
+    const { gameToast } = await import('/src/chat/game-toast.js');
+    const host = document.querySelector('.crt-bezel');
+    host.style.setProperty('--green', '#00ffcc');
+    const toast = window.lasting.overlayFor(host);
+    const canvas = document.createElement('canvas');
+    canvas.width = 384; canvas.height = 272;
+    const ctx = canvas.getContext('2d');
+    const draw = gameToast();
+    const place = { x: 1, y: 1 };
+    draw(ctx, toast, place, toast.shownAt);
+    const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    let ink = 0, outside = 0;
+    for (let i = 0; i < pixels.length; i += 4) {
+      if (pixels[i + 3] && i / 4 < 384 * (272 - 36)) outside++;
+      if (pixels[i] === 0 && pixels[i + 1] === 255 && pixels[i + 2] === 204 && pixels[i + 3] === 255) ink++;
+    }
+    return { ink, outside };
+  });
+  expect(shared.ink > 0, 'the stream uses the host’s score colour immediately under reduced motion');
+  expect(!shared.outside, 'the bottom notification stays inside the PAL border');
+  ok('shared notification colours and placement');
   await still.context.close();
 } finally {
   await browser.close();

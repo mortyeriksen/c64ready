@@ -60,12 +60,13 @@
   padding: 1px 4px;
   border-radius: 8px;
   background: var(--red);
-  color: #fff;
+  color: #000;
   font-size: 0.6rem;
   line-height: 1.3;
   letter-spacing: 0;
   text-align: center;
 }
+:root[data-mode="light"] .chat-badge { color: #fff; }
 .chat-badge[hidden] {
   display: none;
 }
@@ -464,4 +465,201 @@ body.fullscreen-mode .fs-online-btn {
   width: 18px;
   height: 18px;
   font-size: 0.45rem;
+}
+
+/* Private game sharing. The viewer lives above the selected Achievements tab. */
+.chat-share { margin-left: auto; }
+.chat-window .chat-share[hidden], .game-share[hidden],
+.game-share [hidden], .online-window.is-full .share-wide { display: none; }
+.game-share, .share-dialog {
+  border: 1px solid var(--border);
+  border-radius: var(--theme-radius);
+  color: var(--text);
+  background: var(--panel-bg);
+  font: 14px/1.4 'Share Tech Mono', monospace;
+}
+.game-share {
+  margin: 8px 10px 0;
+  flex: none;
+  padding: 9px;
+  container-type: inline-size;
+  max-height: 52%;
+  overflow: auto;
+}
+.share-dialog {
+  margin: auto;
+  padding: 16px;
+  width: min(380px, 94vw);
+  max-height: 94dvh;
+  overflow: auto;
+}
+.share-dialog::backdrop { background: #000a; }
+.share-dialog h2 { font: inherit; letter-spacing: .12em; color: var(--accent-bright); }
+.share-dialog canvas { display: block; width: 100%; max-height: 22dvh; object-fit: contain; margin-top: 10px; image-rendering: pixelated; }
+.share-dialog label, .share-audio, .share-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.share-dialog label { margin-top: 10px; }
+.share-choices { max-height: 24dvh; overflow: auto; margin-top: 6px; }
+.share-choices label {
+  min-height: 34px;
+  margin: 0;
+  padding: 3px 8px;
+  background: var(--control-bg);
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+}
+.share-choices label:has(:checked) { color: var(--accent-bright); }
+.share-dialog input { width: 16px; height: 16px; flex: none; }
+.share-people span { overflow-wrap: anywhere; }
+.share-dialog .btn:disabled { opacity: .55; cursor: default; }
+.share-row { justify-content: space-between; }
+.share-note { overflow-wrap: anywhere; }
+.share-dialog .share-note { color: var(--text-bright); margin-top: 12px; }
+.game-share > * + *, .share-controls > * + *, .share-dialog .share-row { margin-top: 9px; }
+.game-share .btn, .share-dialog .btn {
+  flex: none;
+  min-height: 32px;
+  min-width: 31px;
+  padding: 4px 8px;
+  font: 13px 'Share Tech Mono', monospace;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.game-share .btn[aria-pressed=true], .share-dialog > .share-row .btn:last-child {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.share-title { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.share-title strong { color: var(--accent-bright); font-weight: normal; }
+.share-route { color: var(--dim); font-size: .9em; }
+.share-route:empty { display: none; }
+.share-status { color: var(--red); letter-spacing: .05em; }
+.share-status::before { content: '● '; }
+.share-counter { color: var(--text-dim); font-size: 13px; white-space: nowrap; }
+.game-share input { flex: 1; min-width: 0; }
+.game-share input, .share-dialog input { accent-color: var(--accent); cursor: pointer; }
+.online-window.is-watching .game-share { max-height: max(180px, 60dvh); }
+.share-picture {
+  position: relative;
+  background: black;
+  margin-inline: -9px;
+  aspect-ratio: 384 / 272;
+  max-height: max(82px, calc(100dvh - 446px));
+}
+.share-picture video, .share-picture img {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.share-picture .share-start {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: max-content;
+  height: 44px;
+  padding-inline: 18px;
+  color: var(--on-accent);
+  background: var(--accent);
+}
+@container (max-width: 330px) {
+  .game-share .share-row { gap: 3px; }
+  .game-share .btn { padding-inline: 4px; min-width: 27px; font-size: 12px; }
+  .share-row:has(> .share-note) { flex-wrap: wrap; }
+  .share-row > .share-note { flex-basis: 100%; }
+  .share-row:has(> .share-note) .btn { flex: 1; }
+}
+body:has(.online-window.is-side-by-side.is-docked:not([hidden])) {
+  --float-dock-w: 49vw;
+}
+.online-window.is-side-by-side.is-docked { width: 49vw !important; }
+body:has(.online-window.is-side-by-side.is-docked:not([hidden])) .side-panel { display: none; }
+body:has(.online-window.is-side-by-side.is-docked:not([hidden])) .main-wrap {
+  grid-template-columns: minmax(0, 1fr);
+}
+.online-window.is-side-by-side .float-resize { display: none; }
+body:has(.online-window.is-watching.is-docked:not([hidden])) header { container: sharing-header / inline-size; }
+@container sharing-header (max-width: 900px) {
+  .header-links .icon-link { display: none; }
+}
+@container sharing-header (max-width: 780px) {
+  .header-links #btn-credits { display: none; }
+  .header-links { gap: 6px; }
+}
+@container sharing-header (max-width: 680px) {
+  .header-links .online-btn .online-label { display: none; }
+}
+@container sharing-header (max-width: 560px) {
+  .header-links #blog-link { display: none; }
+}
+@container sharing-header (max-width: 485px) {
+  .header-links #docs-link { display: none; }
+}
+
+/* The regular full-width GAME layout owns the viewport, including the
+   space left above a phone keyboard. Reserve room for the active tab. */
+.online-window.is-watching.is-full .game-share {
+  max-height: min(60%, max(138px, calc(var(--float-vh, 100dvh) - 250px)));
+}
+.online-window.is-watching.is-full .share-picture {
+  max-height: clamp(66px, calc(var(--float-vh, 100dvh) - 405px), 36dvh);
+}
+.share-controls .share-row { flex-wrap: wrap; }
+.share-row .share-note { min-width: 0; }
+.share-status { white-space: nowrap; }
+@container (max-width: 300px) {
+  .share-controls .btn { padding-inline: 3px; min-width: 24px; }
+}
+
+/* Use the display's 384:272 fit, including the borders, for both the
+   incoming stream and a paused replay. Keep the same layout on phones. */
+body:has(.share-fullscreen) { overflow: hidden; }
+body .online-window:has(.share-fullscreen) { z-index: 2100; }
+.online-window.is-watching .game-share.share-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  width: 100vw;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: linear-gradient(to top, var(--crt-bg), var(--page-glow));
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.share-fullscreen > .share-row, .share-fullscreen .share-enter { display: none; }
+.online-window.is-watching .share-fullscreen .share-picture {
+  margin: 0;
+  width: min(100vw, calc(100dvh * 384 / 272));
+  height: min(100dvh, calc(100vw * 272 / 384));
+  max-height: none;
+}
+.share-fullscreen .fs-close-btn.dialog-close {
+  display: flex;
+  position: absolute;
+  margin: 0;
+}
+.share-fullscreen .share-controls {
+  position: absolute;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  width: min(420px, 96vw);
+  margin: 0;
+  padding: 9px;
+  background: var(--panel-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--theme-radius);
+}
+.share-idle .share-controls:not(:focus-within):not(:hover) {
+  opacity: 0;
+  pointer-events: none;
 }

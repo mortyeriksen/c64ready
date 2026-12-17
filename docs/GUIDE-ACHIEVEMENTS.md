@@ -23,7 +23,7 @@ Windows and Linux), opens a window with five tabs:
 | --- | --- |
 | **GAME** | The loaded game's achievements and high scores. |
 | **ACTIVITY** | Everyone's latest unlocks and scores, or only the loaded game's. |
-| **CHAT** | The [chat](#chat). |
+| **CHAT** | [Chat](#chat) with other players or [share your game](#share-a-game) with up to four viewers. |
 | **GAMES** | Every game with achievements. |
 | **ACCOUNT** | Signing in, your passkeys and your recovery code. |
 
@@ -263,8 +263,9 @@ each game they have played.
 
 ## Chat
 
-The chat is one conversation for everyone signed in. It connects only when you
-open the **CHAT** tab.
+The chat is one conversation for everyone signed in. A red dot on **CHAT**
+and **ACHIEVEMENTS** means someone has posted a new message. You only appear
+online in the chat once you open **CHAT**.
 
 ![The CHAT tab docked beside Commando Arcade in play: three players talking, each with their badge, the first message mentioning Commando Arcade as a link in the game's colour. While the message box has the keyboard, the screen says to click it to give the keyboard back.](/guide/achievements-chat.webp)
 
@@ -281,6 +282,7 @@ leaves the chat.
 | **SEND** | Sends your message, up to 280 characters. |
 | **🙂** | Picks an emoji for your message. |
 | **PEOPLE** | Who is in the chat. Anyone whose connection dropped is marked away for a minute. |
+| **SHARE GAME** | [Invite up to four players](#share-a-game) to watch your C64. |
 
 Type **@** to mention a game with achievements. A list of matching games
 opens as you type, with the loaded one first. Pick one with the arrow keys and
@@ -288,8 +290,50 @@ opens as you type, with the loaded one first. Pick one with the arrow keys and
 and clicking it opens the game's page under **GAMES**.
 
 Unlocks and new best scores are in [ACTIVITY](#activity-games-and-profiles), not in the chat.
-Closing the window does not leave the chat: the **ACHIEVEMENTS** button counts
-new messages.
+Once you join, **CHAT** and **ACHIEVEMENTS** count unread messages even when
+you close the window. Open **CHAT** to clear the count.
+
+### Share a game
+
+Sign in and open **CHAT**. Invite only people you trust. A direct connection
+can reveal your public IP addresses to each other.
+
+1. Power on your C64 and choose **SHARE GAME**. Pick up to four signed-in
+   viewers. You can include SID sound even when your speakers are muted.
+2. Send the invitations. Each reserves a place for 45 seconds while the
+   viewer chooses **WATCH LIVE** or **DECLINE**.
+3. You keep control. Viewers see everything you load until you stop.
+   Use **MANAGE** to change viewers or **STOP ALL** to end the stream.
+
+Closing Achievements, signing out or losing Chat ends your participation.
+Powering off the host C64 ends the stream for everyone.
+
+#### Watching a shared game
+
+Choose **WATCH LIVE**. If your phone asks, tap **▶ PLAY**. The game appears
+above Chat and the window fills narrow screens. The host's trophies and
+scores appear in the video and replay. They don't count on your account.
+
+![Commando Arcade live in the viewer, with replay, sound, fullscreen and Leave controls.](/guide/achievements-viewer.webp)
+
+- **♫** turns on SID sound when available.
+- **⛶** opens fullscreen. Tap or move the pointer for controls. **Esc** or
+  **✕** returns to the viewer. On desktop, **◫** shows both C64s side by side.
+- **Pause** and step through up to 15 seconds on supported browsers.
+  Replay is silent and may skip frames. **GO LIVE** catches up.
+- **LEAVE** stops watching. Chat stays public and **ACTIVITY** still
+  filters by your game.
+
+#### How video sharing works
+
+Netlify hosts the app. Railway handles sign-in and invitations. After you
+accept, WebRTC sends compressed video and optional SID sound. The viewer
+and the host's **MANAGE** list show the route when the browser reports it.
+
+- **DIRECT** means the browsers connect to each other. Cloudflare STUN helps find a route.
+- **RELAY** means Cloudflare TURN forwards the encrypted stream when needed.
+
+Players don't need a Cloudflare account. If playback stutters, try fewer viewers.
 
 ### Moderation
 
@@ -382,6 +426,13 @@ in. The code works once, so save the new one it shows. After five wrong codes,
 that address has to wait an hour.
 
 ## What is shared
+
+With [video sharing](#how-video-sharing-works), each viewer receives your
+C64 picture, including game notifications, and optional SID sound.
+Chat, menus and account controls stay out of the video. Each direct connection can reveal the
+host's and viewer's public IP addresses to each other. The viewer's browser
+keeps recent frames in memory until the session ends. Your desktop,
+microphone, game files and save states stay private.
 
 C64 READY. fetches the list of games with achievements and compares your file
 with it in the browser. Only a game on that list is looked up, so the server

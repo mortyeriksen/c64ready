@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright © 2026 Morten Øien Eriksen
 import fs from 'node:fs';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
@@ -126,7 +127,11 @@ const chatDevPlugin = {
     loadSets(db, path.join(path.dirname(fileURLToPath(import.meta.url)), 'server', 'sets'), info);
     const bans = createBans({ db });
     // No fair-play flags on the dev server: guide shots and local play post results straight away.
-    const accounts = createAccounts({ db, allowLoopback: true, extend: (ctx) => gameRoutes({ ...ctx, fairPlay: false }), log: info, bans, onDeleted: (uid) => chat.dropAccount(uid) });
+    const accounts = createAccounts({
+      db, allowLoopback: true, extend: (ctx) => gameRoutes({ ...ctx, fairPlay: false }), log: info, bans,
+      onDeleted: (uid) => chat.dropAccount(uid),
+      onLogout: (token) => chat.dropLogin(token),
+    });
     const adminPasskeys = createAdminPasskeys({ db });
     const chat = createChatServer({
       allowLoopback: true,
@@ -134,7 +139,15 @@ const chatDevPlugin = {
       admin: { passkeys: adminPasskeys, keyUsed: adminPasskeys.keyUsed, useKey: adminPasskeys.useKey },
       adminData: createAdminData({ db, accounts, bans }),
       bans,
-      authenticate: (token) => accounts.userForToken(token),
+      // A tab on the built-in Vite chat can play without a passkey. These
+      // identities have no database row and cannot access player or admin APIs.
+      authenticate(token, options) {
+        if (/^dev-player:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(token)) {
+          const key = createHash('sha256').update(token).digest();
+          return { id: -1 - key.readUIntBE(0, 6), name: 'Player ' + key.toString('hex', 0, 3).toUpperCase() };
+        }
+        return accounts.userForToken(token, options);
+      },
       findGame: (id) => gameById(db, id),
       removePicture: (uid) => accounts.removePicture(uid),
       log: (t) => server.config.logger.warn(t),

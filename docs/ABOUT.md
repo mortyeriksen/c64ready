@@ -51,7 +51,13 @@ Everything runs in your browser. Your ROMs, disks, tapes, cartridges and save st
 
 [Achievements](/docs/guide-achievements.html) and the [chat](/docs/guide-achievements.html#chat) are the one part that talks to a server of ours. Your files are matched against the list of games with achievements in the browser, so the server never learns what else you load. An account is a username and a passkey, with no email and no password. Your achievements, best scores and activity are public under that username. Sign-ins are logged with your IP address and browser for 90 days, readable only by the admin. Deleting the account deletes all of it.
 
-The chat connects only once you open it. The chat server logs messages with your username and IP address for 90 days, so abuse and crime can be investigated. Only the admin reads the log, and it is shared only when the law requires it.
+While you are signed in, the app listens for a new message signal. You join the chat and receive messages when you open **CHAT**. The chat server logs messages with your username and IP address for 90 days, so abuse and crime can be investigated. Only the admin reads the log, and it is shared only when the law requires it.
+
+**Share game** lets you invite up to four signed-in players from Chat.
+Each viewer who accepts receives your C64 picture, game notifications and
+optional SID sound. Cloudflare helps connect the browsers and can relay
+the encrypted stream. A direct connection
+can reveal each player's public IP address to the other.
 
 ## About the author
 

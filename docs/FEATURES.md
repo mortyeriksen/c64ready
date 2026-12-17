@@ -120,7 +120,7 @@ of scene groups and creators.
 
 Each of the two ports is assignable independently, with a **SWAP PORTS** button:
 
-- **Digital joystick** via a connected **gamepad** (per-port gamepad selection).
+- **Digital joystick** via a connected **gamepad**. Each controller drives one port at a time.
 - **Touch Joystick**: an eight-way stick with two buttons on screen. **A** is
   fire, and **B** is the usual second button (it presses UP).
 - **Key Joystick 1 & 2**: two keyboard sticks, no gamepad needed. Either can go
@@ -337,8 +337,13 @@ Each of the two ports is assignable independently, with a **SWAP PORTS** button:
 ## Chat
 
 - **One chat for everyone signed in**, a tab of the Achievements window, under your
-  username. The chat is logged for 90 days, so abuse can be investigated
+  username. A dot flags new messages before you join. After you join, the tab
+  counts unread messages. The chat is logged for 90 days, so abuse can be investigated
   (see [Chat](GUIDE-ACHIEVEMENTS.md#chat)).
+- **[Share game](GUIDE-ACHIEVEMENTS.md#share-a-game)** lets you invite up to four
+  signed-in players to watch your game with trophies, scores and optional
+  SID sound. Each viewer can watch fullscreen, inspect recent frames and
+  return to live play independently.
 - **Games in messages**: type @ to mention a game with achievements. It shows
   as a link to the game's page.
 - **Moderated by the members**: a majority vote removes someone for an hour,

@@ -139,7 +139,7 @@ Hosted at **[c64ready.com/docs](https://www.c64ready.com/docs/)**, with sources 
 │   ├── online/        # the Achievements window: game, activity, chat, games, account
 │   ├── achievements/  # rcheevos in the browser, the game pages and leaderboards
 │   ├── account/       # passkey accounts and profile pictures
-│   ├── chat/          # the chat tab and its connection, loaded on first use
+│   ├── chat/          # chat, activity notifications, peer game sharing and replay
 │   ├── vibes/         # Virtual Breadbin, the machine in 3D scenes
 │   ├── ui/            # dialogs, panels, splash, appearance and themes
 │   ├── styles/        # the stylesheets, styles.css first
@@ -163,8 +163,10 @@ Hosted at **[c64ready.com/docs](https://www.c64ready.com/docs/)**, with sources 
 ## Chat server
 
 The chat, accounts and achievements use a separate Node server. `npm run dev`
-starts a local one for development. See the [chat server guide](server/README.md)
-for connecting the app, deployment and administration.
+starts a local one for development. Open **Achievements** in two signed-out
+tabs to try Chat and game sharing as two temporary players without passkeys.
+See the [chat server guide](server/README.md) for connecting the app,
+deployment and administration.
 
 ## Reporting a problem
 
@@ -192,13 +194,20 @@ dialog and in [Specifications & sources](docs/SPECIFICATIONS.md).
 
 ## Privacy
 
+A signed-in player can invite up to four signed-in viewers. Each must accept.
+WebRTC carries the C64 picture and optional SID sound. Cloudflare helps
+find a direct route and can relay the encrypted stream. Players may see each
+other's public IP address. The chat server forwards connection details
+and never receives the media stream.
+
 Everything runs in your browser. ROMs, disks, tapes, cartridges and save states are kept in
 the browser's own storage (localStorage / IndexedDB) and are never uploaded. Achievements and
 the chat are the one part that talks to a server of ours. Loaded files are matched against
 the list of games with achievements in the browser, so only those games are looked up. An
 account is a name and a passkey (no email, no password), and its achievements, best scores
 and activity are public. Sign-ins are logged with the IP address and browser for 90 days,
-for the admin only. The chat connects only once it is opened. The server logs its
+for the admin only. Signed-in players receive a signal when a new chat message arrives.
+Opening CHAT joins the channel and loads its history. The server logs its
 messages, joins, leaves and moderation with the username and IP address for 90 days
 (`CHAT_LOG_DAYS`) so abuse and crime can be investigated. The admin's live view shows only a
 keyed hash of the address. The site sets no cookies and loads no third-party scripts.

@@ -10,6 +10,7 @@
 
 import { LIMITS } from '../../server/protocol.mjs';
 import { createChatConnection, chatServerUrl } from './connection.js';
+import { createGameSharing } from './game-sharing.js';
 import { pushEscapeLayer, popEscapeLayer } from '../ui/escape-stack.js';
 import { playerHue, gameIcon } from '../achievements/browse.js';
 import { confirmDialog } from '../ui/dialogs.js';
@@ -83,7 +84,8 @@ export function findMentions(text, games) {
  * @param {(id: string) => void} [o.onGame]    a mention was clicked: show that game
  * @param {(user: object) => HTMLElement} [o.player]  a player, as the activity names them: badge or tile, a link to their profile
  */
-export function createChatPane({ container, onUnread, account, onSignIn = () => {}, isFull = () => false, games = async () => [], loadedGame = () => null, onGame = () => {}, player = null }) {
+export function createChatPane({ container, onUnread, account, onSignIn = () => {}, isFull = () => false, games = async () => [], loadedGame = () => null, onGame = () => {}, player = null,
+  shareSource, onInvite, onView }) {
   const st = {
     view: 'signin', me: null, channel: null, log: [], out: '',
     hidden: new Set(), status: 'offline', unread: 0, peopleOpen: false,
@@ -92,6 +94,7 @@ export function createChatPane({ container, onUnread, account, onSignIn = () => 
   let known = [];
   const knowGames = () => games().then((list) => { known = list.map((g) => ({ id: g.id, title: g.title })); }, () => {});
   const conn = createChatConnection({ url: chatServerUrl(), onEvent, onStatus, accountToken: () => account.token });
+  const sharing = createGameSharing({ h, st, container, conn, source: shareSource, loadedGame, onInvite, onView });
 
   // ── Skeleton ─────────────────────────────────────────────────────────────
   let visible = false;
@@ -121,7 +124,7 @@ export function createChatPane({ container, onUnread, account, onSignIn = () => 
     EMOJI.map(([e, name]) => h('button', { type: 'button', class: 'chat-emoji-pick', title: name, 'aria-label': name, onclick: () => insertEmoji(e) }, e)));
   const sayNote = h('p', { class: 'chat-note chat-say-note', hidden: true });
   const channelView = h('div', { class: 'chat-view chat-view-channel', hidden: true },
-    h('div', { class: 'chat-row chat-room-bar' }, peopleBtn),
+    h('div', { class: 'chat-row chat-room-bar' }, peopleBtn, sharing.share),
     outNote, people, log, sayNote, emojiPanel, mentionList,
     h('form', { class: 'chat-row chat-compose', onsubmit: (e) => { e.preventDefault(); send(); } }, say, emojiBtn, sendBtn));
 
@@ -138,6 +141,8 @@ export function createChatPane({ container, onUnread, account, onSignIn = () => 
   }
 
   function renderHead() {
+    const me = st.channel?.members.find(m => m.id === st.me);
+    titleEl.textContent = me?.uid < 0 ? 'CHAT · ' + me.nick : 'CHAT';
     const s = { connecting: 'connecting…', offline: 'offline', replaced: 'open on another device', banned: 'banned', old: 'reload to update' }[st.status];
     const here = st.channel ? st.channel.members.filter((m) => m.here).length : 0;
     statusEl.textContent = st.view === 'signin' ? '' : st.status === 'online' ? (st.channel ? `${here} online` : '') : s || '';
@@ -162,7 +167,7 @@ export function createChatPane({ container, onUnread, account, onSignIn = () => 
     const cls = ['chat-msg', m.from.id === st.me ? 'is-me' : '', m.sysop ? 'is-sysop' : ''].filter(Boolean).join(' ');
     return h('li', { class: cls, 'data-n': String(m.n) },
       h('span', { class: 'chat-time' }, time(m.at)),
-      !m.sysop && player && m.from.uid
+      !m.sysop && player && m.from.uid > 0
         ? h('span', { class: 'chat-nick' }, player({ id: m.from.uid, name: m.from.nick, avatar: m.from.avatar || 0 }))
         : h('span', { class: `chat-nick ${m.sysop ? '' : hue(m.from)}` }, m.from.nick),
       messageText(m));
@@ -199,7 +204,7 @@ export function createChatPane({ container, onUnread, account, onSignIn = () => 
         h('span', { class: `chat-nick ${hue(m)}` }, m.nick), tags ? h('span', { class: 'chat-person-tags' }, tags) : null);
       if (!me) {
         row.append(h('div', { class: 'chat-person-actions' },
-          h('button', { type: 'button', class: 'chat-link', onclick: () => { st.hidden.has(m.id) ? st.hidden.delete(m.id) : st.hidden.add(m.id); renderLog(); renderPeople(); } },
+          h('button', { type: 'button', class: 'chat-link', onclick: () => { st.hidden.has(m.id) ? st.hidden.delete(m.id) : st.hidden.add(m.id); renderLog(); renderPeople(); sharing.refresh(); } },
             st.hidden.has(m.id) ? 'show' : 'hide'),
           h('button', { type: 'button', class: 'chat-link', onclick: () => vote(m) }, `vote to remove${m.votes ? ` (${m.votes}/${m.need})` : ''}`),
           h('button', { type: 'button', class: 'chat-link chat-danger', onclick: () => report(m) }, 'report')));
@@ -218,6 +223,7 @@ export function createChatPane({ container, onUnread, account, onSignIn = () => 
   }
 
   function renderChannel() {
+    sharing.refresh();
     outNote.hidden = !st.out;
     // Taken over by another device or tab: this one takes it back. Else join again.
     const again = st.status === 'replaced'
@@ -339,6 +345,7 @@ export function createChatPane({ container, onUnread, account, onSignIn = () => 
   }
 
   function onEvent(e) {
+    if (e.t.startsWith('share-')) { sharing.event(e); return; }
     switch (e.t) {
       case 'welcome':
         st.me = e.id;
@@ -352,7 +359,10 @@ export function createChatPane({ container, onUnread, account, onSignIn = () => 
         break;
       case 'msg':
         appendLog(e.m);
-        if (e.m.from.id !== st.me && (!visible || document.hidden)) { st.unread++; onUnread?.(st.unread); }
+        if (st.channel && e.m.from.id !== st.me && !st.hidden.has(e.m.from.id) && (!visible || document.hidden)) {
+          st.unread++;
+          onUnread?.(st.unread);
+        }
         break;
       case 'notice':
         appendLog({ notice: e.text });
@@ -381,8 +391,9 @@ export function createChatPane({ container, onUnread, account, onSignIn = () => 
 
   function onStatus(s) {
     st.status = s;
+    if (s !== 'online') sharing.end('', false);
     if (s === 'replaced') keptOut('The chat is open on another device or tab.');
-    if (s === 'signin') { st.channel = null; show('signin'); return; }
+    if (s === 'signin') { st.channel = null; session.set(RESUME_KEY, null); show('signin'); return; }
     if (st.view === 'channel') renderChannel();
     else renderHead();
   }
@@ -426,12 +437,18 @@ export function createChatPane({ container, onUnread, account, onSignIn = () => 
   }
 
   // ── Shown and hidden ─────────────────────────────────────────────────────
+  function markRead() {
+    if (!visible || document.hidden) return;
+    st.unread = 0;
+    onUnread?.(0);
+  }
+  document.addEventListener('visibilitychange', markRead);
+
   /** The tab came into view: unread is cleared, and the channel shows. */
   function shown() {
     if (visible) return;
     visible = true;
-    st.unread = 0;
-    onUnread?.(0);
+    markRead();
     if (!account.user) { show('signin'); return; }
     if (!known.length) knowGames();
     conn.connect();
@@ -447,8 +464,15 @@ export function createChatPane({ container, onUnread, account, onSignIn = () => 
   let knownUser = account.user ? account.user.id : account.token ? undefined : null;
   function accountChanged() {
     const id = account.user?.id ?? null;
-    if (knownUser === undefined || id === knownUser) { knownUser = id; if (!id && visible) show('signin'); return; }
+    if (knownUser === undefined || id === knownUser) {
+      knownUser = id;
+      if (!id && visible) show('signin');
+      else if (id && visible && st.view === 'signin') { conn.connect(); show('channel'); }
+      return;
+    }
     knownUser = id;
+    sharing.end();
+    st.unread = 0;
     // Leave first, so the old account is not left in the chat as away.
     const leaving = st.channel && conn.status === 'online' ? conn.request('leave', {}, 2000).catch(() => {}) : Promise.resolve();
     st.channel = null; st.log = []; st.out = '';
@@ -472,6 +496,8 @@ export function createChatPane({ container, onUnread, account, onSignIn = () => 
   return {
     shown,
     hidden,
+    endShare: () => sharing.end(),
+    powerOff: sharing.powerOff,
     accountChanged,
     /** Reconnect in the background after a reload, so the unread count carries on. */
     resume() { if (conn.hasSession() && account.token) conn.connect(); },

@@ -92,6 +92,7 @@
 
 /* ── Tabs ──────────────────────────────────────────────────────────────── */
 .online-tabs {
+  container-type: inline-size;
   display: flex;
   gap: 2px;
   padding: 6px 10px 0;
@@ -100,10 +101,16 @@
 }
 
 .online-tabs [role=tab] {
-  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 32px;
+  white-space: nowrap;
   flex: 1;
   min-width: 0;
-  padding: 6px 4px 7px;
+  padding: 6px 0 7px;
+  line-height: 1.22;
   border: 0;
   border-bottom: 2px solid transparent;
   background: none;
@@ -123,22 +130,47 @@
   border-bottom-color: var(--accent);
 }
 
-.online-tab-badge {
-  position: absolute;
-  top: 0;
-  right: 2px;
-  min-width: 14px;
-  padding: 0 3px;
-  border-radius: 7px;
-  background: var(--red);
-  color: var(--ui-bg);
-  font-size: 0.56rem;
-  line-height: 14px;
-  letter-spacing: 0;
+.online-tabs [role=tab].has-unread {
+  color: var(--accent-bright);
+  background: color-mix(in srgb, var(--red) 11%, var(--panel-bg));
+  border-radius: 4px 4px 0 0;
 }
 
-.online-tab-badge[hidden] {
-  display: none;
+/* Centre the badge against the capitals, excluding the font's descenders. */
+.online-tab-label { text-box: trim-both cap alphabetic; }
+@supports not (text-box: trim-both cap alphabetic) {
+  .online-tab-badge { position: relative; bottom: 1px; }
+}
+.online-tab-badge {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 12px;
+  background: var(--red);
+  color: #000;
+  font: bold 11px/1 Inter, sans-serif;
+  letter-spacing: 0;
+}
+:root[data-mode="light"] .online-tab-badge { color: #fff; }
+.online-tab-badge[hidden] { display: none; }
+
+@container (max-width: 365px) {
+  .online-tabs [role=tab] { letter-spacing: .02em; font-size: 11px; gap: 2px; }
+  .online-tab-badge { padding-inline: 3px; min-width: 16px; font-size: 10px; }
+}
+@container (max-width: 307px) {
+  .online-tabs [role=tab] { letter-spacing: 0; font-size: 10px; }
+  .online-tab-badge { font-size: 9px; padding-inline: 2px; }
+}
+
+.online-tab-badge.is-dot, .chat-badge.is-dot {
+  min-width: 9px;
+  width: 9px;
+  height: 9px;
+  padding: 0;
 }
 
 /* ── Shared pieces ─────────────────────────────────────────────────────── */

@@ -37,6 +37,8 @@ node test/<folder>/<name>-spec-test.js
 
 Every file the tests use that is not part of the repository (the ROMs, hardware test programs, and demo fixtures) resolves through `test/external-assets.json`: edit the paths there, or set the per-entry environment variable, to match your machine. Spec tests that depend on such a file SKIP with a note when it is absent, so the suite passes without the optional fixtures. The ROMs are the exception: the runner checks for them up front.
 
+`test/control-port-gamepad-spec-test.js` checks exclusive controller assignments, saved choices and disconnects.
+
 `test/docs-guide-jump-spec-test.js` checks the User Guide and Inside the C64
 navigation, including chapter menus, breadcrumbs, paging and overview grouping.
 
@@ -343,12 +345,19 @@ These live in `test/chat/` and `test/achievements/`.
 
 - `chat-server-spec-test.js` runs the chat server with real WebSocket clients
   and a clock it drives. A hello needs an account, and its username is the
-  name in the chat. It checks the one channel, which never closes, the grace
+  name in the chat. It checks that a signed-in player can get a new message
+  signal without joining and that sign-out and bans end idle watches.
+  A simulated TURN service checks consent, private credentials, cancellation
+  and fallback to direct sharing when the provider fails.
+  It covers the channel, the grace
   period, games mentioned in messages (and that unlocks stay out of it), and
   votes, counted by address, that remove someone for an hour. Then limits,
   bans, the log and its retention, the admin console, and requests that try to
   pollute prototypes, smuggle fields or write control characters to the log or
   a notification. Accounts are stubbed there.
+  Private game invitations require active accounts and expire unanswered.
+  Tests cover account limits across reconnects, four simultaneous viewers,
+  independent departures and session revocation during a stream.
 - `accounts-spec-test.js` checks passkey sign-up and sign-in against the
   WebAuthn rules with a software authenticator making real keys, sessions,
   CORS and rate limits, more passkeys per account, and the recovery code: shown
@@ -385,7 +394,18 @@ with Chromium's virtual authenticator as the passkey device:
   activity feed, profiles and game pages.
 - `chat-window-browser-test.js`: signing in to chat, mentioning a game with @
   and opening it from the message, dragging and resizing on a desktop, the
-  phone view, messages, the unread count, hiding a member and signing out.
+  phone view, the new message dot before joining, the unread count after
+  joining, hiding a member and signing out. With local C64 ROMs it also runs
+  two browser contexts over loopback WebRTC, checks consent, the direct route, picture size,
+  SID sound across window resizes, frame stepping, tab changes and stopping
+  on power off. The phone test blocks autoplay and suppresses connection
+  events to check tap-to-play. It checks the host's trophy in live video and replay and
+  verifies that watching it creates no local notification.
+  Fullscreen checks cover the desktop and phone layouts, a paused frame,
+  returning to side by side and the host switching off during a stream.
+  Five tabs on the default Vite server also test temporary Chat players,
+  reloads and four viewers sharing one capture without passkeys. Their credentials must be
+  rejected by the account and admin APIs.
 - `chat-injection-browser-test.js` attacks the chat and the admin console:
   HTML, script and URL payloads in usernames, messages and a mentioned
   game's title must all show as text, never run or become elements, and a

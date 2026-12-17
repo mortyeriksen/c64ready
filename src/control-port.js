@@ -11,6 +11,24 @@
 //   | 'touchJoystick' | 'keyboardJoystick1' | 'keyboardJoystick2'
 //   (+ legacy 'keyboardJoystick')
 
+// Prefer saved bindings, then keep each player's connected pad. Resolve
+// ties on port 2 and fill empty ports from the remaining browser indices.
+// Reuse the assignment object in the frame loop.
+export function assignGamepads(pads, devices, saved, assigned) {
+  const one = devices[1] === 'joystick', two = devices[2] === 'joystick';
+  let b = two && pads[saved[2]] ? saved[2] : null;
+  let a = one && pads[saved[1]] && saved[1] !== b ? saved[1] : null;
+  if (two && b == null && pads[assigned[2]] && assigned[2] !== a) b = assigned[2];
+  if (one && a == null && pads[assigned[1]] && assigned[1] !== b) a = assigned[1];
+  for (let i = 0; i < pads.length && ((one && a == null) || (two && b == null)); i++) {
+    if (!pads[i] || i === a || i === b) continue;
+    if (two && b == null) b = i;
+    else a = i;
+  }
+  assigned[1] = a;
+  assigned[2] = b;
+}
+
 export const IDLE_DIRS = Object.freeze({
   up: false, down: false, left: false, right: false, fire: false,
 });

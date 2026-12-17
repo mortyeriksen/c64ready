@@ -19,7 +19,11 @@ Models the C64's two control ports.
 | **Port 1 / Port 2** selector | Chooses what's plugged into each port: **None**, **Joystick (gamepad)**, **Touch Joystick** (touch devices only), **Mouse (1351)**, **Mouse (NEOS)**, **Paddle**, **Key Joystick 1**, or **Key Joystick 2**. |
 
 Choosing **Joystick (gamepad)** reveals a **Gamepad** row to bind a detected
-physical gamepad to that port.
+physical gamepad to that port. A gamepad controls only one port at a time.
+With both ports set to **Joystick** and one controller connected, the other
+port shows **Unassigned**. Select the controller there to move it, or connect
+a second gamepad. When both ports have a controller, picking the other
+port's gamepad swaps them.
 
 > **Default:** Port 2 is a **Key Joystick 1** (arrow keys to move, **J** / **K**
 > to fire), so you can play straight away with no gamepad attached.

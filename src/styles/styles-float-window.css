@@ -112,7 +112,7 @@ body.fullscreen-mode.has-docked-window .crt-bezel {
   width: min(calc(100vw - var(--float-dock-w, 0px)), calc(100dvh * 384 / 272));
   height: min(100dvh, calc((100vw - var(--float-dock-w, 0px)) * 272 / 384));
 }
-body.fullscreen-mode.has-docked-window .fs-close-btn.dialog-close {
+body.fullscreen-mode.has-docked-window > .fs-close-btn.dialog-close {
   right: calc(var(--float-dock-w, 0px) + 12px);
 }
 body.fullscreen-mode.has-docked-window .fs-online-btn {

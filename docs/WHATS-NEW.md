@@ -11,6 +11,15 @@ The version you are running is shown at the bottom of the About dialog.
 
 ## Next release
 
+- **Share game** lets you invite up to four signed-in players from Chat.
+  Viewers see your trophies and scores as you play. They can watch fullscreen
+  or beside their own game, listen to SID sound and step through a tricky move
+  without interrupting anyone else. Tap **PLAY** if your phone blocks autoplay.
+  If a direct connection fails, sharing can use an encrypted relay.
+- **Gamepads** now control one port at a time. With both ports set to
+  joystick, a single controller no longer moves both players.
+- **Chat** shows a red dot when someone posts while you are signed in.
+  Once you join, the dot becomes an unread count. Open **CHAT** to clear it.
 - **Last Light 1.3** shares all 22 trophies and three leaderboards with the
   1.2 disk. Play the cartridge in **LOAD LIB** or load the 1.3 disk or tape.
 - **H.E.R.O.** Follow your score in the GAME tab. Hiscores records your best

@@ -33,6 +33,9 @@
 //                        game with @. The three sign up with passkeys on the
 //                        dev server's own chat (/chat, /api) and are deleted
 //                        afterwards; never the production one.
+//   achievements-viewer.webp the invited viewer's live Commando Arcade stream
+//                        with replay and SID controls, using two browsers
+//                        on a local dev server with in-memory accounts.
 //   achievements-game-page.webp / -game.webp / -games.webp / -activity.webp  first
 //                        Commando Arcade's own page under GAMES before it is loaded,
 //                        its cartridge in the library and so its ▷ button. Then the
@@ -60,7 +63,7 @@
 // drive8D64 defaults to the 'raster-time-demo' asset (test/external-assets.json).
 // Set GUIDE_ONLY=update-toast (comma-separated) to regenerate only some shots.
 import { chromium } from 'playwright';
-import { deleteAccounts as deleteAccountsAt, signUpWith, seedPlayers, signedIn, applySignIn, COMMANDO_ARCADE_PLAYERS, COMMANDO_ARCADE_ME } from './guide-achievements.mjs';
+import { deleteAccounts as deleteAccountsAt, signUpWith, seedPlayers, signedIn, applySignIn, loadGameDocked, COMMANDO_ARCADE_PLAYERS, COMMANDO_ARCADE_ME } from './guide-achievements.mjs';
 import { createGuideContext } from './guide-context.mjs';
 import { execFileSync } from 'child_process';
 import fs from 'fs';
@@ -599,6 +602,64 @@ const deleteAccounts = (tokens) => deleteAccountsAt(BASE, tokens);
 
 // The game plays on under the window shots: a notice it raises (a challenge going out) is not theirs.
 const clearToasts = (page) => page.evaluate(() => document.querySelectorAll('.ach-toast').forEach((t) => t.remove()));
+
+// Capture only the invited browser's window, after WebRTC delivers playable frames.
+if (want('achievements-viewer')) {
+  const name = 'achievements-viewer';
+  const tokens = [], contexts = [];
+  const game = assetPath('commando-arcade-crt');
+  async function player(nick) {
+    const ctx = await createGuideContext(browser, {
+      viewport: { width: 1460, height: 900 }, deviceScaleFactor: 2, reducedMotion: 'reduce',
+    });
+    contexts.push(ctx);
+    await ctx.addInitScript(url => {
+      localStorage.setItem('c64emu.installDismissed', '1');
+      localStorage.setItem('c64emu.splashSeen', '1');
+      localStorage.setItem('c64emu.chat.server', url);
+    }, BASE.replace(/^http/, 'ws') + '/chat');
+    const page = await ctx.newPage();
+    await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+    await signUpWith(tokens, ctx, page, nick);
+    await page.reload({ waitUntil: 'networkidle' });
+    return page;
+  }
+  async function join(page) {
+    if (await page.locator('#online-window').isHidden()) await page.click('#btn-online');
+    await page.click('#online-tab-chat');
+    await page.locator('.chat-view-channel').waitFor({ timeout: 10000 });
+  }
+  try {
+    if (!game) throw new Error(missingNote('commando-arcade-crt'));
+    if (!['localhost', '127.0.0.1', '[::1]'].includes(new URL(BASE).hostname)) throw new Error('requires local Chat');
+    const host = await player('Pixel');
+    const viewer = await player('Ruby');
+    await host.click('#btn-power');
+    await host.waitForSelector('body.powered-on');
+    await loadGameDocked(host, game);
+    await sleep(9000);
+    await intoCommandoArcade(host);
+    await join(viewer);
+    await join(host);
+    await host.locator('.chat-status', { hasText: '2 online' }).waitFor({ timeout: 5000 });
+    await host.click('.chat-share');
+    await host.locator('.share-audio input').check();
+    await host.getByRole('button', { name: 'Send invite' }).click();
+    await viewer.getByRole('button', { name: 'Watch live' }).click();
+    await viewer.waitForFunction(() => document.querySelector('.share-picture video')?.videoWidth > 0);
+    await viewer.getByRole('button', { name: 'Unmute stream' }).click();
+    await viewer.waitForFunction(() => Number(document.querySelector('.share-controls input').max) > 1);
+    await viewer.mouse.move(5, 5);
+    const card = viewer.locator('#online-window.is-watching .game-share');
+    const info = saveGuideShot(await card.screenshot(), OUT, name);
+    done.push(name); console.log('  ✓', shotLabel(name, info));
+  } catch (e) {
+    skipped.push(name); console.error('  # SKIP', name, e.message.split('\n')[0]);
+  } finally {
+    for (const ctx of contexts) await ctx.close();
+    await deleteAccounts(tokens);
+  }
+}
 
 // ── desktop: the chat, docked beside a game, the player mentioning it ───────────────
 if (want('achievements-chat')) {

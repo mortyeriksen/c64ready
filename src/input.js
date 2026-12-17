@@ -261,8 +261,7 @@ _rebuildJoyKeyRev();
 
 // Which physical gamepad drives each port: a gamepad index (number) from
 // navigator.getGamepads(), or null when none has been chosen. Persisted by
-// index; an index that isn't currently connected falls back to the first
-// connected pad at read time.
+// index. Automatic assignments stay separate from saved choices.
 const portGamepad = (() => {
   const defaults = { 1: null, 2: null };
   try {
@@ -352,26 +351,13 @@ function _readPad(gp, out) {
   return out;
 }
 
-function _pollGamepadPort(p, gamepads) {
-  const dst = gamepadState[p];
-  const sel = portGamepad[p];
-  // navigator.getGamepads()[index] is the pad whose .index === index (or
-  // null). When the selected pad isn't present, fall back to the first
-  // connected one — matching what the dropdown shows.
-  let gp = (typeof sel === 'number') ? gamepads[sel] : null;
-  if (!gp) {
-    for (let i = 0; i < gamepads.length; i++) {
-      if (gamepads[i]) { gp = gamepads[i]; break; }
-    }
-  }
-  _readPad(gp || null, dst);
-}
-
+const assignedPads = { 1: null, 2: null };
+const noGamepads = [];
 function pollGamepads() {
-  if (portDevice[1] !== 'joystick' && portDevice[2] !== 'joystick') return;
-  const gamepads = navigator.getGamepads ? navigator.getGamepads() : [];
-  if (portDevice[1] === 'joystick') _pollGamepadPort(1, gamepads);
-  if (portDevice[2] === 'joystick') _pollGamepadPort(2, gamepads);
+  const gamepads = navigator.getGamepads?.() ?? noGamepads;
+  ControlPort.assignGamepads(gamepads, portDevice, portGamepad, assignedPads);
+  _readPad(gamepads[assignedPads[1]], gamepadState[1]);
+  _readPad(gamepads[assignedPads[2]], gamepadState[2]);
 }
 
 // ── NEOS mouse ──────────────────────────────────────────────────────────────
@@ -448,7 +434,7 @@ export function setXrJoystick(active, up, down, left, right, fire) {
 
 export function updateJoyPorts() {
   _syncTouchControls();
-  pollGamepads();
+  if (anyPortIs('joystick')) pollGamepads();
   if (c64) _syncNeosPorts();
   const b1 = _portByte(1);
   let b2 = _portByte(2);
@@ -639,9 +625,14 @@ function toggleGamepadDropdown(p) {
 }
 
 function selectGamepad(p, idx) {
+  const other = 3 - p;
+  if (assignedPads[other] === idx || portGamepad[other] === idx) {
+    portGamepad[other] = assignedPads[p] === idx ? null : assignedPads[p];
+  }
   portGamepad[p] = idx;
   persistPortGamepads();
-  refreshGamepadSelect(p);
+  refreshGamepadSelects();
+  updateJoyPorts();
   closeGamepadDropdown();
   canvas.focus();
 }
@@ -672,15 +663,10 @@ function refreshGamepadSelect(p) {
   d.root.style.display = '';
   if (d.empty) d.empty.style.display = 'none';
 
-  // Resolve the shown pad: the stored choice if still plugged in, else the
-  // first connected one.
-  const wantIdx = portGamepad[p];
-  const selIdx = (typeof wantIdx === 'number' && connected.some(gp => gp.index === wantIdx))
-    ? wantIdx
-    : connected[0].index;
-
+  ControlPort.assignGamepads(gamepads, portDevice, portGamepad, assignedPads);
+  const selIdx = assignedPads[p];
   const selPad = connected.find(gp => gp.index === selIdx);
-  if (d.valueEl) d.valueEl.textContent = selPad ? _gamepadLabel(selPad) : '';
+  if (d.valueEl) d.valueEl.textContent = selPad ? _gamepadLabel(selPad) : 'Unassigned';
 
   d.list.innerHTML = '';
   for (const gp of connected) {
@@ -696,7 +682,7 @@ function refreshGamepadSelect(p) {
     check.textContent = isSel ? '✓' : '';
     const label = document.createElement('span');
     label.className = 'cp-dropdown-option-label';
-    label.textContent = _gamepadLabel(gp);
+    label.textContent = (assignedPads[3 - p] === gp.index ? 'Move from port ' + (3 - p) + ' · ' : '') + _gamepadLabel(gp);
 
     li.append(check, label);
     li.addEventListener('click', (e) => {
@@ -767,6 +753,7 @@ function setPortDevice(port, device) {
     _releaseTouchControls();
   }
   _renderPortRow(port);
+  if (portDevice[3 - port] === 'joystick') refreshGamepadSelect(3 - port);
   persistPortDevices();
   updateJoyPorts();
 }
@@ -776,6 +763,11 @@ function swapPorts() {
   portDevice[1] = portDevice[2];
   portDevice[2] = tmpDev;
   // The assigned gamepad follows the device to its new port.
+  if (portDevice[1] === 'joystick' && portDevice[2] === 'joystick') {
+    // SWAP also moves automatically assigned controllers.
+    portGamepad[1] = assignedPads[1] ?? portGamepad[1];
+    portGamepad[2] = assignedPads[2] ?? portGamepad[2];
+  }
   const tmpGp = portGamepad[1];
   portGamepad[1] = portGamepad[2];
   portGamepad[2] = tmpGp;

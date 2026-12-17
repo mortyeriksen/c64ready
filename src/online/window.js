@@ -11,7 +11,7 @@
 // game page over the tab, with a way back (src/achievements/browse.js).
 
 import { createAccount, passkeysSupported } from '../account/account.js';
-import { CHAT_SERVER, chatServerUrl } from '../chat/connection.js';
+import { CHAT_SERVER, chatIdentity, chatServerUrl, createChatConnection } from '../chat/connection.js';
 import { pushEscapeLayer, popEscapeLayer } from '../ui/escape-stack.js';
 import { confirmDialog } from '../ui/dialogs.js';
 import { floatingWindow, resizeHandles, fillsScreen } from '../ui/floating-window.js';
@@ -42,7 +42,7 @@ function passkeyMessage(e) {
  *   every kind or the loaded game's own, one at a time
  * @param {() => void} [o.attract]  shows the loaded game's high-score screen (achievements/attract.js), from GAME
  */
-export function initOnline({ buttons, win, closeBtn, account = createAccount(), engine = null, testToasts = null, attract = null, loadFromLibrary = null }) {
+export function initOnline({ buttons, win, closeBtn, account = createAccount(), engine = null, testToasts = null, attract = null, loadFromLibrary = null, shareSource = () => null }) {
   buttons = buttons.filter(Boolean);
   if (!buttons.length || !win) return null;
   // Talking to anything but the production server (the dev server's own, or an override) says so in the
@@ -118,16 +118,23 @@ export function initOnline({ buttons, win, closeBtn, account = createAccount(), 
   let opener = buttons[0];
 
   // ── CHAT ────────────────────────────────────────────────────────────────
-  // Loaded the first time the tab shows, so the app neither carries the chat
-  // nor contacts its server until then. A tab that was in a room before a
-  // reload reconnects by itself and keeps counting unread messages.
+  // The pane and its history load only on opening CHAT or resuming a session.
+  const chatAccount = chatIdentity(account);
   let chat = null, chatLoading = null;
   function ensureChat() {
     if (chat) return Promise.resolve(chat);
     chatLoading ??= import('../chat/window.js').then(({ createChatPane }) => {
       chat = createChatPane({
         container: chatEl, onUnread: setUnread, isFull: () => win.classList.contains('is-full'),
-        account, onSignIn: () => selectTab('account'),
+        account: chatAccount, onSignIn: () => selectTab('account'),
+        shareSource,
+        onInvite(pending) { invited = pending; setUnread(unread); },
+        onView(active, wide = false) {
+          win.classList.toggle('is-watching', active);
+          win.classList.toggle('is-side-by-side', active && wide);
+          frame.relayout();
+          syncDock();
+        },
         // Players look and click as in the activity feed.
         player: (user) => playerChip(ctx, user),
         // A message mentions games with achievements, and a mention opens the
@@ -152,19 +159,37 @@ export function initOnline({ buttons, win, closeBtn, account = createAccount(), 
     gameList ??= (ctx.api ? ctx.api.games().then((r) => r.games) : Promise.resolve([])).catch((e) => { gameList = null; throw e; });
     return gameList;
   }
+  // Before joining, we know only that another player has spoken.
+  const chatTab = tabButtons.get('chat');
+  let invited = false, unread = 0;
   function setUnread(n) {
-    const tabBadge = tabButtons.get('chat')?.querySelector('.online-tab-badge');
-    if (tabBadge) { tabBadge.textContent = n > 99 ? '99+' : String(n); tabBadge.hidden = !n; }
-    for (const b of buttons) {
-      const badge = b.querySelector('.chat-badge');
-      if (badge) { badge.textContent = n > 99 ? '99+' : String(n); badge.hidden = !n; }
-      const name = b.dataset.tab === 'chat' ? 'Chat' : 'Achievements';
-      b.setAttribute('aria-label', n ? `${name}, ${n} unread chat message${n === 1 ? '' : 's'}` : name);
+    unread = n;
+    if (invited && !n) n = 'new';
+    const dot = n === 'new';
+    chatTab?.classList.toggle('has-unread', !!n);
+    for (const b of [chatTab, ...buttons]) {
+      const badge = b?.querySelector('.online-tab-badge, .chat-badge');
+      if (!badge) continue;
+      badge.textContent = dot || !n ? '' : n > 99 ? '99+' : String(n);
+      badge.classList.toggle('is-dot', dot);
+      badge.hidden = !n;
+      const name = b === chatTab ? 'Chat' : 'Achievements';
+      const what = b === chatTab ? 'message' : 'chat message';
+      const suffix = dot ? `new ${what}s` : `${n} unread ${what}${n === 1 ? '' : 's'}`;
+      b.setAttribute('aria-label', invited ? `${name}, game invitation` : n ? `${name}, ${suffix}` : name);
     }
   }
-  let resume = false;
-  try { resume = sessionStorage.getItem(CHAT_RESUME_KEY) === '1'; } catch { /* storage blocked */ }
-  if (resume) ensureChat().then((c) => c.resume());
+  const watcher = createChatConnection({
+    url: chatServerUrl(), accountToken: () => chatAccount.token, watchOnly: true,
+    onEvent: () => setUnread('new'),
+  });
+  let chatUser = chatAccount.user?.id;
+  function resumingChat() {
+    try { return !!chatAccount.token && sessionStorage.getItem(CHAT_RESUME_KEY) === '1'; }
+    catch { return false; }
+  }
+  if (resumingChat()) ensureChat().then((c) => c.resume());
+  else if (chatUser) watcher.connect();
 
   const ctx = {
     api: engine?.api,
@@ -192,7 +217,7 @@ export function initOnline({ buttons, win, closeBtn, account = createAccount(), 
   const frame = floatingWindow({
     win, head: win.querySelector('.float-head'), handles, rectKey: 'c64emu.online.rect', minH: 340, dockKey: 'c64emu.online.dock',
     // Fullscreen splits the screen: the picture beside the window, never under it.
-    dockWhen: () => document.body.classList.contains('fullscreen-mode'),
+    dockWhen: () => document.body.classList.contains('fullscreen-mode') || win.classList.contains('is-watching'),
     // On a desktop it opens docked on the right until it is floated once.
     dockedFirst: true,
     initial: () => ({ w: 400, h: Math.min(600, window.innerHeight - 96), x: window.innerWidth - 424, y: 80 }),
@@ -227,7 +252,7 @@ export function initOnline({ buttons, win, closeBtn, account = createAccount(), 
 
   // Until a tab is picked: the loaded game, else the chat room, else the
   // account to sign in to, else the activity.
-  const currentTab = () => tab ?? (engine?.gameHash ? 'game' : chat?.inRoom() ? 'chat' : account.user ? 'activity' : 'account');
+  const currentTab = () => tab ?? (engine?.gameHash ? 'game' : chat?.inRoom() || chatUser < 0 ? 'chat' : account.user ? 'activity' : 'account');
 
   function open(withTab = null) {
     if (withTab) { tab = withTab; detail = []; }
@@ -249,6 +274,7 @@ export function initOnline({ buttons, win, closeBtn, account = createAccount(), 
     frame.hide(fromHistory);
     popEscapeLayer(escape);
     stopPoll();
+    chat?.endShare();
     chat?.hidden();
     for (const b of buttons) b.setAttribute('aria-expanded', 'false');
     // Back to the machine, as after any window over the screen.
@@ -314,7 +340,11 @@ export function initOnline({ buttons, win, closeBtn, account = createAccount(), 
       } else if (!panels.games.childElementCount) panels.games.append(h('p', { class: 'achievements-note' }, 'Loading…'));
       else panels.games._shown?.();
     }
-    else if (t === 'chat') ensureChat().then((c) => { if (!win.hidden && currentTab() === 'chat' && !detail.length) c.shown(); });
+    else if (t === 'chat') ensureChat().then((c) => {
+      if (win.hidden || currentTab() !== 'chat' || detail.length) return;
+      watcher.close();
+      c.shown();
+    });
     else render();
   }
 
@@ -623,9 +653,19 @@ export function initOnline({ buttons, win, closeBtn, account = createAccount(), 
   }
   return {
     open, close, account,
+    powerOff() { chat?.powerOff(); },
     isOpen: () => !win.hidden,
     /** The account signed in or out: the chat follows it. */
-    accountChanged() { chat?.accountChanged(); },
+    accountChanged() {
+      chat?.accountChanged();
+      const id = chatAccount.user?.id;
+      if (id !== chatUser) {
+        watcher.close();
+        setUnread(0);
+        chatUser = id;
+        if (id && !resumingChat() && (win.hidden || chatEl.hidden)) watcher.connect();
+      }
+    },
     /**
      * A leaderboard attempt from the engine: started and updated carry the
      * running score, shown live; canceled clears it; submitted clears it and,

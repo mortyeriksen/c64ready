@@ -317,6 +317,7 @@ const TESTS = [
   'test/vic2/vic2-border-rule5-leftcompare-top-reset-spec-test.js',
   'test/vic2/vic2-color-ram-spec-test.js',
   'test/cia/cia-port-arbitration-spec-test.js',
+  'test/control-port-gamepad-spec-test.js',
   'test/control-port-paddle-spec-test.js',
   'test/control-port-mouse1351-spec-test.js',
   'test/control-port-neos-spec-test.js',

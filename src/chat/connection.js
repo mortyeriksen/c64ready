@@ -31,15 +31,37 @@ function sessionStore() {
   try { return window.sessionStorage; } catch { return null; }
 }
 
+/** Only the Vite app's own chat accepts temporary players. An explicit
+ * server selection always uses the normal account flow. */
+export function chatIdentity(account) {
+  if (!import.meta.env?.DEV || !globalThis.crypto?.randomUUID) return account;
+  try { if (localStorage.getItem('c64emu.chat.server')) return account; }
+  catch { return account; }
+  const key = 'c64emu.chat.devPlayer';
+  // A newly opened tab can inherit its opener's session storage.
+  const reload = performance.getEntriesByType('navigation')[0]?.type === 'reload';
+  const storage = sessionStore();
+  let token = null;
+  try { if (reload) token = storage?.getItem(key); } catch { /* storage blocked */ }
+  token ||= 'dev-player:' + crypto.randomUUID();
+  try { storage?.setItem(key, token); } catch { /* in memory for this visit */ }
+  const guest = { id: -1 };
+  return {
+    get user() { return account.token ? account.user : guest; },
+    get token() { return account.token || token; },
+  };
+}
+
 /**
  * @param {object} o
  * @param {string} o.url
  * @param {(event: object) => void} o.onEvent      every pushed server event, and welcome
  * @param {(status: string) => void} o.onStatus    'connecting' | 'online' | 'offline' | 'replaced' | 'banned' | 'old' | 'signin'
  * @param {() => string|null} o.accountToken     the signed-in account's session (src/account/account.js); chatting needs one
+ * @param {boolean} [o.watchOnly]    ask for one activity signal without joining or changing a chat session
  */
-export function createChatConnection({ url, onEvent, onStatus, accountToken = () => null }) {
-  const store = sessionStore();
+export function createChatConnection({ url, onEvent, onStatus, accountToken = () => null, watchOnly = false }) {
+  const store = watchOnly ? null : sessionStore();
   let ws = null;
   let status = 'offline';
   let wanted = false;
@@ -64,10 +86,19 @@ export function createChatConnection({ url, onEvent, onStatus, accountToken = ()
     let sock;
     try { sock = new WebSocket(url); } catch { schedule(); return; }
     ws = sock;
-    sock.addEventListener('open', () => sock.send(JSON.stringify({ t: 'hello', v: PROTOCOL, token: token(), account: accountToken() || undefined })));
+    sock.addEventListener('open', () => {
+      if (ws !== sock) return;
+      sock.send(JSON.stringify({ t: watchOnly ? 'watch' : 'hello', v: PROTOCOL, token: token(), account: accountToken() || undefined }));
+    });
     sock.addEventListener('message', (e) => {
+      if (ws !== sock) return;
       let msg;
       try { msg = JSON.parse(e.data); } catch { return; }
+      if (watchOnly) {
+        if (msg.t === 'watching') retry = 0;
+        if (msg.t === 'activity') { wanted = false; onEvent?.(msg); }
+        return;
+      }
       if ((msg.t === 'ok' || msg.t === 'err') && pending.has(msg.id)) {
         const p = pending.get(msg.id);
         pending.delete(msg.id);
@@ -83,6 +114,8 @@ export function createChatConnection({ url, onEvent, onStatus, accountToken = ()
       if (ws !== sock) return;
       ws = null;
       failPending('OFFLINE');
+      // A server without watch support rejects the handshake.
+      if (watchOnly && e.code === 1008) { wanted = false; setStatus('offline'); return; }
       // Another tab (a duplicated one shares this tab's storage) took the session over.
       if (e.code === 4001) { saveToken(null); wanted = false; setStatus('replaced'); return; }
       if (e.code === 4003) { saveToken(null); wanted = false; setStatus('banned'); return; }

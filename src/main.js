@@ -1950,6 +1950,7 @@ powerBtn.addEventListener('click', async () => {
     // Load buttons (d64/tap/crt) stay enabled so the user can insert
     // media; it gets cached and applied on the next POWER ON.
     setRunning(false);
+    achievementsPanel?.powerOff();
     _syncWakeLock();
     _syncPowerStateClass();
     // Blank the live-stat readouts while the machine is off.
@@ -2706,6 +2707,13 @@ achievementsBtn?.addEventListener('click', () => {
   _applyAchievementsPref();
 });
 achievementsPanel = initOnline({
+  shareSource: () => running && c64 ? {
+    width: CANVAS_W, height: CANVAS_H, audioCtx, sidNode,
+    get serial() { return pictureSerial; },
+    get toast() { return _achToasts.overlayFor(_toastBezel); },
+    get toastPlace() { return _toastPlace; },
+    draw: ctx => c64.blit(ctx),
+  } : null,
   buttons: [document.getElementById('btn-online'), document.getElementById('btn-fs-online')],
   win: document.getElementById('online-window'),
   closeBtn: document.getElementById('btn-online-close'),

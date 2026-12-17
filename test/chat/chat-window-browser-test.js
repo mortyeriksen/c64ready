@@ -1,7 +1,7 @@
 // The chat (src/chat/), the CHAT tab of the Achievements window (src/online/), in a
 // real browser: the app on its own Vite dev server, which hosts the chat
 // server at /chat and the accounts at /api, driven by headless Chromium.
-// Nothing connects until the tab is opened, and chatting needs an account
+// After sign-in a dot signals a new message without joining. Chatting needs an account
 // (signing up through the ACCOUNT tab, with Chromium's virtual authenticator
 // as the passkey device). Everyone is in one channel; '@' lists the games with
 // achievements, and a mention opens that game under GAMES; on a desktop the window drags, resizes
@@ -11,10 +11,12 @@
 // leaves the chat.
 //
 // Needs Playwright's Chromium (npx playwright install chromium). Without it the
-// file reports a SKIP. No ROMs needed.
+// file reports a SKIP. Only the live picture and sound checks need local ROMs.
 
 import net from 'node:net';
 import { fileURLToPath } from 'node:url';
+import { readAsset } from '../external-assets.js';
+import { PROTOCOL } from '../../server/protocol.mjs';
 
 let chromium;
 try { ({ chromium } = await import('playwright')); } catch { /* reported below */ }
@@ -55,8 +57,16 @@ async function newPage(opts = {}) {
   await cdp.send('WebAuthn.enable');
   await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true } });
   page.chatSockets = [];
-  page.on('websocket', (ws) => { if (ws.url().endsWith('/chat')) page.chatSockets.push(ws.url()); });
-  // Past the splash, and on the dev server's own chat, never the production one.
+  const watching = Promise.withResolvers();
+  page.watching = watching.promise;
+  page.on('websocket', (ws) => {
+    if (!ws.url().endsWith('/chat')) return;
+    page.chatSockets.push(ws.url());
+    ws.on('framereceived', ({ payload }) => {
+      if (JSON.parse(payload).t === 'watching') watching.resolve();
+    });
+  });
+  // An explicit server selects the account flow even on a local Vite page.
   await page.addInitScript((port) => {
     try {
       localStorage.setItem('c64emu.splashSeen', '1'); localStorage.setItem('c64emu.themePickerShown', '1'); localStorage.setItem('c64emu.achievementsPromoShown', '1');
@@ -75,7 +85,7 @@ async function openApp(page, url = BASE) {
 const win = (page) => page.locator('#online-window');
 // Signed out, the CHAT tab asks to sign in; its button leads to ACCOUNT, where
 // a new account is made, and the chat opens on the lobby.
-async function signUpInChat(page, name) {
+async function signUpInChat(page, name, beforeJoining) {
   await page.locator('.chat-view-signin').waitFor({ state: 'visible' });
   await page.click('.chat-view-signin button');
   await page.locator('#achievements-account').waitFor({ state: 'visible' });
@@ -84,6 +94,7 @@ async function signUpInChat(page, name) {
   await page.locator('#achievements-account .achievements-signed-in').waitFor({ timeout: 10_000 });
   // A new account shows its recovery code once, until it is saved.
   await page.locator('#achievements-account button', { hasText: 'I HAVE SAVED IT' }).click();
+  if (beforeJoining) await beforeJoining();
   await page.click('#online-tab-chat');
   await page.locator('.chat-view-channel').waitFor({ state: 'visible' });
   await page.waitForFunction(() => /online/.test(document.querySelector('.chat-status')?.textContent || ''), null, { timeout: 10_000 });
@@ -96,6 +107,14 @@ async function openChat(page) {
 
 const desktop = await newPage();
 const phone = await newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+const roms = {};
+for (const [slot, name] of Object.entries({ kernal: 'kernal', basic: 'basic', charRom: 'chargen' })) {
+  const bytes = readAsset(name);
+  if (bytes) roms['c64emu.rom.' + slot] = bytes.toString('base64');
+}
+for (const page of [desktop, phone]) await page.addInitScript(cache => {
+  for (const [key, value] of Object.entries(cache)) localStorage.setItem(key, value);
+}, roms);
 try {
   // ── Nothing until asked ────────────────────────────────────────────────────
   await openApp(desktop);
@@ -112,10 +131,11 @@ try {
   await desktop.click('#online-tab-chat');
   await desktop.locator('.chat-view-signin').waitFor({ state: 'visible' });
   expect(await desktop.locator('.chat-view-signin').isVisible(), 'signed out, the chat asks to sign in');
+  expect(await desktop.locator('.chat-share').isHidden(), 'signed-out visitors have no share control');
   await desktop.waitForTimeout(300);
   expect(desktop.chatSockets.length === 0, 'and does not connect');
   await signUpInChat(desktop, 'Hostess');
-  expect(desktop.chatSockets.length === 1, 'signed in, the chat makes one connection');
+  expect(desktop.chatSockets.length === 2, 'a watch connection gives way to one chat connection');
   expect(await desktop.locator('.chat-status').innerText() === '1 online', 'and shows who is online');
   const input = desktop.locator('.chat-compose .chat-input');
   await input.click();
@@ -165,7 +185,25 @@ try {
   const box = await win(phone).boundingBox();
   expect(await win(phone).evaluate((el) => el.classList.contains('is-full')), 'on a phone the window is full screen');
   expect(box.x <= 0.5 && box.width >= 389 && box.height >= 600, `it covers the screen (${Math.round(box.width)}×${Math.round(box.height)})`);
-  await signUpInChat(phone, 'Pocket');
+  await signUpInChat(phone, 'Pocket', async () => {
+    const tab = phone.locator('#online-tab-chat');
+    const mark = tab.locator('.online-tab-badge');
+    expect(await mark.isHidden(), 'earlier messages do not light the dot on sign-in');
+    await Promise.race([phone.watching, new Promise((_, reject) =>
+      setTimeout(() => reject(new Error('the server did not acknowledge the chat watch')), 5000))]);
+    await desktop.fill('.chat-compose .chat-input', 'Ready to play?');
+    await desktop.press('.chat-compose .chat-input', 'Enter');
+    await mark.waitFor({ timeout: 5000 });
+    expect(await mark.innerText() === '', 'the pre-join indicator has no invented count');
+    expect(await tab.getAttribute('aria-label') === 'Chat, new messages', 'the dot has an accessible name');
+    expect(await tab.evaluate(el => {
+      const a = el.querySelector('.online-tab-label').getBoundingClientRect();
+      const b = el.querySelector('.online-tab-badge').getBoundingClientRect();
+      return b.left > a.right && Math.abs(a.y + a.height / 2 - b.y - b.height / 2) <= .5;
+    }), 'the dot is aligned with the CHAT capitals');
+    expect(await desktop.locator('.chat-status').innerText() === '1 online', 'the dot does not add an online member');
+  });
+  expect(await phone.locator('.online-tab-badge').isHidden(), 'opening CHAT clears the dot');
   const theirs = phone.locator('.chat-msg', { hasText: 'Anyone playing' });
   await theirs.waitFor({ timeout: 5000 });
   expect(await theirs.evaluate((el) => el.scrollWidth <= el.clientWidth), 'the message and its mention fit on a phone');
@@ -230,6 +268,8 @@ try {
   await phone.press('.chat-compose .chat-input', 'Enter');
   await badge('1');
   expect(await desktop.locator('#btn-online .chat-badge').innerText().catch(() => '') === '1', 'a message counts as unread while another tab shows');
+  expect(await desktop.locator('#online-tab-chat .online-tab-badge').innerText() === '1', 'CHAT shows the unread count inline');
+  expect(await desktop.locator('#online-tab-chat').getAttribute('aria-label') === 'Chat, 1 unread message', 'the count has a singular accessible name');
   await desktop.click('#online-tab-chat');
   expect(await desktop.locator('#btn-online .chat-badge').isHidden() && await desktop.locator('.chat-msg', { hasText: 'still there?' }).isVisible(), 'the CHAT tab shows it and clears the count');
   ok('another tab counts unread messages too');
@@ -258,15 +298,265 @@ try {
   expect(await desktop.locator('.chat-msg', { hasText: 'still there?' }).count() === 1, 'and showing them brings the messages back');
   ok('a member can be hidden, voted out or reported');
 
+  if (Object.keys(roms).length === 3) {
+    await desktop.locator('.chat-room-bar .btn').first().click();
+    await desktop.locator('#btn-power').evaluate(el => el.click());
+    await desktop.waitForSelector('body.powered-on', { timeout: 8000 });
+    const invite = async () => {
+      await desktop.click('.chat-share', { timeout: 4000 });
+      await desktop.getByRole('button', { name: 'Send invite' }).click({ timeout: 4000 });
+      await phone.getByRole('button', { name: 'Watch live' }).waitFor({ timeout: 4000 });
+    };
+    await invite();
+    expect(!await phone.locator('.share-picture video').count(), 'the viewer sees no stream before accepting');
+    await phone.getByRole('button', { name: 'Decline invitation' }).click();
+    await invite();
+    // Simulate a phone that receives tracks without notifying the app of
+    // the state change and requires a gesture for inline playback.
+    await phone.evaluate(() => {
+      const Peer = window.RTCPeerConnection;
+      window.RTCPeerConnection = class extends Peer {
+        constructor(...args) {
+          super(...args);
+          window.RTCPeerConnection = Peer;
+          this.addEventListener('connectionstatechange', e => e.stopImmediatePropagation());
+          this.addEventListener('iceconnectionstatechange', e => e.stopImmediatePropagation());
+        }
+      };
+      const play = HTMLVideoElement.prototype.play;
+      HTMLVideoElement.prototype.play = function () {
+        if (!this.closest('.share-picture')) return play.call(this);
+        HTMLVideoElement.prototype.play = play;
+        return Promise.reject(new DOMException('Tap to play', 'NotAllowedError'));
+      };
+    });
+    await phone.getByRole('button', { name: 'Watch live' }).click();
+    const tap = phone.getByRole('button', { name: 'Play stream' });
+    await tap.waitFor({ timeout: 10_000 });
+    expect(await phone.locator('.share-status').innerText() !== 'LIVE', 'the viewer waits for video when autoplay is blocked');
+    await tap.tap();
+    await phone.locator('.share-status', { hasText: 'LIVE' }).waitFor({ timeout: 10_000 });
+    await phone.locator('.share-route', { hasText: 'DIRECT' }).waitFor({ timeout: 5000 });
+    expect(await tap.isHidden(), 'a tap starts the video without a peer connection event');
+    await phone.waitForFunction(() => document.querySelector('.share-picture video')?.videoWidth > 0, null, { timeout: 20_000 });
+    const media = await phone.locator('.share-picture video').evaluate(v => ({
+      picture: [v.videoWidth, v.videoHeight], muted: v.muted, tracks: v.srcObject.getAudioTracks().length,
+    }));
+    expect(media.picture.join('x') === '384x272', 'the viewer receives the native C64 picture with borders');
+    expect(media.muted && media.tracks === 1, 'SID arrives on a separate muted track');
+    await phone.getByRole('button', { name: 'Unmute stream' }).click();
+    const desktopSize = desktop.viewportSize();
+    await desktop.setViewportSize({ width: 320, height: 844 });
+    await desktop.waitForSelector('#online-window.is-full');
+    const hostBar = desktop.locator('.game-share .share-row').filter({ hasText: 'SID on' });
+    await hostBar.waitFor();
+    expect(await hostBar.evaluate(row => {
+      const note = row.querySelector('.share-note').getBoundingClientRect();
+      const buttons = [...row.querySelectorAll('.btn')].map(b => b.getBoundingClientRect());
+      return row.scrollWidth <= row.clientWidth && buttons.length === 2 &&
+        buttons.every(b => b.top >= note.bottom && b.top === buttons[0].top);
+    }), 'the narrow host keeps SID status above both sharing buttons');
+    await desktop.setViewportSize(desktopSize);
+    await phone.setViewportSize({ width: 970, height: 844 });
+    await phone.waitForSelector('#online-window.is-docked');
+    for (const width of [680, 320, 390]) {
+      await phone.setViewportSize({ width, height: 844 });
+      await phone.waitForSelector('#online-window.is-full');
+      const layout = await phone.evaluate(() => {
+        const win = document.querySelector('#online-window'), r = win.getBoundingClientRect();
+        const v = win.querySelector('video');
+        return {
+          fits: Math.abs(r.left) < 1 && Math.abs(r.top) < 1 && Math.abs(r.width - innerWidth) < 1 && Math.abs(r.height - innerHeight) < 1,
+          controls: [...win.querySelectorAll('.share-controls .btn:not([hidden])')].every(b => {
+            const p = b.getBoundingClientRect();
+            return p.left >= 0 && p.right <= innerWidth && p.bottom <= innerHeight;
+          }),
+          sound: !v.muted && v.srcObject.getAudioTracks()[0].readyState === 'live',
+        };
+      });
+      expect(layout.fits, 'watching uses the GAME tab full viewport layout at ' + width);
+      expect(layout.controls, 'the sound and replay buttons fit at ' + width);
+      expect(layout.sound, 'resizing preserves the audible stream at ' + width);
+    }
+    await desktop.locator('.online-dev-test', { hasText: 'TEST TOAST' }).click();
+    await desktop.waitForSelector('.ach-toast-unlock');
+    // The host is showing BASIC. A gold trophy in the top border must be
+    // present in received pixels, including the viewer's recorded replay.
+    const trophyVisible = selector => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 384; canvas.height = 36;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(document.querySelector(selector), 0, 0);
+      const data = ctx.getImageData(0, 0, 384, 36).data;
+      let gold = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i] > 180 && data[i + 1] > 140 && data[i] - data[i + 2] > 60) gold++;
+      }
+      return gold > 100;
+    };
+    await phone.waitForFunction(trophyVisible, '.share-picture video', { timeout: 5000 });
+    expect(await phone.locator('.ach-toast').count() === 0, 'watching a trophy creates no local achievement');
+    await desktop.locator('.online-dev-test', { hasText: 'TEST TOAST' }).click();
+    await phone.waitForTimeout(450);
+    await phone.getByRole('button', { name: 'Previous frame' }).click({ timeout: 6000 });
+    await phone.waitForFunction(() => document.querySelector('.share-picture img')?.naturalWidth > 0, null, { timeout: 4000 });
+    expect(await phone.locator('.share-status').innerText() === 'PAUSED', 'frame stepping freezes the viewer');
+    expect(await phone.evaluate(trophyVisible, '.share-picture img'), 'the recorded frame preserves the host trophy');
+    const enterFull = async page => {
+      await page.locator('.game-share').getByRole('button', { name: 'Enter fullscreen' }).click({ timeout: 5000 });
+      await page.locator('.share-fullscreen .fs-close-btn svg').waitFor({ timeout: 5000 });
+      const fits = await page.evaluate(() => {
+        const r = document.querySelector('.share-picture').getBoundingClientRect();
+        return Math.abs(r.width - Math.min(innerWidth, innerHeight * 384 / 272)) < 1 &&
+          Math.abs(r.height - Math.min(innerHeight, innerWidth * 272 / 384)) < 1 &&
+          Math.abs(r.left + r.right - innerWidth) < 2 && Math.abs(r.top + r.bottom - innerHeight) < 2;
+      });
+      expect(fits, 'the shared display fits the viewport with the same proportions as the main C64');
+    };
+    // Touch browsers without native element fullscreen use the same layout.
+    await phone.locator('.game-share').evaluate(el => { el.requestFullscreen = undefined; });
+    await enterFull(phone);
+    expect(await phone.locator('.share-picture img').isVisible(), 'fullscreen keeps the paused replay frame');
+    await phone.locator('.share-fullscreen .fs-close-btn').click();
+    expect(await phone.locator('.share-status').innerText() === 'PAUSED', 'the close button returns to the paused viewer');
+    await phone.getByRole('button', { name: 'Go live' }).click();
+    await phone.click('#online-tab-activity');
+    expect(await phone.locator('.share-picture').isVisible(), 'watching continues on Activity');
+    await phone.click('#online-tab-chat');
+    await desktop.getByRole('button', { name: 'Stop sharing' }).click();
+    await phone.locator('.share-picture').waitFor({ state: 'detached', timeout: 5000 });
+    expect(await phone.locator('.chat-status').innerText() === '2 online', 'stopping the stream keeps both players in the chat');
+    ok('accepted game sharing streams picture and sound privately while Chat stays open');
+
+    await phone.locator('#btn-power').evaluate(el => el.click());
+    await phone.waitForSelector('body.powered-on', { timeout: 8000 });
+    await phone.click('.chat-share');
+    await phone.locator('.share-audio input').uncheck();
+    await phone.getByRole('button', { name: 'Send invite' }).click();
+    await desktop.getByRole('button', { name: 'Watch live' }).click({ timeout: 5000 });
+    await desktop.waitForFunction(() => document.querySelector('.share-picture video')?.videoWidth > 0, null, { timeout: 20_000 });
+    expect(await desktop.locator('.share-picture video').evaluate(v => !v.srcObject.getAudioTracks().length), 'sharing without SID has no audio track');
+    await desktop.getByRole('button', { name: 'Side by side' }).click();
+    expect(await desktop.evaluate(() => document.querySelector('#screen').getBoundingClientRect().right <=
+      document.querySelector('.share-picture').getBoundingClientRect().left), 'side by side leaves the local C64 visible');
+    await enterFull(desktop);
+    await desktop.waitForFunction(() => document.fullscreenElement === document.querySelector('.game-share'), null, { timeout: 5000 });
+    await desktop.evaluate(() => document.exitFullscreen());
+    await desktop.locator('.share-fullscreen').waitFor({ state: 'detached', timeout: 5000 });
+    expect(await desktop.locator('#online-window').evaluate(el => el.classList.contains('is-side-by-side')), 'browser exit restores side by side');
+    await enterFull(desktop);
+    await desktop.keyboard.press('Escape');
+    await desktop.waitForFunction(() => !document.fullscreenElement && !document.querySelector('.share-fullscreen'), null, { timeout: 5000 });
+    expect(await desktop.locator('.share-picture video').isVisible(), 'Escape leaves fullscreen without leaving the stream');
+    await enterFull(desktop);
+    await phone.locator('#btn-power').evaluate(el => el.click());
+    await desktop.locator('.share-picture').waitFor({ state: 'detached', timeout: 5000 });
+    expect(await desktop.locator('#online-window').evaluate(el => !el.classList.contains('is-docked')), 'power off ends sharing and restores the floating window');
+    await desktop.waitForFunction(() => !document.fullscreenElement && !document.querySelector('.share-fullscreen'), null, { timeout: 5000 });
+    expect(await desktop.locator('#online-window').isVisible(), 'host power off returns to Chat after the browser exits fullscreen');
+    ok('silent game sharing and side by side restore the original layout on power off');
+  } else console.log('ok  - game sharing # SKIP local C64 ROMs unavailable');
+
   // ── Signing out leaves the chat ────────────────────────────────────────────
+  // A second connection with the same login is independent of the tab's
+  // cleanup. Only the server can close it when the account signs out.
+  await desktop.evaluate(v => {
+    const socket = new WebSocket(localStorage.getItem('c64emu.chat.server'));
+    socket.onopen = () => socket.send(JSON.stringify({ t: 'watch', v, account: localStorage.getItem('c64emu.account.token') }));
+    socket.onmessage = e => { window.watchEvent = JSON.parse(e.data).t; };
+    socket.onclose = e => { window.watchClosed = e.code; };
+  }, PROTOCOL);
+  await desktop.waitForFunction(() => window.watchEvent === 'watching', null, { timeout: 5000 });
   await desktop.click('#online-tab-account');
   await desktop.locator('#achievements-account button', { hasText: 'SIGN OUT' }).click();
   await desktop.locator('#achievements-account button', { hasText: 'SIGN IN WITH PASSKEY' }).waitFor();
+  await desktop.waitForFunction(() => window.watchClosed === 4004, null, { timeout: 5000 });
+  expect(await desktop.evaluate(() => window.watchEvent === 'watching'), 'logout ends the passive connection without another message');
   await desktop.click('#online-tab-chat');
   expect(await desktop.locator('.chat-view-signin').isVisible(), 'signed out, the chat asks to sign in again');
   await phone.waitForFunction(() => document.querySelector('.chat-status')?.textContent === '1 online', null, { timeout: 5000 }).catch(() => {});
   expect(await phone.locator('.chat-status').innerText() === '1 online', 'the account leaves the chat at once rather than lingering as away');
   ok('signing out leaves the chat');
+
+  // The default Vite endpoint lets two tabs in a single browser test sharing
+  // without an authenticator. Keep the actual account and admin APIs separate.
+  await phone.context().close();
+  const guests = await browser.newContext();
+  await guests.addInitScript(cache => {
+    for (const [key, value] of Object.entries(cache)) localStorage.setItem(key, value);
+    for (const key of ['splashSeen', 'themePickerShown', 'achievementsPromoShown']) localStorage.setItem('c64emu.' + key, '1');
+  }, roms);
+  const host = await guests.newPage(), viewer = await guests.newPage();
+  async function enterDevChat(page) {
+    await page.click('#btn-online');
+    await page.locator('.chat-view-channel').waitFor({ timeout: 5000 });
+    await page.waitForFunction(() => document.querySelector('.chat-title')?.textContent.includes('Player '), null, { timeout: 5000 });
+    return page.locator('.chat-title').innerText();
+  }
+  await openApp(host);
+  await openApp(viewer);
+  const hostName = await enterDevChat(host);
+  const viewerName = await enterDevChat(viewer);
+  expect(hostName !== viewerName, 'each dev tab has its own player');
+  await viewer.reload();
+  expect(await enterDevChat(viewer) === viewerName, 'a reload keeps the dev player');
+  await host.waitForFunction(() => document.querySelector('.chat-status').textContent === '2 online', null, { timeout: 5000 });
+  expect(!await host.evaluate(() => localStorage.getItem('c64emu.account.token')), 'dev chat creates no saved player account');
+  for (const path of ['/api/me', '/admin/api/overview']) {
+    const status = await host.evaluate(async path => (await fetch(path, {
+      headers: { Authorization: 'Bearer ' + sessionStorage.getItem('c64emu.chat.devPlayer') },
+    })).status, path);
+    expect(status === 401, 'a dev chat identity cannot access ' + path);
+  }
+  ok('the default dev chat skips sign-in for local players only');
+  if (Object.keys(roms).length === 3) {
+    await host.locator('#btn-power').evaluate(el => el.click());
+    await host.waitForSelector('body.powered-on', { timeout: 8000 });
+    const viewers = [viewer];
+    for (let i = 0; i < 3; i++) {
+      const extra = await guests.newPage();
+      await openApp(extra);
+      await enterDevChat(extra);
+      viewers.push(extra);
+    }
+    await host.waitForFunction(() => document.querySelector('.chat-status').textContent === '5 online');
+    await host.evaluate(() => {
+      const capture = HTMLCanvasElement.prototype.captureStream;
+      window.captures = [];
+      HTMLCanvasElement.prototype.captureStream = function (...args) {
+        const stream = capture.apply(this, args);
+        window.captures.push(stream);
+        return stream;
+      };
+    });
+    await host.click('.chat-share');
+    for (const choice of await host.locator('.share-choices input').all()) await choice.check();
+    await host.getByRole('button', { name: 'Send invites' }).click({ timeout: 5000 });
+    await Promise.all(viewers.map(v => v.getByRole('button', { name: 'Watch live' }).click({ timeout: 5000 })));
+    const ready = v => v.waitForFunction(() => document.querySelector('.share-picture video')?.videoWidth > 0, null, { timeout: 20_000 });
+    await Promise.all(viewers.map(ready));
+    await host.locator('.game-share', { hasText: '4 watching' }).waitFor();
+    expect(await host.evaluate(() => window.captures.length === 1), 'four viewers share one host capture');
+    await viewer.getByRole('button', { name: 'Leave stream' }).click();
+    await host.locator('.game-share', { hasText: '3 watching' }).waitFor();
+    await host.getByRole('button', { name: 'Manage viewers' }).click();
+    await host.locator('.share-choices input').check();
+    await host.getByRole('button', { name: 'Send invite' }).click();
+    await viewer.getByRole('button', { name: 'Watch live' }).click();
+    await ready(viewer);
+    await host.locator('.game-share', { hasText: '4 watching' }).waitFor();
+    await host.getByRole('button', { name: 'Manage viewers' }).click();
+    await host.waitForFunction(() => document.querySelector('.share-people')?.textContent.match(/DIRECT/g)?.length === 4, null, { timeout: 5000 });
+    await host.locator('.share-people button').first().click();
+    await host.getByRole('button', { name: 'DONE' }).click();
+    expect(await host.locator('.game-share').innerText().then(s => s.includes('3 watching')), 'the host can remove one viewer independently');
+    expect(await host.evaluate(() => window.captures.length === 1 && window.captures[0].active), 'changing viewers keeps the original capture live');
+    await host.getByRole('button', { name: 'Stop sharing' }).click();
+    await Promise.all(viewers.map(v => v.locator('.share-picture').waitFor({ state: 'detached', timeout: 5000 })));
+    expect(await host.evaluate(() => !window.captures[0].active), 'stop all releases the shared capture');
+    ok('four dev viewers can accept, leave, rejoin and stop independently');
+  } else console.log('ok  - dev game sharing # SKIP local C64 ROMs unavailable');
+  await guests.close();
 
 } catch (e) {
   current.push(`threw: ${e.message}`);

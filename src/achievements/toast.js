@@ -67,6 +67,9 @@ function themeColors(el, names) {
 }
 
 const reducedMotion = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+// The video compositor follows the actual start of each effect, including
+// delayed score turns, and reuses the two particle canvases.
+const overlays = new WeakMap();
 const later = (ms, fn) => setTimeout(fn, ms);
 const replay = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
 /**
@@ -242,12 +245,53 @@ export function createAchToasts({ host, ms = ACH_TOAST_MS }) {
     if (pinned) return { el };
 
     // The same time for every toast. Pointing at it holds the time, as the bar shows.
-    let left = life, since = performance.now();
+    let left = life, since = performance.now(), held = false;
     let timer = setTimeout(leave, left);
-    el.addEventListener('pointerenter', () => { clearTimeout(timer); left -= performance.now() - since; });
-    el.addEventListener('pointerleave', () => { since = performance.now(); timer = setTimeout(leave, Math.max(0, left)); });
+    el.addEventListener('pointerenter', () => { held = true; clearTimeout(timer); left -= performance.now() - since; });
+    el.addEventListener('pointerleave', () => { held = false; since = performance.now(); timer = setTimeout(leave, Math.max(0, left)); });
 
     const me = { el, shownAt: performance.now() };
+    let lastRank, rankedText;
+    // Only the game notification's display fields cross into the video.
+    // Keep the same counters and gold turn as the local card, without its actions.
+    me.overlay = {
+      kind: t.kind, shownAt: me.shownAt, still, crown: t.score?.stillTop,
+      points: t.points, art: t.complete?.icon,
+      pop: 0, spin: 0, turn: 0, hit: 0, stamp: 0, leaving: 0,
+      spark: null, shower: null,
+      palette() {
+        const css = getComputedStyle(el);
+        const color = name => css.getPropertyValue(name).trim();
+        return {
+          ink: color('--ach-ink') || css.color, panel: css.backgroundColor, edge: css.borderTopColor,
+          title: css.color, text: color('--text'), highlight: color('--highlight') || css.color,
+          button: color('--button-ink'), gold: color('--medal-gold') || color('--amber') || css.color,
+          bronze: color('--medal-bronze') || color('--amber') || css.color,
+          grid: color('--page-pattern').startsWith('linear-gradient(') ? color('--pattern-ink') : '',
+        };
+      },
+      get gold() { return el.classList.contains('ach-toast-gold'); },
+      get title() { return this.gold ? t.complete?.title ?? t.score?.topTitle ?? t.title : t.title; },
+      get detail() {
+        const rank = text.lastElementChild?.firstChild?.data;
+        if (!rank) return text.firstChild?.data ?? '';
+        if (lastRank !== rank) {
+          lastRank = rank;
+          rankedText = text.textContent;
+        }
+        return rankedText;
+      },
+      get value() { return num?.firstChild?.data; },
+      get digits() { return Number(num?.style.getPropertyValue('--ach-count')) || this.value?.length || 0; },
+      get rank() { return text.lastElementChild?.firstChild?.data; },
+      get badge() {
+        if (this.gold) return t.complete ? '100%' : '#1';
+        if (t.score?.outcome === 'best' && this.stamp) return 'BEST';
+        return chip?.firstChild?.data;
+      },
+      remaining(now) { return Math.min(1, Math.max(0, (left - (held ? 0 : now - since)) / life)); },
+    };
+    overlays.set(el, me.overlay);
     const live = () => el.isConnected && !el.classList.contains('ach-toast-out');
     const words2 = { title, text };
     if (still) {
@@ -267,6 +311,7 @@ export function createAchToasts({ host, ms = ACH_TOAST_MS }) {
       clearTimeout(timer);
       if (el.classList.contains('ach-toast-out')) return;
       el.classList.add('ach-toast-out');
+      me.overlay.leaving = performance.now();
       const gone = () => {
         if (!el.isConnected) return;
         el.remove();
@@ -311,7 +356,11 @@ export function createAchToasts({ host, ms = ACH_TOAST_MS }) {
     if (current) counter();
   }
 
-  return { show, rehome, sample, dropWaiting };
+  function overlayFor(place) {
+    if (!place || current?.el.parentElement !== place) return null;
+    return current.overlay;
+  }
+  return { show, rehome, sample, dropWaiting, overlayFor };
 }
 
 /** Each letter flips down in turn. */
@@ -378,6 +427,8 @@ export function count(node, from, to, format, dur, done) {
 // The payoff when an unlock's points land: the chip pops, then by its tier
 // the sweep, the sparkles off the chip, or the full celebration with a coin spin.
 function payoff(el, chip, tier) {
+  const overlay = overlays.get(el);
+  if (overlay) overlay.pop = performance.now();
   replay(chip, 'ach-toast-pop');
   if (tier >= 1) el.classList.add('ach-toast-sweep');
   if (tier === 2) sparkle(el, chip);
@@ -450,6 +501,8 @@ function scored(el, icon, text, num, s, live, climb) {
 }
 
 function stamp(el, label) {
+  const overlay = overlays.get(el);
+  if (overlay) overlay.stamp = performance.now();
   const st = document.createElement('span');
   st.className = 'ach-toast-stamp';
   st.textContent = label;
@@ -467,6 +520,8 @@ export function tremble(el, done) {
 
 // Turns the card over: halfway it changes, and it settles past square and back.
 function turnOver(el, change, done) {
+  const overlay = overlays.get(el);
+  if (overlay) overlay.turn = performance.now();
   el.animate([{ transform: 'perspective(30em) rotateY(0deg)' }, { transform: 'perspective(30em) rotateY(90deg)' }],
     { duration: 170, easing: 'cubic-bezier(.5,0,1,.6)' }).onfinish = () => {
     change();
@@ -541,6 +596,8 @@ export function sparkleAt(el, x, y, reach, width) {
   canvas.width = n;
   canvas.height = n;
   canvas.style.cssText = `left:${Math.round(x) - mid * side}px;top:${Math.round(y) - mid * side}px;width:${n * side}px;height:${n * side}px`;
+  const overlay = overlays.get(el);
+  if (overlay) overlay.spark = { canvas, size: n * side / width };
   const ctx = canvas.getContext('2d');
   ctx.imageSmoothingEnabled = false;
   // Each spark in whole numbers: how far it flies in 256ths of a pixel, and its wait in ms. With
@@ -594,6 +651,8 @@ function shower(el, at, r, x0, y0, count) {
   // pieces only ever sit on that grid, so the picture is the same and the canvas is px² times smaller.
   const canvas = at.add(document.createElement('canvas'));
   canvas.className += ' ach-toast-shower';
+  const overlay = overlays.get(el);
+  if (overlay) overlay.shower = canvas;
   const { cols, rows } = showerGrid(at.width, at.height, px);
   canvas.width = cols;
   canvas.height = rows;
@@ -658,8 +717,10 @@ function shower(el, at, r, x0, y0, count) {
 // The full celebration: an optional coin spin, then a punch that holds a beat
 // at its peak with a flash, and the burst.
 function celebrate(el, { spin = false, rings = 1, pieces = 32 } = {}) {
+  const overlay = overlays.get(el);
   const hit = () => {
     if (!el.isConnected) return;
+    if (overlay) overlay.hit = performance.now();
     el.animate([{ transform: 'none' }, { transform: 'scale(1.16)', offset: 0.22 }, { transform: 'scale(1.16)', offset: 0.36 }, { transform: 'scale(0.97)', offset: 0.7 }, { transform: 'none' }],
       { duration: 520, easing: 'cubic-bezier(.2,.8,.3,1)' });
     const flash = document.createElement('i');
@@ -669,6 +730,7 @@ function celebrate(el, { spin = false, rings = 1, pieces = 32 } = {}) {
     burst(el, { rings, pieces });
   };
   if (!spin) return hit();
+  if (overlay) overlay.spin = performance.now();
   // A coin spin: one full turn showing a gold back while it faces away, then the hit.
   el.animate([{ transform: 'perspective(30em) rotateY(0deg)' }, { transform: 'perspective(30em) rotateY(360deg)' }], { duration: 560 }).onfinish = hit;
   later(140, () => el.classList.add('ach-toast-back'));
