@@ -20,6 +20,8 @@
 //                                signs in with passkeys. It needs CHAT_DATA_DIR.
 //   CHAT_NOTIFY_URL              optional: POSTed a line on every report (an
 //                                ntfy topic URL, or a Discord webhook)
+//   TURN_KEY_ID                  optional Cloudflare Realtime TURN key ID
+//   TURN_KEY_API_TOKEN           corresponding TURN key secret
 //   CHAT_BLOCKED_WORDS           optional comma-separated words: names with them
 //                                are refused and messages have them starred out
 //   CHAT_LOG_DIR                 where the chat log goes, one file per day: every
@@ -44,6 +46,7 @@ import { openDatabase } from './db.mjs';
 import { gameRoutes, gameById, loadSets } from './games.mjs';
 import { fileURLToPath } from 'node:url';
 import { createChatServer } from './chat.mjs';
+import { createTurn } from './turn.mjs';
 import { createChatLog } from './log.mjs';
 import { createNotifier } from './notify.mjs';
 
@@ -81,7 +84,10 @@ const admin = adminPasskeys
   ? { passkeys: adminPasskeys, setupKeySha256: (env.CHAT_ADMIN_SETUP_KEY_SHA256 || '').trim() || null, keyUsed: adminPasskeys.keyUsed, useKey: adminPasskeys.useKey }
   : null;
 
+const turn = createTurn({ keyId: env.TURN_KEY_ID, token: env.TURN_KEY_API_TOKEN, log: console.warn });
+console.log('Game sharing:', turn ? 'TURN configured' : 'direct only');
 const chat = createChatServer({
+  turn,
   origins: list(env.CHAT_ORIGINS || 'https://c64ready.com'),
   allowLoopback: env.CHAT_ALLOW_LOCAL === '1',
   trustProxy: Math.max(0, Number.parseInt(env.CHAT_TRUST_PROXY || '0', 10) || 0),
@@ -130,8 +136,9 @@ server.listen(port, env.HOST || '::', () => {
 const stop = () => {
   chat.close();
   chatLog?.close();
-  server.close(() => process.exit(0));
-  setTimeout(() => process.exit(0), 3000).unref();
+  // Let outstanding TURN revocations finish inside Railway's shutdown window.
+  server.close();
+  setTimeout(() => process.exit(0), 4000).unref();
 };
 process.on('SIGTERM', stop);
 process.on('SIGINT', stop);

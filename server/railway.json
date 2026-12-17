@@ -1,0 +1,8 @@
+{
+  "$schema": "https://railway.com/railway.schema.json",
+  "deploy": {
+    "startCommand": "exec node main.mjs",
+    "healthcheckPath": "/health",
+    "drainingSeconds": 5
+  }
+}

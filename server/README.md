@@ -41,8 +41,11 @@ sharing, even when the chat is quiet. Leaving ends that viewer's connection.
 A host disconnect ends all invitations and connections. Invitations and
 session descriptions stay out of channel history, reports and logs.
 
-The browsers use Cloudflare STUN outside loopback and send media directly.
-There is no TURN relay. Deploy the server before publishing the client.
+For relay fallback, create a [Cloudflare Realtime TURN key](https://developers.cloudflare.com/realtime/turn/generate-credentials/).
+Set `TURN_KEY_ID` and `TURN_KEY_API_TOKEN` (the key secret) on the Railway
+service only. After acceptance, each browser gets a separate four-hour
+credential. The server requests revocation when the call ends. Missing keys
+or a provider outage leave direct sharing available. Media stays off Railway.
 
 ## Deployment
 
@@ -62,6 +65,9 @@ There is no TURN relay. Deploy the server before publishing the client.
    `CHAT_LOG_DIR=/data/logs` (the chat log, a file a day, kept `CHAT_LOG_DAYS`,
    default 90).
 5. Keep App Sleeping off: sleeping drops the chat and everyone's connection.
+
+`railway.json` starts Node directly, checks `/health` and allows five seconds
+for shutdown when Railway replaces a deployment.
 
 Two people on different connections should get different address codes in the
 console. If everyone shares one, the proxy setting is wrong. Every setting is

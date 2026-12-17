@@ -64,6 +64,7 @@ const fail = (code) => { throw new ChatError(code); };
  * @param {Partial<typeof DEFAULTS>} [o.limits]
  */
 export function createChatServer({
+  turn = null,
   origins = [], allowLoopback = false, trustProxy = 0, admin = null, adminData = null, bans: banStore = null, notify = null, blockedWords = [], chatLog = null,
   authenticate = null, findGame = () => null, removePicture = null, now = Date.now, manualClock = false, limits = {}, log = () => {},
 } = {}) {
@@ -295,6 +296,7 @@ export function createChatServer({
   }
   function endPair(pair, reason = 'ended') {
     if (!shares.delete(pair)) return;
+    for (const username of pair.usernames ?? []) void turn.revoke(username);
     for (const peer of [pair.host, pair.viewer]) {
       peer.calls.delete(pair.id);
       signalLimit(peer);
@@ -336,23 +338,37 @@ export function createChatServer({
       if (!bucket.take()) fail('RATE_LIMITED');
       const game = typeof msg.game === 'string' && msg.game.length <= 100 ? findGame(msg.game) : null;
       const pair = { host: s, viewer, id: randomId(12), expires: now() + 45_000, phase: 'invited' };
+      pair.relay = !!turn && msg.relay === true;
       s.calls.set(pair.id, pair);
       viewer.calls.set(pair.id, pair);
       shares.add(pair);
       send(viewer.conn, { t: 'share-invite', call: pair.id, member: s.id, game: game?.title ?? null, audio: msg.audio === true });
       return { call: pair.id };
     },
-    'share-accept'(s, msg) {
+    async 'share-accept'(s, msg) {
       const pair = shareFor(s, msg);
       if (pair.viewer !== s || pair.phase !== 'invited') fail('BAD_REQUEST');
       if (!signedIn(pair.host)) fail('NOT_FOUND');
-      pair.phase = 'offer';
+      let hostTurn, viewerTurn;
+      pair.phase = 'preparing';
       pair.expires = now() + 35_000;
+      if (pair.relay && msg.relay === true) {
+        [hostTurn, viewerTurn] = await Promise.all([turn.issue(), turn.issue()]);
+        const names = [hostTurn, viewerTurn].filter(Boolean).map(server => server.username);
+        // Either socket can leave or lose access while the provider replies.
+        if (!shares.has(pair) || !hostTurn || !viewerTurn) {
+          for (const name of names) void turn.revoke(name);
+          hostTurn = viewerTurn = null;
+        } else pair.usernames = names;
+        shareFor(s, msg);
+        if (!signedIn(s) || !signedIn(pair.host)) fail('NOT_FOUND');
+      }
+      pair.phase = 'offer';
       // Browser SDP can exceed the usual 4 KiB. Only the next sender
       // gets the larger allowance, and only during negotiation.
       pair.host.conn.maxPayload = 32_768;
-      send(pair.host.conn, { t: 'share-accepted', call: pair.id });
-      return {};
+      send(pair.host.conn, { t: 'share-accepted', call: pair.id, turn: hostTurn });
+      return { turn: viewerTurn };
     },
     'share-signal'(s, msg) {
       const pair = shareFor(s, msg);
@@ -374,7 +390,9 @@ export function createChatServer({
     },
     'share-end'(s, msg) {
       const pair = shareFor(s, msg);
-      endPair(pair, s === pair.viewer && pair.phase === 'invited' ? 'declined' : 'ended');
+      const failure = ['signal', 'direct', 'unavailable', 'allocation', 'network', 'picture', 'lost'].includes(msg.reason);
+      const reason = pair.phase === 'invited' && s === pair.viewer ? 'declined' : 'ended';
+      endPair(pair, pair.phase !== 'invited' && failure ? msg.reason : reason);
       return {};
     },
     /** Back into the channel, after a removal has run out. */
@@ -523,7 +541,7 @@ export function createChatServer({
     if (m) { m.connected = false; m.goneAt = now(); pushRoom(s.room); }
   }
 
-  function onUserMessage(conn, text) {
+  async function onUserMessage(conn, text) {
     let msg;
     try { msg = JSON.parse(text); } catch { conn.close(1008, 'bad message'); return; }
     if (!msg || typeof msg !== 'object' || typeof msg.t !== 'string') { conn.close(1008, 'bad message'); return; }
@@ -549,7 +567,8 @@ export function createChatServer({
         fail('SIGN_IN');
       }
       s.user.avatar = fresh.avatar || 0;
-      const out = handler(s, msg);
+      let out = handler(s, msg);
+      if (out?.then) out = await out;
       if (id !== undefined) send(conn, { t: 'ok', id, ...out });
     } catch (e) {
       if (!(e instanceof ChatError)) log(`chat: ${msg.t} failed: ${e.stack || e}`);
@@ -873,7 +892,7 @@ export function createChatServer({
   // ── Housekeeping ─────────────────────────────────────────────────────────
   function tick() {
     const t = now();
-    // A direct stream sends no chat requests. Check both account sessions
+    // A running stream sends no chat requests. Check both account sessions
     // even when nobody types, without renewing either player's activity.
     for (const pair of shares) {
       if (pair.expires <= t) endPair(pair, 'expired');

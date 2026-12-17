@@ -18,6 +18,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { createChatLog } from '../../server/log.mjs';
 import { createNotifier } from '../../server/notify.mjs';
+import { createTurn } from '../../server/turn.mjs';
 import { createChatServer, DEFAULTS } from '../../server/chat.mjs';
 import { clientAddress, addressKey } from '../../server/address.mjs';
 import { PROTOCOL, cleanText, cleanName, cleanMentions, mentions } from '../../server/protocol.mjs';
@@ -50,7 +51,25 @@ const accountId = (name) => { if (!accountIds.has(name)) accountIds.set(name, ac
 const logDir = fs.mkdtempSync(path.join(os.tmpdir(), 'c64chat-log-'));
 const chatLog = createChatLog({ dir: logDir, now: () => clock });
 const readLog = (dir = logDir) => fs.readdirSync(dir).sort().flatMap((f) => fs.readFileSync(path.join(dir, f), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)));
+const relayRequests = [], warnings = [];
+const udp = 'turn:turn.cloudflare.com:3478?transport=udp';
+const tls = 'turns:turn.cloudflare.com:443?transport=tcp';
+let respond, issued = 0;
+const turn = createTurn({
+  keyId: 'test-key', token: 'server-secret', log: message => warnings.push(message),
+  async fetchImpl(url, options) {
+    relayRequests.push({ url, options });
+    if (url.endsWith('/revoke')) return new Response(null, { status: 204 });
+    if (respond) await respond();
+    const username = 'viewer-' + ++issued;
+    return Response.json({ iceServers: [
+      { urls: ['stun:stun.cloudflare.com:3478'] },
+      { urls: [udp, tls, 'turn:unknown.example:3478'], username, credential: 'pw-' + username, extra: 'server-secret' },
+    ] }, { status: 201 });
+  },
+});
 const chat = createChatServer({
+  turn,
   chatLog,
   origins: ['https://c64ready.com'],
   trustProxy: 1,
@@ -310,6 +329,49 @@ function rawSocket(ip = freshIp()) {
   await host.next(m => m.t === 'share-end' && m.call === last.call);
   host.ws.close(); other.ws.close();
   ok('private game sharing requires consent, stays out of Chat and ends on disconnect');
+}
+{
+  expect(!createTurn({ keyId: 'test-key' }), 'a missing secret leaves direct sharing available');
+  const { all: [host, viewer, other] } = await channelWith(3);
+  const invite = async () => (await host.req('share-invite', { member: viewer.id, relay: true })).call;
+  const accept = call => viewer.req('share-accept', { call, relay: true });
+  const call = await invite();
+  await other.req('share-accept', { call, relay: true });
+  expect(!relayRequests.length, 'only mutual relay support and consent from the invited viewer request credentials');
+  const a = await accept(call);
+  const b = await host.next(m => m.t === 'share-accepted');
+  expect(a.turn.username !== b.turn.username && a.turn.credential !== b.turn.credential, 'each browser gets separate TURN credentials');
+  expect(a.turn.urls.join() === [udp, tls].join(), 'only approved UDP and TLS relays are offered');
+  expect(relayRequests.length === 2 && relayRequests.every(({ url, options }) =>
+    url === 'https://rtc.live.cloudflare.com/v1/turn/keys/test-key/credentials/generate-ice-servers' &&
+    options.headers.Authorization === 'Bearer server-secret' && options.method === 'POST' &&
+    options.redirect === 'error' && options.signal && JSON.parse(options.body).ttl === 14400), 'the server requests bounded credentials from Cloudflare');
+  expect(!JSON.stringify([a, b, warnings]).includes('server-secret'), 'the long-lived key stays on the server');
+  expect(!JSON.stringify([other.events, readLog()]).includes('pw-viewer-'), 'private relay credentials stay out of Chat and logs');
+  await host.req('share-end', { call, reason: 'allocation' });
+  expect((await viewer.next(m => m.t === 'share-end')).reason === 'allocation', 'the other peer receives the connection failure category');
+  expect([a, b].every(m => relayRequests.some(r => r.url.endsWith('/' + m.turn.username + '/revoke'))), 'ending the call revokes both credentials');
+
+  const delayed = await invite();
+  const gate = Promise.withResolvers();
+  respond = () => gate.promise;
+  const pending = accept(delayed);
+  expect((await accept(delayed)).code === 'BAD_REQUEST', 'duplicate acceptance cannot provision more relays');
+  await host.req('share-end', { call: delayed });
+  gate.resolve();
+  expect((await pending).code === 'NOT_FOUND', 'cancellation during provisioning prevents credential delivery');
+  expect(!host.events.some(m => m.t === 'share-accepted'), 'the host cannot start a cancelled call');
+  expect(relayRequests.filter(r => r.url.endsWith('/revoke')).length === 4, 'late credentials are revoked on cancellation');
+
+  respond = () => { throw new Error('server-secret'); };
+  const direct = await invite();
+  expect((await accept(direct)).turn === null, 'an unavailable provider allows direct ICE');
+  expect((await host.next(m => m.t === 'share-accepted')).turn === null, 'both peers know the relay is unavailable');
+  expect(warnings.length > 0 && !warnings.join().includes('server-secret'), 'relay failures are logged without provider details');
+  await host.req('share-end', { call: direct });
+  respond = null;
+  host.ws.close(); viewer.ws.close(); other.ws.close();
+  ok('TURN credentials require consent and expire with their own call');
 }
 {
   const { first: host, others: viewers } = await channelWith(6);

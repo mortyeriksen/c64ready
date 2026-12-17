@@ -20,11 +20,14 @@ function ok(label) {
   else { failing++; console.log(`FAIL test ${testNo}: ${label}`); for (const m of current) console.log(`     - ${m}`); current = []; }
 }
 const MAIN = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../server/main.mjs');
+const { deploy } = JSON.parse(fs.readFileSync(new URL('../../server/railway.json', import.meta.url)));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const port = await new Promise((r) => { const s = net.createServer(); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => r(p)); }); });
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'c64srv-'));
 // The console is on, so its paths are served: an admin passkey store needs only the setup key's hash.
-const child = spawn(process.execPath, [MAIN], {
+const child = spawn(process.platform === 'win32' ? process.execPath : '/bin/sh',
+  process.platform === 'win32' ? [MAIN] : ['-c', deploy.startCommand], {
+  cwd: path.dirname(MAIN),
   env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', CHAT_DATA_DIR: dir, CHAT_TRUST_PROXY: '2', CHAT_ADMIN_SETUP_KEY_SHA256: crypto.createHash('sha256').update('k').digest('hex') },
   stdio: ['ignore', 'ignore', 'pipe'],
 });
@@ -61,9 +64,10 @@ function raw(text, { reset = false, wait = 3000 } = {}) {
 }
 const upgrade = (target, extra = '') => `GET ${target} HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: Upgrade\r\nUpgrade: websocket\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: ${crypto.randomBytes(16).toString('base64')}\r\n${extra}\r\n`;
 
+let closed;
 try {
   let up = false;
-  for (let i = 0; i < 100 && !up && alive(); i++) { await sleep(100); up = await fetch(`http://127.0.0.1:${port}/health`).then((r) => r.ok, () => false); }
+  for (let i = 0; i < 100 && !up && alive(); i++) { await sleep(100); up = await fetch(`http://127.0.0.1:${port}${deploy.healthcheckPath}`).then((r) => r.ok, () => false); }
   expect(up, `the server starts (${err.trim().split('\n').at(-1) ?? ''})`);
   ok('the server starts');
 
@@ -97,11 +101,26 @@ try {
   }
   expect(await fetch(`http://127.0.0.1:${port}/health`).then((r) => r.ok, () => false), 'and still answers');
   ok('a peer resetting a refused upgrade does not end the process');
+  if (process.platform !== 'win32') {
+    const socket = new WebSocket(`ws://127.0.0.1:${port}/chat`);
+    await new Promise((resolve, reject) => {
+      socket.onopen = resolve;
+      socket.onerror = reject;
+    });
+    closed = new Promise(resolve => { socket.onclose = e => resolve(e.code); });
+  }
 } finally {
-  child.kill();
+  child.kill('SIGTERM');
+  const timer = setTimeout(() => child.kill('SIGKILL'), deploy.drainingSeconds * 1000);
   await new Promise((r) => (exited ? r() : child.on('exit', r)));
+  clearTimeout(timer);
   fs.rmSync(dir, { recursive: true, force: true });
 }
+if (closed) {
+  expect(await closed === 1001, 'the stopping server tells connected clients it is going away');
+  expect(exited?.code === 0, 'the server exits successfully within the Railway shutdown window');
+}
+ok('Railway can check and stop the server cleanly');
 
 if (failing) { console.log(`\n${failing} of ${testNo} failed`); process.exit(1); }
 console.log(`\nok - the server survives bad requests: ${testNo} checks`);
