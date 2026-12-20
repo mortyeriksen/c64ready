@@ -9,30 +9,36 @@ The version you are running is shown at the bottom of the About dialog.
 
 ---
 
-## Next release
-
-- Bedroom 1984 runs more efficiently at both model sizes.
-- Autopilot stays hidden on older layouts until you add it.
-- The Chat unread count follows your theme.
-
 ## 2026.12.3 — December 20, 2026
 
-Virtual Breadbin now opens in [Bedroom 1984](GUIDE-VIRTUAL-BREADBIN.md#bedroom-1984)
-unless you’ve saved another scene. Tap **VHS** for a home video look.
+Pull up a chair in [Bedroom 1984](GUIDE-VIRTUAL-BREADBIN.md#bedroom-1984),
+the new default scene in Virtual Breadbin. A *WarGames* poster hangs on
+the wall and dust drifts through the lamplight. Someone’s left a handwritten
+score beside the joystick. Can you beat 18,250 on *Boulder Dash*?
+
+Passing headlights sweep across the room and the bedside clock shows
+your local time. Tap **VHS** to switch between two tape effects,
+**Friday Night** and **Rental Copy**, or turn them off.
+[Take a closer look at the room](/blog/bedroom-1984).
+
+The room runs more smoothly on both **Small** and **Large**. If you’ve
+saved another scene, it still opens first.
 
 - **[Autopilot](GUIDE-INTERFACE.md#autopilot)** (experimental) plays Last Light,
   Bomb Jack, Commando Arcade, Ghosts 'n Goblins Arcade, Maniac Mansion,
-  Zak McKracken and The Last Ninja. Choose **+** then **Autopilot**.
-  Trophies and scores stay off until reset.
+  Zak McKracken and The Last Ninja. The panel stays hidden until you add
+  it with **+**, even on older layouts. Trophies and scores stay off until reset.
 - **[Share a game](GUIDE-ACHIEVEMENTS.md#share-a-game)** with up to four
-  signed-in viewers. Either side can choose **Relay only**. Chat now
-  shows unread messages.
+  signed-in viewers. Either side can choose **Relay only**. The Chat tab
+  shows an unread count in your theme’s colours.
 - **Open With** launches D64, CRT, TAP and PRG files in the installed
   desktop app on supported browsers.
 - **Scores and trophies.** Last Light 1.3 shares progress with 1.2.
   H.E.R.O. saves your final score. IK+ tracks the opening fight.
 - **Controls.** Each gamepad controls one port. Games that scan the
   keyboard in reverse now register keypresses.
+
+---
 
 ## 2026.12.2 — December 15, 2026
 
