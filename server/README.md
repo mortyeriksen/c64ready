@@ -43,9 +43,14 @@ session descriptions stay out of channel history, reports and logs.
 
 For relay fallback, create a [Cloudflare Realtime TURN key](https://developers.cloudflare.com/realtime/turn/generate-credentials/).
 Set `TURN_KEY_ID` and `TURN_KEY_API_TOKEN` (the key secret) on the Railway
-service only. After acceptance, each browser gets a separate four-hour
-credential. The server requests revocation when the call ends. Missing keys
-or a provider outage leave direct sharing available. Media stays off Railway.
+service only. After acceptance, each browser gets a separate 30-minute
+credential. Each account can request eight credentials in a burst and earns
+one back every two minutes, including renewals. Both browsers must confirm
+the connection for renewal after 25 minutes. The server revokes credentials
+when both browsers report a direct route, a replacement connects or the call ends.
+Check Railway logs for repeated revocation failures. **Relay only** requires
+compatible clients and a working relay. Other calls can connect directly.
+Media stays off Railway.
 
 ## Deployment
 

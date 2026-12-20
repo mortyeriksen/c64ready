@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright © 2026 Morten Øien Eriksen
 
+export const TURN_TTL_SECONDS = 30 * 60;
+
 const endpoints = new Set([
   'turn:turn.cloudflare.com:3478?transport=udp',
   'turn:turn.cloudflare.com:443?transport=udp',
@@ -25,7 +27,7 @@ export function createTurn({ keyId, token, fetchImpl = fetch, log = () => {} }) 
   return {
     async issue() {
       try {
-        const res = await post('generate-ice-servers', JSON.stringify({ ttl: 14_400 }));
+        const res = await post('generate-ice-servers', JSON.stringify({ ttl: TURN_TTL_SECONDS }));
         const { iceServers } = await res.json();
         for (const { urls, username, credential } of iceServers) {
           if (typeof username !== 'string' || !username || typeof credential !== 'string' || !credential) continue;
@@ -33,12 +35,16 @@ export function createTurn({ keyId, token, fetchImpl = fetch, log = () => {} }) 
           if (allowed?.length) return { urls: allowed, username, credential };
         }
       } catch { /* Direct ICE remains available. */ }
-      log('TURN credentials unavailable, trying direct sharing');
+      log('TURN credentials unavailable');
       return null;
     },
     async revoke(username) {
-      try { await post(encodeURIComponent(username) + '/revoke'); }
-      catch { log('TURN revocation failed, credentials will expire'); }
+      const path = encodeURIComponent(username) + '/revoke';
+      try { await post(path); }
+      catch {
+        try { await post(path); }
+        catch { log('TURN revocation failed twice, credentials will expire'); }
+      }
     },
   };
 }

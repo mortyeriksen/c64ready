@@ -26,6 +26,7 @@ import { createAdminGate, adminAsset, ADMIN_HEADERS } from './admin.mjs';
 import { createBans } from './bans.mjs';
 import net from 'node:net';
 import { isLogFile } from './log.mjs';
+import { TURN_TTL_SECONDS } from './turn.mjs';
 
 export const DEFAULTS = Object.freeze({
   helloTimeoutMs: 5000,
@@ -87,6 +88,10 @@ export function createChatServer({
   // An invitation costs the account a token, even across Chat sessions.
   const inviteBuckets = new Map();
   const inviteBurst = LIMITS.viewers + 1, inviteSeconds = 15;
+  // Two full groups can connect back to back. Charge both accounts across
+  // sockets and roles, including renewals, independently of invitation limits.
+  const relayBurst = 2 * LIMITS.viewers, relaySeconds = 120;
+  const relayLimit = new Admission({ rate: 1 / relaySeconds, burst: relayBurst, globalRate: 20, globalBurst: 80, now });
   const adminConns = new Set();
   // Address codes seen lately → { key, ip, at }: a ban from a report still finds
   // the address after its member has gone. Kept a week, and at most SEEN_MAX.
@@ -294,9 +299,13 @@ export function createChatServer({
       }
     }
   }
+  function revoke(lease) {
+    for (const name of lease?.names ?? []) void turn.revoke(name);
+  }
   function endPair(pair, reason = 'ended') {
     if (!shares.delete(pair)) return;
-    for (const username of pair.usernames ?? []) void turn.revoke(username);
+    revoke(pair.lease);
+    revoke(pair.previous);
     for (const peer of [pair.host, pair.viewer]) {
       peer.calls.delete(pair.id);
       signalLimit(peer);
@@ -319,6 +328,41 @@ export function createChatServer({
     return pair;
   }
 
+  async function provision(pair) {
+    const { host, viewer } = pair;
+    if (!relayLimit.take(host.user.id) || !relayLimit.take(viewer.user.id)) return null;
+    const expires = now() + TURN_TTL_SECONDS * 1000;
+    const [a, b] = await Promise.all([turn.issue(), turn.issue()]);
+    const lease = { names: [a, b].filter(Boolean).map(x => x.username), expires,
+      renewAt: expires - 5 * 60_000, hostReady: false, viewerReady: false };
+    if (!shares.has(pair) || pair.expires <= now() || !signedIn(host) || !signedIn(viewer) || !a || !b) {
+      revoke(lease);
+      return null;
+    }
+    pair.previous = pair.lease;
+    pair.lease = lease;
+    return { host: a, viewer: b };
+  }
+
+  // Only the server clock can renew a lease. The old connection stays up
+  // until both browsers confirm the replacement or the lease expires.
+  async function renew(pair) {
+    const current = pair.lease;
+    current.renewAt = Infinity;
+    const credentials = await provision(pair);
+    if (!credentials) {
+      current.renewAt = now() + 60_000;
+      return;
+    }
+    if (!shares.has(pair)) return;
+    pair.phase = 'offer';
+    pair.expires = now() + 35_000;
+    signalLimit(pair.host);
+    const msg = { t: 'share-renew', call: pair.id, generation: ++pair.generation, relayOnly: pair.relayOnly };
+    send(pair.viewer.conn, { ...msg, turn: credentials.viewer });
+    send(pair.host.conn, { ...msg, turn: credentials.host });
+  }
+
   // ── Requests from the app ────────────────────────────────────────────────
   const HANDLERS = {
     'share-invite'(s, msg) {
@@ -339,45 +383,64 @@ export function createChatServer({
       const game = typeof msg.game === 'string' && msg.game.length <= 100 ? findGame(msg.game) : null;
       const pair = { host: s, viewer, id: randomId(12), expires: now() + 45_000, phase: 'invited' };
       pair.relay = !!turn && msg.relay === true;
+      pair.generation = 0;
+      pair.relayOnly = msg.relayOnly === true;
+      pair.privacySupported = typeof msg.relayOnly === 'boolean';
       s.calls.set(pair.id, pair);
       viewer.calls.set(pair.id, pair);
       shares.add(pair);
-      send(viewer.conn, { t: 'share-invite', call: pair.id, member: s.id, game: game?.title ?? null, audio: msg.audio === true });
+      send(viewer.conn, { t: 'share-invite', call: pair.id, member: s.id, game: game?.title ?? null,
+        audio: msg.audio === true, relayOnly: pair.relayOnly });
       return { call: pair.id };
     },
     async 'share-accept'(s, msg) {
       const pair = shareFor(s, msg);
       if (pair.viewer !== s || pair.phase !== 'invited') fail('BAD_REQUEST');
       if (!signedIn(pair.host)) fail('NOT_FOUND');
-      let hostTurn, viewerTurn;
       pair.phase = 'preparing';
       pair.expires = now() + 35_000;
-      if (pair.relay && msg.relay === true) {
-        [hostTurn, viewerTurn] = await Promise.all([turn.issue(), turn.issue()]);
-        const names = [hostTurn, viewerTurn].filter(Boolean).map(server => server.username);
-        // Either socket can leave or lose access while the provider replies.
-        if (!shares.has(pair) || !hostTurn || !viewerTurn) {
-          for (const name of names) void turn.revoke(name);
-          hostTurn = viewerTurn = null;
-        } else pair.usernames = names;
-        shareFor(s, msg);
-        if (!signedIn(s) || !signedIn(pair.host)) fail('NOT_FOUND');
+      pair.relayOnly ||= msg.relayOnly === true;
+      const compatible = pair.privacySupported && typeof msg.relayOnly === 'boolean';
+      const useTurn = pair.relay && msg.relay === true && (!pair.relayOnly || compatible);
+      const credentials = useTurn ? await provision(pair) : null;
+      shareFor(s, msg);
+      if (pair.relayOnly && !credentials) {
+        endPair(pair, 'privacy');
+        fail('RELAY_REQUIRED');
       }
       pair.phase = 'offer';
       // Browser SDP can exceed the usual 4 KiB. Only the next sender
       // gets the larger allowance, and only during negotiation.
       pair.host.conn.maxPayload = 32_768;
-      send(pair.host.conn, { t: 'share-accepted', call: pair.id, turn: hostTurn });
-      return { turn: viewerTurn };
+      send(pair.host.conn, { t: 'share-accepted', call: pair.id, relayOnly: pair.relayOnly,
+        turn: credentials?.host ?? (useTurn ? null : undefined) });
+      return { turn: credentials?.viewer ?? (useTurn ? null : undefined), relayOnly: pair.relayOnly };
+    },
+    'share-ready'(s, msg) {
+      const pair = shareFor(s, msg);
+      const lease = pair.lease;
+      if (!lease || pair.generation !== msg.generation || pair.phase !== 'live') fail('BAD_REQUEST');
+      const ready = msg.direct === true && !pair.relayOnly ? 'direct' : 'connected';
+      if (pair.host === s) lease.hostReady = ready;
+      else lease.viewerReady = ready;
+      if (lease.hostReady && lease.viewerReady) {
+        revoke(pair.previous);
+        pair.previous = null;
+        if (lease.hostReady === 'direct' && lease.viewerReady === 'direct' && lease.renewAt !== Infinity) {
+          revoke(lease);
+          pair.lease = null;
+        }
+      }
+      return {};
     },
     'share-signal'(s, msg) {
       const pair = shareFor(s, msg);
       const host = s === pair.host;
-      if (pair.phase !== (host ? 'offer' : 'answer')) fail('BAD_REQUEST');
+      if (pair.phase !== (host ? 'offer' : 'answer') || (msg.generation ?? 0) !== pair.generation) fail('BAD_REQUEST');
       if (typeof msg.sdp !== 'string' || !msg.sdp.startsWith('v=0\r\n') || msg.sdp.length > 30_000) fail('BAD_REQUEST');
       const other = host ? pair.viewer : pair.host;
       if (!signedIn(other)) fail('NOT_FOUND');
-      send(other.conn, { t: 'share-signal', call: pair.id, type: pair.phase, sdp: msg.sdp });
+      send(other.conn, { t: 'share-signal', call: pair.id, type: pair.phase, sdp: msg.sdp, generation: pair.generation });
       if (host) {
         pair.phase = 'answer';
         other.conn.maxPayload = 32_768;
@@ -390,7 +453,7 @@ export function createChatServer({
     },
     'share-end'(s, msg) {
       const pair = shareFor(s, msg);
-      const failure = ['signal', 'direct', 'unavailable', 'allocation', 'network', 'picture', 'lost'].includes(msg.reason);
+      const failure = ['signal', 'direct', 'unavailable', 'allocation', 'network', 'picture', 'lost', 'privacy'].includes(msg.reason);
       const reason = pair.phase === 'invited' && s === pair.viewer ? 'declined' : 'ended';
       endPair(pair, pair.phase !== 'invited' && failure ? msg.reason : reason);
       return {};
@@ -896,7 +959,15 @@ export function createChatServer({
     // even when nobody types, without renewing either player's activity.
     for (const pair of shares) {
       if (pair.expires <= t) endPair(pair, 'expired');
-      else if (signedIn(pair.host)) signedIn(pair.viewer);
+      else if (signedIn(pair.host) && signedIn(pair.viewer) && pair.phase === 'live') {
+        const lease = pair.lease;
+        if (lease && t >= lease.expires) {
+          if (pair.relayOnly) endPair(pair, 'privacy');
+          else { revoke(lease); pair.lease = null; }
+        } else if (lease?.hostReady && lease.viewerReady && t >= lease.renewAt) {
+          void renew(pair);
+        }
+      }
     }
     for (const c of [...pending]) if (t >= c.deadline) c.close(4002, 'hello timeout');
     if (t - lastPing >= L.pingMs) {
@@ -921,6 +992,7 @@ export function createChatServer({
     if (bans.sweep()) adminBroadcast({ t: 'bans', bans: banList() });
     gate?.sweep();
     admission.sweep();
+    relayLimit.sweep(relayBurst * relaySeconds * 1000);
     // Only forget idle accounts once their full burst would be available again.
     const fullBefore = t - inviteBurst * inviteSeconds * 1000;
     for (const [uid, bucket] of inviteBuckets) if (bucket.at <= fullBefore) inviteBuckets.delete(uid);

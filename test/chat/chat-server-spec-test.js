@@ -345,7 +345,7 @@ function rawSocket(ip = freshIp()) {
   expect(relayRequests.length === 2 && relayRequests.every(({ url, options }) =>
     url === 'https://rtc.live.cloudflare.com/v1/turn/keys/test-key/credentials/generate-ice-servers' &&
     options.headers.Authorization === 'Bearer server-secret' && options.method === 'POST' &&
-    options.redirect === 'error' && options.signal && JSON.parse(options.body).ttl === 14400), 'the server requests bounded credentials from Cloudflare');
+    options.redirect === 'error' && options.signal && JSON.parse(options.body).ttl === 1800), 'TURN credentials expire after 30 minutes');
   expect(!JSON.stringify([a, b, warnings]).includes('server-secret'), 'the long-lived key stays on the server');
   expect(!JSON.stringify([other.events, readLog()]).includes('pw-viewer-'), 'private relay credentials stay out of Chat and logs');
   await host.req('share-end', { call, reason: 'allocation' });
@@ -372,6 +372,106 @@ function rawSocket(ip = freshIp()) {
   respond = null;
   host.ws.close(); viewer.ws.close(); other.ws.close();
   ok('TURN credentials require consent and expire with their own call');
+}
+{
+  const { all: [host, viewer] } = await channelWith(2);
+  const invite = async relayOnly => (await host.req('share-invite', { member: viewer.id, relay: true, relayOnly })).call;
+  const accept = (call, relayOnly) => viewer.req('share-accept', { call, relay: true, relayOnly });
+  const privateCall = await invite(true);
+  expect((await viewer.next(m => m.t === 'share-invite')).relayOnly, 'the invitation discloses mandatory relay use');
+  expect((await accept(privateCall)).code === 'RELAY_REQUIRED', 'a legacy viewer cannot downgrade a private invitation');
+  expect((await accept(await invite(), true)).code === 'RELAY_REQUIRED', 'a legacy host cannot downgrade a private acceptance');
+  respond = () => { throw new Error('offline'); };
+  expect((await accept(await invite(false), true)).code === 'RELAY_REQUIRED', 'a relay outage denies private sharing');
+  respond = null;
+  expect(!host.events.some(e => e.t === 'share-accepted'), 'no private failure permits direct signalling');
+  const call = await invite(false);
+  const a = await accept(call, true);
+  const b = await host.next(e => e.t === 'share-accepted');
+  expect(a.relayOnly && b.relayOnly, 'a viewer can require relay-only ICE for both players');
+  const signal = async generation => {
+    const msg = { call, sdp: 'v=0\r\n', generation };
+    for (const peer of [host, viewer]) expect((await peer.req('share-signal', msg)).t === 'ok', 'each generation permits an offer and answer');
+  };
+  const ready = (peer, generation) => peer.req('share-ready', { call, generation, direct: false });
+  await signal(0);
+  await ready(host, 0);
+  const before = issued;
+  advance(25 * 60_000);
+  await sleep(10);
+  expect(issued === before, 'both players must confirm connection before renewal');
+  await ready(viewer, 0);
+  advance(1);
+  advance(1);
+  const refreshed = await Promise.all([host, viewer].map(c => c.next(m => m.t === 'share-renew')));
+  expect(issued === before + 2 && refreshed.every(m => m.generation === 1 && m.relayOnly), 'one private renewal per lease preserves relay-only mode');
+  expect(refreshed[0].turn.username !== refreshed[1].turn.username, 'renewal credentials are separate');
+  expect((await host.req('share-signal', { call, sdp: 'v=0\r\n' })).code === 'BAD_REQUEST', 'stale offers cannot replace a renewed connection');
+  await signal(1);
+  const revoked = m => relayRequests.some(r => r.url.endsWith('/' + m.turn.username + '/revoke'));
+  await ready(host, 1);
+  expect((await ready(viewer, 0)).code === 'BAD_REQUEST', 'stale confirmations cannot retire current credentials');
+  expect(![a, b].some(revoked), 'the old connection is available until both peers confirm the handover');
+  await ready(viewer, 1);
+  expect([a, b].every(revoked), 'the handover revokes the previous lease');
+  const gate = Promise.withResolvers();
+  respond = () => gate.promise;
+  advance(25 * 60_000);
+  const count = relayRequests.filter(r => r.url.endsWith('/revoke')).length;
+  await host.req('share-end', { call });
+  gate.resolve();
+  await sleep(20);
+  respond = null;
+  expect(relayRequests.filter(r => r.url.endsWith('/revoke')).length === count + 4, 'ending during renewal revokes active and late credentials');
+  expect(!host.events.some(e => e.t === 'share-renew'), 'late credentials are never delivered');
+  host.ws.close(); viewer.ws.close();
+  ok('relay-only requires mutual support and live calls renew without a downgrade');
+}
+{
+  const { all: [host, viewer] } = await channelWith(2);
+  const invite = async () => (await host.req('share-invite', { member: viewer.id, relay: true, relayOnly: false })).call;
+  const accept = call => viewer.req('share-accept', { call, relay: true, relayOnly: false });
+  const call = await invite();
+  const a = await accept(call);
+  const b = await host.next(m => m.t === 'share-accepted');
+  for (const peer of [host, viewer]) await peer.req('share-signal', { call, sdp: 'v=0\r\n' });
+  const ready = peer => peer.req('share-ready', { call, generation: 0, direct: true });
+  const revoked = m => relayRequests.some(r => r.url.endsWith('/' + m.turn.username + '/revoke'));
+  await ready(host);
+  expect(!revoked(a), 'one player cannot revoke the other player’s fallback');
+  await ready(viewer);
+  expect([a, b].every(revoked), 'direct connections promptly relinquish both TURN credentials');
+  await host.req('share-end', { call });
+  for (let i = 1; i < 8; i++) {
+    advance(10_000);
+    const id = await invite();
+    expect(!!(await accept(id)).turn, 'two sets of four viewers fit the relay allowance');
+    await host.req('share-end', { call: id });
+  }
+  const before = issued;
+  host.ws.close();
+  await sleep(25);
+  const again = await guest({ as: host.as });
+  const other = await guest();
+  const next = await other.req('share-invite', { member: again.id, relay: true, relayOnly: false });
+  expect((await again.req('share-accept', { call: next.call, relay: true, relayOnly: false })).turn === null,
+    'account limits follow a reconnect and a change from host to viewer');
+  expect(issued === before, 'rate limits apply before contacting the provider');
+  again.ws.close(); viewer.ws.close(); other.ws.close();
+  ok('direct calls revoke unused credentials and TURN issuance is bounded per account');
+}
+{
+  const logs = [];
+  let attempts = 0;
+  const provider = createTurn({
+    keyId: 'test-key', token: 'secret', log: message => logs.push(message),
+    async fetchImpl() { attempts++; throw new Error('sensitive provider details'); },
+  });
+  await provider.revoke('private-username');
+  expect(attempts === 2, 'an unsuccessful revocation is retried once');
+  expect(logs.length === 1 && logs[0].includes('revocation failed'), 'persistent revocation failures reach the server log');
+  expect(!/private-username|sensitive|secret/.test(logs.join()), 'revocation logs omit credentials and provider details');
+  ok('revocation failures are retried and reported privately');
 }
 {
   const { first: host, others: viewers } = await channelWith(6);
