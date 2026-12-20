@@ -23,6 +23,7 @@ import {
 import { pushEscapeLayer, popEscapeLayer } from './ui/escape-stack.js';
 import { c64, running } from './state.js';
 import { KEY_MAP, CHAR_MAP } from './cia.js';
+import { SPACE, RETURN, F3 } from './autopilot/joystick.js';
 import { MatrixKeyOwnership } from './input-key-ownership.js';
 import { appAccel } from './app-accel.js';
 import * as ControlPort from './control-port.js';
@@ -368,7 +369,8 @@ function pollGamepads() {
 function _neosResetPort(p) { c64?.neosResetPort(p); }
 
 function _syncNeosPorts() {
-  for (const p of [1, 2]) c64.setNeosPort(p, portDevice[p] === 'mouseNeos');
+  c64.setNeosPort(1, portDevice[1] === 'mouseNeos');
+  c64.setNeosPort(2, !pilot && portDevice[2] === 'mouseNeos');
 }
 
 // Resolve a port's directional state given its device assignment. Pure
@@ -406,7 +408,7 @@ function _renderIndicator(p, byte = _portByte(p)) {
   if (!el) return;
   const dev = portDevice[p];
   let text, active;
-  if (dev === 'mouseNeos') {
+  if (dev === 'mouseNeos' && !(p === 2 && pilot)) {
     active = !!c64?.neosButtonsDown(p);
     text = active ? '●' : '';
   } else {
@@ -432,13 +434,50 @@ export function setXrJoystick(active, up, down, left, right, fire) {
   s.fire = s.active && !!fire;
 }
 
+// The pilot owns port 2 until disconnected. Leave its configured device and
+// the other port alone so the player can take over even during a jump.
+export let pilot = null;
+let pilotByte = 0xff;
+let pilotKeys = 0;
+function setPilotKeys(keys) {
+  const changed = keys ^ pilotKeys;
+  pilotKeys = keys;
+  if (!changed || !c64) return;
+  if (changed & SPACE && !activeMatrixPresses.has('Space')) {
+    c64.setKey(KEY_MAP.Space[0], KEY_MAP.Space[1], !!(keys & SPACE));
+  }
+  if (changed & RETURN && !activeMatrixPresses.has('Enter')) {
+    c64.setKey(KEY_MAP.Enter[0], KEY_MAP.Enter[1], !!(keys & RETURN));
+  }
+  if (changed & F3 && !activeMatrixPresses.has('F3')) {
+    c64.setKey(KEY_MAP.F3[0], KEY_MAP.F3[1], !!(keys & F3));
+  }
+}
+
+export function setPilot(controller) {
+  setPilotKeys(0);
+  pilot = controller;
+  pilotByte = 0xff;
+  updateJoyPorts();
+}
+
+export function stepPilot() {
+  const action = pilot(c64.readRamByte);
+  if (action === null) return; // The controller has handed the port back.
+  setPilotKeys(action & (SPACE | RETURN | F3));
+  const byte = action & 255;
+  if (byte !== pilotByte) _renderIndicator(2, byte);
+  pilotByte = byte;
+  c64.setJoystick(2, byte);
+}
+
 export function updateJoyPorts() {
   _syncTouchControls();
   if (anyPortIs('joystick')) pollGamepads();
   if (c64) _syncNeosPorts();
   const b1 = _portByte(1);
-  let b2 = _portByte(2);
-  if (xrJoystickState.active && portDevice[2] !== 'mouseNeos') b2 &= ControlPort.dirsToByte(xrJoystickState);
+  let b2 = pilot ? pilotByte : _portByte(2);
+  if (!pilot && xrJoystickState.active && portDevice[2] !== 'mouseNeos') b2 &= ControlPort.dirsToByte(xrJoystickState);
   if (c64) {
     c64.setJoystick(1, b1);
     c64.setJoystick(2, b2);
@@ -2128,7 +2167,8 @@ document.addEventListener('keyup', e => {
 
   const pos = KEY_MAP[e.code];
   if (pos && activeMatrixPresses.release(e.code)) {
-    c64.setKey(pos[0], pos[1], false);
+    const owned = e.code === 'Space' ? SPACE : e.code === 'Enter' ? RETURN : e.code === 'F3' ? F3 : 0;
+    if (!(pilotKeys & owned)) c64.setKey(pos[0], pos[1], false);
     e.preventDefault();
   }
 });

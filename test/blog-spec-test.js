@@ -76,6 +76,11 @@ const files = [
   assert.deepEqual(withDrafts.map((p) => p.stage), [3, 2, 1], 'a draft asked for takes its stage');
   const html = renderIndex(posts);
   assert.ok(html.indexOf('>Second<') < html.indexOf('>First<'), 'the index leads with the newest');
+  const headline = page => page.match(/class="c64 hud">(.+?)<\/div>/)[1].replace(/<[^>]*>/g, '');
+  assert.equal(headline(html), 'STAGE THREE NEXT SUNDAY...', 'the headline announces the next published stage, excluding drafts');
+  const fifth = renderIndex([{ ...posts[0], stage: 5 }]);
+  assert.equal(headline(fifth), 'STAGE SIX NEXT SUNDAY...', 'stage five announces stage six');
+  assert.match(fifth, /class="st">STAGE 5\b/, 'the featured story keeps its current stage');
   assert.match(html, /data-next="2027-01-17"/, 'the countdown runs to the next stage');
   assert.match(html, /NEXT CHECKPOINT · SUNDAY, JANUARY 17/, 'the checkpoint names its day');
   const page = renderPost(posts[1], posts);

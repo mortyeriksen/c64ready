@@ -35,7 +35,7 @@ console.warn = () => {};   // a scene says so when a file it can do without is m
 
 const scenes = [
   ['Synthwave', '../src/vibes/vibes-scene-synthwave.js', 'synthwave.glb'],
-  ['80s Bedroom', '../src/vibes/vibes-scene-bedroom.js', 'bedroom_small.glb'],
+  ['Bedroom 1984', '../src/vibes/vibes-scene-bedroom.js', 'bedroom_small.glb'],
   ['Foggy Spotlight', '../src/vibes/vibes-scene-spotlight-real.js', 'spotlight_real_small.glb'],
 ];
 let testNo = 0;
@@ -46,9 +46,15 @@ for (const [name, file, glb] of scenes) {
   await scene.preload();
   assert.ok(fetches.some((u) => u.endsWith(glb)), `${name}: preload fetches ${glb} (${fetches.join(', ')})`);
   assert.equal(parses, 0, `${name}: preload parses no GLB`);
-  const fetched = fetches.filter((u) => u.endsWith(glb)).length;
+  if (name === 'Bedroom 1984') {
+    const textures = ['light', 'desk', 'print', 'cinema', 'kraftwerk', 'denim'];
+    assert.deepEqual(fetches.slice().sort(), ['/models/bedroom_small.glb',
+      ...textures.map(t => '/models/bedroom84_' + t + '_small.webp')].sort(),
+    'the small bedroom preloads just its own model and textures');
+  }
+  const fetched = fetches.length;
   await scene.preload();
-  assert.equal(fetches.filter((u) => u.endsWith(glb)).length, fetched, `${name}: a second preload fetches nothing again`);
+  assert.equal(fetches.length, fetched, `${name}: a second preload fetches nothing again`);
   console.log(`ok  - test ${++testNo}: ${name} preloads its files without decoding them`);
 }
 
@@ -73,7 +79,7 @@ console.warn = quiet;
   GLTFLoader.prototype.load = (url, success, progress, error) => requests.push({ success, progress, error });
   try {
     const viewer = Object.assign(Object.create(ModelViewer.prototype), {
-      scene: new THREE.Scene(), _sceneIndex: 1, _busy: true,
+      scene: new THREE.Scene(), _sceneIndex: 2, _busy: true,
       _setLoading(text) { this.label = text; },
       _exitBusy() { this._busy = false; },
     });

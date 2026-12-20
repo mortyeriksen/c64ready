@@ -60,6 +60,14 @@ PetMe64, Giana, Berkelium64
     Used for the optional 3D Virtual Breadbin.
 
 ================================================================================
+Autopilot walkthrough credits
+================================================================================
+
+Maniac Mansion · Tim Schürmann
+Zak McKracken · selmiak
+The Last Ninja · StrategyWiki contributors
+
+================================================================================
 Trademark notice
 ================================================================================
 

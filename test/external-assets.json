@@ -73,13 +73,6 @@
     "investigation/demo-status-shots"
    ]
   },
-  "vibes-guide-work": {
-   "description": "Working dir for the Virtual Breadbin guide shots (tools/vibes-guide-shots.mjs writes, tools/vibes-strip.mjs reads)",
-   "env": "C64_VIBES_GUIDE_DIR",
-   "paths": [
-    "investigation/ikplus-scene/guide"
-   ]
-  },
   "perf-profiles": {
    "description": "Where tools/perf-workloads.mjs writes prof-<workload>.cpuprofile",
    "env": "C64_PERF_PROFILES_DIR",

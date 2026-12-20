@@ -46,9 +46,8 @@
 //   node tools/guide-theme-shots.mjs               theme-<id>: each theme, dark and light
 //   node tools/guide-dialog-shots.mjs
 //                                                  the populated Library + Save-States
-//   node tools/vibes-guide-shots.mjs <baseURL> <paneDir>    3 panes per 3D scene
-//   node tools/vibes-strip.mjs <paneDir> public/guide       stitched into 5 strips
-// Both Virtual Breadbin tools take trailing scene slugs to shoot/stitch just those scenes.
+//   node tools/vibes-guide-shots.mjs <baseURL>              scene slideshow and Bedroom 1984 tour
+//   Pass an output directory and scene slugs after the URL to select scenes.
 //   node tools/datasette-anim.mjs                  the Datasette loading animation
 // Bring your own inputs: a raster-demo .d64 and a game .tap (both registry), plus
 // the curated guide disks and states (also registry) for the dialogs. Every tool
@@ -94,21 +93,14 @@ const ctx = await createGuideContext(browser, { colorScheme: 'dark',
   deviceScaleFactor: 2,                                 // crisp retina PNGs
   reducedMotion: 'reduce',                              // freeze CRT roll / animations
 });
-// Pre-seed localStorage before the app runs: hide the PWA install card (it
-// otherwise pops in at the top of the side panel after ~2.5s), pin the lighter
-// BREADBIN model (the shots have always shown it, and the AUTO/desktop 4K GLB is
-// slow to load + render if the browser falls back to software WebGL), and open
-// Virtual Breadbin on the 80s Bedroom, which is the scene
-// the guide's lead image shows. Seeding the remembered index rather than
-// clicking 🎬 keeps the default camera, so the framing matches every other
-// scene's hero pane.
+// Keep the Virtual Breadbin lead image on the large model at its home angle.
 await ctx.addInitScript(() => {
   try {
     localStorage.setItem('c64emu.equipmentHintShown', '1');
     localStorage.setItem('c64emu.installDismissed', '1');
     localStorage.setItem('c64emu.splashSeen', '1'); localStorage.setItem('c64emu.themePickerShown', '1'); localStorage.setItem('c64emu.achievementsPromoShown', '1');
-    localStorage.setItem('c64emu.vibesModel', 'small');
-    localStorage.setItem('c64emu.modelViewerScene', '80s Bedroom');
+    localStorage.setItem('c64emu.vibesModel', 'large');
+    localStorage.setItem('c64emu.modelViewerScene', 'Bedroom 1984');
   } catch {}
 });
 if (TUNE && fs.existsSync(TUNE)) {
@@ -187,7 +179,7 @@ async function shot(sel, name) {
     console.error('  ✗', name, '—', e.message.split('\n')[0]);
   }
 }
-// `timeout` buys extra time for the one heavy shot: the 80s Bedroom (two 2048²
+// `timeout` buys extra time for the one heavy shot: Bedroom 1984 (cached
 // shadow maps + bloom) renders a frame slowly enough under software WebGL at
 // this viewport that the 30s default expires mid-capture.
 async function shotPage(name, fullPage = false, timeout = 0) {

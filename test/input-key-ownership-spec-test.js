@@ -8,6 +8,15 @@ function assert(cond, msg) {
 }
 
 {
+  const ownership = new MatrixKeyOwnership(['Space']);
+  assert(!ownership.has('Space'), 'an unclaimed Space key is available for a pilot tap');
+  ownership.claim('Space');
+  assert(ownership.has('Space'), 'a pilot can detect a physical Space key without consuming the claim');
+  assert(ownership.release('Space'), 'the physical keyup retains ownership after the pilot checks');
+  assert(!ownership.has('Space'), 'releasing Space clears its physical claim');
+}
+
+{
   const ownership = new MatrixKeyOwnership(['Backspace']);
   assert(!ownership.release('Backspace'),
     'an unmatched soft-keyboard keyup cannot release a synthetic matrix tap');

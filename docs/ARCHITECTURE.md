@@ -205,6 +205,17 @@ stay inline. See the [machine facade and capture model](MACHINE-ARCHITECTURE.md#
 
 ---
 
+### Autopilot
+
+- `src/autopilot/index.js` matches cartridges by size and hash. For shared
+  cartridges, the selected game determines which controller starts.
+- Before each emulated frame, the controller reads game state through
+  `readRamByte` on the machine facade. It returns an active-low port 2
+  byte with optional Space, Return and F3 flags in the upper bits.
+- On STOP or a `null` result, `src/input.js` restores the player's device
+  and releases only the pilot's keys. Achievements stay off until reset
+  or cartridge removal.
+
 ### Achievements
 
 Achievements run on **rcheevos** v12.5.0 (RetroAchievements, MIT), the C
@@ -220,7 +231,8 @@ machine's memory. It is vendored unmodified in `native/rcheevos/rcheevos/`.
 | Off switch | Options ▸ Other ▸ ACHIEVEMENTS. Off, `main.js` holds `achievementsLive = null`, so the frame loop and resets never reach the engine, and the engine ignores media events. |
 | Server | `server/games.mjs` loads the sets in `server/sets/*.json` at start (`checkSet` validates their shape) into `node:sqlite` (`server/db.mjs`). It retires games whose sets are gone, and serves the games, unlocks, leaderboards, activity and profiles. `server/accounts.mjs` holds the WebAuthn passkey accounts and recovery codes, and `server/chat.mjs` keeps only the mentions (`@Title`) of games it knows. Unlocks and new bests go to the activity feed, not the chat. |
 | UI | `src/online/window.js` is the Achievements window, a `ui/floating-window.js` that floats, docks, or fills a phone. `src/achievements/browse.js` draws its views, and `src/chat/window.js` its CHAT tab. |
-| Game sharing | `server/chat.mjs` permits up to four invitations or viewers per host. Each accepted pair has its own WebRTC connection. When configured, `server/turn.mjs` issues temporary Cloudflare credentials to each peer. ICE selects the route and the browser reports it from the selected candidate pair. `src/chat/game-sharing.js` manages each viewer separately. `game-peer.js` shares one capture canvas and an optional SID tap before master gain across peers. `game-toast.js` draws the player's notification and particle effects into the video before encoding. Chat and menus stay private. The last disconnect releases both capture and audio. The receiver keeps a bounded in-memory replay in `game-replay.js`. |
+| Game sharing | `server/chat.mjs` permits up to four invitations or viewers per host. Each accepted pair has its own WebRTC connection. Either participant can require relay-only ICE before candidate gathering. Each browser reports the selected route. Both must confirm a direct connection before the server releases unused TURN credentials. `src/chat/game-sharing.js` manages each viewer separately. `game-peer.js` shares one capture canvas and an optional SID tap before master gain across peers. `game-toast.js` draws the player's notification and particle effects into the video before encoding. Chat and menus stay private. The last disconnect releases both capture and audio. The receiver keeps a bounded in-memory replay in `game-replay.js`. |
+| TURN | `server/turn.mjs` requests separate 30-minute credentials. The server limits issuance by account and renews confirmed calls after 25 minutes. A new offer and answer carry a generation number so delayed messages cannot affect the replacement. The previous connection stays available during negotiation. Both confirmations release the previous credentials. Leaving releases both sets. |
 
 The engine in detail:
 
@@ -325,7 +337,7 @@ the [1541 drive](DRIVE-ARCHITECTURE.md).
 ### Input  (keyboard / joystick / paddle)
 ```
  DOM key / gamepad / mouse events (input.js) ──► c64 facade
-   ──► CIA1 keyboard matrix  (Port A col select → Port B row read)
+   ──► CIA1 keyboard matrix  (Port A columns ↔ Port B rows)
    ──► joyPort1/joyPort2 bytes  ANDed into CIA1 $DC01/$DC00 by Memory
    ──► paddle X/Y → SID POTX/POTY (512-cycle sample-and-hold)
    ──► CIA1 PB4 / joystick-1 fire → VIC light-pen pin
@@ -431,6 +443,9 @@ Why the timing is this fussy, and how it is checked:
 - **Frame loop / audio init / machine lifecycle / prefs / PWA** → `main.js`.
 - **Keyboard / joystick / gamepad / mouse** → `input.js`.
 - **File & state loading, snapshots, disk directory** → `media.js`.
+- **Installed app file launches** → `media/file-launch.js` declares the manifest
+  handlers and queues files until ROM setup finishes. `media/open.js` validates
+  and loads each file through the same path as Library.
 - **Confirm/prompt dialogs** → `dialogs.js`.
 - **DOM refs** → `dom.js`.
 - **Shared runtime state** → `state.js`.

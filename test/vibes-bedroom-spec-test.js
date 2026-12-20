@@ -1,4 +1,4 @@
-// Spec tests for the 80s Bedroom room model (public/models/bedroom.glb)
+// Spec tests for the Bedroom 1984 room model (public/models/bedroom.glb)
 // and its scene: the file carries what the scene reads, and nothing the viewer
 // must not pay for.
 
@@ -53,7 +53,7 @@ const prims = json.meshes.flatMap((m) => m.primitives);
 assert.ok(prims.some((p) => p.attributes.TEXCOORD_1 !== undefined), 'the room model carries lightmap UVs (TEXCOORD_1)');
 const scale = markers.get('room-origin').extras.lightmapScale;
 assert.ok(Number.isFinite(scale) && scale > 0, 'the origin marker records a positive lightmap scale');
-for (const f of [`${MODEL}_light.webp`, `${MODEL}_small.glb`, `${MODEL}_light_small.webp`]) {
+for (const f of [`${MODEL}84_light.webp`, `${MODEL}_small.glb`, `${MODEL}84_light_small.webp`]) {
   assert.ok(fs.existsSync(path.join(root, 'public/models', f)), `public/models/${f} ships beside the room model`);
   assert.ok(sceneSrc.includes(`'${f}'`), `the scene loads public/models/${f}`);
 }
@@ -189,12 +189,126 @@ assert.ok(markers.get('room-origin').children === undefined && parent[json.nodes
 }
 
 const viewer = fs.readFileSync(path.join(root, 'src/vibes/retrovibes.js'), 'utf8');
-assert.match(viewer, /import \{ scene as sceneBedroom \} from '\.\/vibes-scene-bedroom\.js'/, 'the viewer takes its 80s Bedroom from vibes-scene-bedroom.js');
-assert.match(viewer, /const SCENES = \[[^\]]*sceneIkplus, sceneBedroom\]/, '80s Bedroom is the last scene, after IK+ Sunset');
-assert.match(sceneSrc, /name: '80s Bedroom'/, 'the scene is named 80s Bedroom');
+assert.match(viewer, /import \{ scene as sceneBedroom \} from '\.\/vibes-scene-bedroom\.js'/, 'the viewer takes its Bedroom 1984 from vibes-scene-bedroom.js');
+assert.match(viewer, /const SCENES = \[sceneBedroom, /, 'Bedroom 1984 is the default scene');
+assert.match(sceneSrc, /name: 'Bedroom 1984'/, 'the scene is named Bedroom 1984');
 // The grade's grain changes every frame. Ahead of SMAA it would shift SMAA's edge
 // detection frame to frame, so the paper edges of the posters flicker on a still camera.
 const order = ['new OutputPass()', 'new SMAAPass()', 'new ShaderPass(GradeShader)'].map((p) => viewer.indexOf(p));
 assert.ok(order.every((i, k) => i > 0 && (k === 0 || i > order[k - 1])), 'SMAA runs before the grain-adding grade pass, after OutputPass');
 
-console.log('ok  - 80s bedroom: tagged markers and shadow opt-outs, no name lookups, desk at 0.72 m under the computer, lightmap UVs and scale, small version, no lights/cameras/transmission, follows 3D MODEL, last in the scene list, grain after SMAA');
+console.log('ok  - Bedroom 1984: tagged markers and shadow opt-outs, no name lookups, desk at 0.72 m under the computer, lightmap UVs and scale, small version, no lights/cameras/transmission, follows 3D MODEL, single bedroom, grain after SMAA');
+
+const { scene } = await import('../src/vibes/vibes-scene-bedroom.js');
+const { default: sharp } = await import('sharp');
+for (const suffix of ['', '_small']) {
+  const light = fs.readFileSync(path.join(root, 'public/models', `bedroom84_light${suffix}.webp`));
+  const { width, height } = await sharp(light).metadata();
+  const edge = suffix ? 1024 : 2048;
+  assert.deepEqual([width, height], [edge, edge], 'cloth lighting fits the existing room texture budget');
+  const print = await sharp(path.join(root, 'public/models', `bedroom84_print${suffix}.webp`)).metadata();
+  assert.deepEqual([print.width, print.height], [edge / 2, edge / 2], 'the desk print atlas follows the model size');
+  const desk = { isMeshPhysicalMaterial: true, map: {}, roughnessMap: {} };
+  scene.finishMaterial(desk, { userData: {} }, null, !suffix);
+  assert.equal(desk.bumpMap, suffix ? undefined : desk.map, 'only the large desk samples wood grain for relief');
+}
+const print = { map: {}, color: {}, roughness: 0.38 };
+const artwork = { ...print };
+scene.finishMaterial(print, { userData: {} });
+assert.deepEqual(print, artwork, 'the original poster keeps its paper finish, colour and texture');
+const fabric = { sheen: 1, sheenRoughness: 0.5 };
+scene.finishMaterial(fabric, { userData: {} });
+assert.ok(fabric.sheen < 1 && fabric.sheenRoughness > 0.5, 'fabric has a softer highlight');
+console.log('ok  - Bedroom 1984 preserves the furnishings and changes surface finishes');
+
+const { ModelViewer } = await import('../src/vibes/retrovibes.js');
+const filter = { value: 0 };
+const button = { dataset: {}, setAttribute() {} };
+const mv = Object.assign(Object.create(ModelViewer.prototype), {
+  _gradePass: { uniforms: { uVhs: filter, uRental: { value: false } } },
+  _tape: { name: 'Friday Night', percent: 70 }, _vhsBtn: button,
+});
+for (const i of [0, 1, 2, 3, 4, 5, 0]) {
+  mv._sceneIndex = i;
+  mv._syncVhs();
+  assert.equal(button.hidden, i !== 0, 'only Bedroom 1984 offers the VHS button');
+  assert.equal(filter.value, i === 0 ? 0.7 : 0, 'only Bedroom 1984 receives the selected tape mix');
+}
+mv._gradePass = null;
+mv._syncVhs();
+assert.ok(button.hidden, 'plain rendering hides the unavailable filter');
+console.log('ok  - VHS is local to Bedroom 1984');
+
+const { fitBedroomFinishes, updateClock, animateBedroom } = await import('../src/vibes/vibes-bedroom-details.js');
+{
+  const clock = { date: new Date(1984, 11, 31, 23, 59), ctx: { fillRect() {} }, texture: new THREE.Texture(), minute: -1 };
+  updateClock(clock);
+  assert.equal(clock.minute, 1439, 'the clock reads the viewer’s local hour and minute');
+  const version = clock.texture.version;
+  updateClock(clock);
+  assert.equal(clock.texture.version, version, 'a steady minute reuses the current clock texture');
+  clock.date.setMinutes(60);
+  updateClock(clock);
+  assert.equal(clock.minute, 0, 'midnight rolls over to 00:00');
+  assert.ok(clock.texture.version > version, 'the new minute reaches the display');
+  const motion = { time: { value: 0 }, dust: {} };
+  animateBedroom(motion, 12, true);
+  animateBedroom(motion, 14, false);
+  assert.equal(motion.dust.visible, false, 'the quality guard hides dust');
+  assert.equal(motion.time.value, 12, 'the quality guard holds room motion still');
+}
+{
+  const model = new THREE.Group(), room = new THREE.Group(), owner = new THREE.Scene();
+  const plastic = new THREE.MeshStandardMaterial({ name: 'computer_main_body' });
+  const glass = new THREE.MeshBasicMaterial();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(), plastic);
+  model.add(body);
+  owner.add(model, room);
+  const original = plastic.onBeforeCompile, originalGlass = glass.onBeforeCompile;
+  fitBedroomFinishes(room, model, [glass]);
+  const shader = { uniforms: {}, vertexShader: '', fragmentShader: '' };
+  glass.onBeforeCompile(shader);
+  assert.equal(shader.uniforms.inBedroom.value, true, 'glass reflections are active in the room');
+  owner.remove(room);
+  assert.equal(shader.uniforms.inBedroom.value, false, 'AR detaches the room and suppresses the reflections');
+  room.userData.disposeScene();
+  assert.equal(plastic.onBeforeCompile, original, 'leaving the room restores the original case finish');
+  assert.equal(glass.onBeforeCompile, originalGlass, 'leaving the room restores the original monitor finish');
+  assert.equal(body.material, plastic, 'the computer retains its original material');
+}
+console.log('ok  - local clock, reduced room motion and reversible machine finishes');
+
+{
+  const { meterBedroom } = await import('../src/vibes/vibes-bedroom-details.js');
+  const camera = new THREE.PerspectiveCamera(45, 1, .1, 100);
+  camera.updateMatrixWorld();
+  const lamp = new THREE.SpotLight(0xffffff, 1, 40);
+  lamp.position.set(0, 0, -4);
+  const monitor = new THREE.RectAreaLight(0xffffff, 4, 2, 2);
+  monitor.position.set(0, 0, -5);
+  const state = { gain: { value: 1 }, time: 0, camera, projected: new THREE.Vector3() };
+  meterBedroom(state, .1, lamp, monitor, true);
+  assert.ok(state.gain.value > .94 && state.gain.value < 1, 'exposure eases down when the lens faces the emitters');
+  camera.rotation.y = Math.PI;
+  camera.updateMatrixWorld();
+  meterBedroom(state, .2, lamp, monitor, true);
+  assert.ok(state.gain.value > 1, 'the meter ignores emitters behind the camera');
+  meterBedroom(state, .3, lamp, monitor, false);
+  assert.equal(state.gain.value, 0, 'reduced quality bypasses the lens treatment');
+}
+
+{
+  const { highwayFrame } = await import('../src/vibes/vibes-bedroom-tv.js');
+  const positions = [], marks = [];
+  const ctx = {
+    drawImage(source, x) { positions.push(x); },
+    fillRect(x, y) { if (x < 40) marks.push(y); },
+  };
+  const glow = { width: 42, height: 24 };
+  highwayFrame(ctx, glow, 0);
+  highwayFrame(ctx, glow, .2);
+  assert.notEqual(positions[0], positions[1], 'the red light moves across the grille');
+  assert.ok(new Set(marks).size > 3, 'road markings advance with the tracking shot');
+  assert.equal(ctx.globalAlpha, 1, 'a scanner trail does not dim the next frame');
+}
+console.log('ok  - Bedroom 1984 camera metering and animated highway');

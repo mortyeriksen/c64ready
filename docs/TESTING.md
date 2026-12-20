@@ -59,6 +59,24 @@ A skipping test exits 0, which on its own is indistinguishable from a pass, so i
 
 Both lists print the reason (from `missingNote(key)`, which names the manifest entry and its environment variable), so a green run still shows exactly which fixtures went missing. A test that skips without a directive is reported as a plain `PASS`: that is the bug the directive exists to prevent.
 
+## Autopilot
+
+The suite checks read-only access through the facade, cartridge matching
+and controller decisions. After `npm run build`, run
+`node test/autopilot-browser.mjs` for live play, game selection and handover.
+
+For optional cartridge tests, run `node test/autopilot-<name>.mjs` using
+the names below. Set cartridge paths in `test/external-assets.json`.
+
+| Name | Coverage |
+| --- | --- |
+| `maniac-mansion` | Meteor Police ending |
+| `zak` | Blue crystal and character switching on the same cartridge |
+| `ghosts` | Reach the ice level with five lives and climb the first shelves |
+| `commando` | Shooting, grenades and gates across eight areas. Append one area number or a start and end number. |
+| `ninja` | Both garden river crossings without losing a life, then the dungeon rope |
+| `bomb-jack` | P, B and transformed enemies on boards 1 to 4, plus a separate lit-bomb run to board 5 |
+
 ## Guide screenshots
 
 Guide screenshots use Phosphor dark. Start a dedicated server with
@@ -75,6 +93,17 @@ deployment defaults.
 
 `node tools/guide-monitor-shots.mjs` refreshes the eight Live Monitor images
 using the external Nine demo. It also runs with `npm run guide:shots`.
+
+The Virtual Breadbin slideshows use the large C64 and room models.
+Run `node tools/vibes-guide-shots.mjs http://localhost:5173` to refresh both.
+Add `public/guide scenes` for just the five scene pictures or
+`public/guide tour` for just Bedroom 1984 close-ups. The tool also accepts
+individual scene slugs after the output directory. The lead image with
+the controls is part of `tools/guide-shots.mjs`.
+
+For the experimental Autopilot card, run
+`GUIDE_ONLY=autopilot node tools/guide-extra-shots.mjs http://localhost:5173`.
+The shot uses the included Last Light cartridge with Supported games open.
 
 ## Monitor coverage
 
@@ -109,6 +138,7 @@ validation, browser storage and retries that preserve loaded ROMs.
 download results, missing configuration and phone layout with synthetic ROMs.
 It also checks fresh-browser startup with a delayed 1541 ROM and audio
 initialization, keeping the powered-off banner out of the running display.
+It checks that a file launch waits for **Done** and respects closing Setup.
 
 The setup dialog reads optional default links from `public/rom-sources.json`.
 This file is git-ignored and must be supplied separately on a deployment
@@ -268,8 +298,9 @@ output alone.
 attach to a reopened view. `node test/vibes-quality-spec-test.js` covers
 effective resolution limits and resampling after a resize.
 `node test/vibes-render-cache-test.js` checks the water mirror and its cadence.
-`node test/vibes-frame-loop-browser-test.js` checks the WebGL buffers, the
-quality steps and the live CRT in headless Chromium.
+`node test/vibes-grade-spec-test.js` checks depth reuse and the low-power path.
+`node test/vibes-frame-loop-browser-test.js` checks the WebGL buffers, room
+lighting and live CRT across display ticks in headless Chromium.
 
 ### AR room scan
 
@@ -290,7 +321,9 @@ the room button in Virtual Breadbin, or drop them on it.
 what counts as a trained room, the scan's cameras and light, the orbit limits
 and the room's colours. `node test/vibes-room-browser-test.js` loads a small
 room by picker and by drop, and checks the messages, the machine's place, the
-view and orbit, and disposal. Headless Chromium draws splats in software, too
+view and orbit, and disposal. It also checks the small Bedroom 1984 model,
+the clock, wall prints, three VHS states and button size.
+Headless Chromium draws splats in software, too
 slowly for a real room: pass `--use-angle=metal` to look at one.
 
 ### Collision overlay
@@ -336,7 +369,9 @@ Use `-- --url=http://127.0.0.1:5174` to select another local port.
 After `npm run build`, run `npm run preview -- --host 127.0.0.1 --port 4173`
 and `npm run test:assembly64:pwa` to check offline reload, favorites, named
 searches, cached ROMs, saved D64/REU loading, and exclusion of media/API responses
-from the service worker cache. Browser capture output goes in
+from the service worker cache. It checks the manifest and simulates OS file
+launches offline with browser file handles for D64, CRT, TAP and PRG.
+Browser capture output goes in
 `investigation/assembly64/`.
 
 ## Chat, accounts and achievements tests
@@ -347,8 +382,9 @@ These live in `test/chat/` and `test/achievements/`.
   and a clock it drives. A hello needs an account, and its username is the
   name in the chat. It checks that a signed-in player can get a new message
   signal without joining and that sign-out and bans end idle watches.
-  A simulated TURN service checks consent, private credentials, cancellation
-  and fallback to direct sharing when the provider fails.
+  A simulated TURN service checks consent, account limits, cancellation,
+  renewal and revocation. Headless Chromium checks both players' privacy
+  controls and refuses direct sharing when a required relay is unavailable.
   It covers the channel, the grace
   period, games mentioned in messages (and that unlocks stay out of it), and
   votes, counted by address, that remove someone for an hour. Then limits,

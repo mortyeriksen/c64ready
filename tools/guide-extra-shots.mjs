@@ -2,6 +2,7 @@
 // Copyright © 2026 Morten Øien Eriksen
 // Companion to guide-shots.mjs for User-Guide screenshots that need setup the
 // main single-pass desktop harness can't reproduce or that share one disk:
+//   autopilot.webp        the running Last Light pilot and its game list
 //   update-toast.webp     the PWA "New version available" toast (only appears on a
 //                        waiting SW — we inject its DOM and crop to it)
 //   drive8-loaded.webp    disk drive 8 with a disk loaded + its directory expanded
@@ -147,6 +148,37 @@ async function bootPage(ctx) {
 }
 
 const browser = await chromium.launch();
+
+if (want('autopilot')) {
+  const ctx = await createGuideContext(browser, {
+    colorScheme: 'dark', viewport: { width: 1460, height: 1180 }, deviceScaleFactor: 2,
+  });
+  await ctx.addInitScript(() => {
+    localStorage.setItem('c64emu.splashSeen', '1');
+    localStorage.setItem('c64emu.installDismissed', '1');
+    localStorage.setItem('c64emu.achievements', 'off');
+  });
+  try {
+    const page = await ctx.newPage();
+    await page.goto(BASE);
+    await page.waitForSelector('#btn-power:not([disabled])');
+    await page.click('.panel-restore-btn');
+    await page.locator('.panel-restore-list').getByRole('button', { name: 'Autopilot', exact: true }).click();
+    await page.keyboard.press('Escape');
+    await page.click('#btn-pilot-games');
+    await page.getByRole('button', { name: 'Play Last Light' }).click();
+    await page.waitForSelector('#btn-autopilot[aria-pressed="true"]');
+    await page.mouse.move(0, 0);
+    await page.waitForSelector('#pilot-grid i.pressed:not(:nth-child(5))', { timeout: 90000 });
+    const card = await page.locator('#autopilot-card').screenshot({
+      style: '.panel-restore-btn { visibility: hidden !important; }',
+    });
+    console.log(shotLabel('autopilot', saveGuideShot(card, OUT, 'autopilot')));
+    done.push('autopilot');
+  } finally {
+    await ctx.close();
+  }
+}
 
 // ── desktop: update toast + drive 8 (loaded, directory expanded) + dir zoom +
 //    the datasette's tape listing ───────────────────────────────────────────────

@@ -176,7 +176,7 @@ try {
     assert.equal(await page.getAttribute('html', 'data-mode'), 'light');
     assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()), theme.modes.light.accent);
     const other = await ctx.newPage();
-    await other.goto(`${url}/docs/guide-looks.html`, { waitUntil: 'networkidle' });
+    await other.goto(`${url}/docs/guide-themes.html`, { waitUntil: 'networkidle' });
     await other.evaluate(() => {
       localStorage.setItem('c64emu.themes', JSON.stringify([{ id: 'user:example', theme: { name: 'Example', modes: { dark: { accent: '#123456', text: '#eeeeee' } } } }]));
       localStorage.setItem('c64emu.theme', 'user:example');

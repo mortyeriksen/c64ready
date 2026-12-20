@@ -180,6 +180,15 @@ in the browser or `NAME=0` in Node harnesses.
   and boxes no numbers: about 13 bytes a frame, from about 260. The screen provider
   reuses its descriptor, and Starry pools its meteor geometry
   and material. See [Virtual Breadbin](RETROVIBES-ARCHITECTURE.md) §§4–5.
+- **Bedroom 1984.** Both sizes group opaque surfaces by shader features and
+  reuse static transforms. On desktop the large model reads the main depth
+  texture for focus. Only contact shadows need another geometry pass.
+  A 300-frame camera tour in headless Chromium on an Apple M5 Pro measured
+  median draws of 91 on the touch layout (1278 × 589) and 196 on desktop
+  (1440 × 900). The V8 allocation sampler, including short-lived objects,
+  estimated 114 and 147 kB per frame respectively in the view loop.
+  Most came from Three.js shader uniforms. These are desktop measurements
+  with the quality guard disabled. A touch viewport still uses the Mac GPU.
 - **Virtual Breadbin on the page's tick.** The 3D view has no loop of its own: the
   page's tick runs the machine's frames and then draws the view, once per
   display frame. The modelled screen's texture is uploaded, and its mipmaps

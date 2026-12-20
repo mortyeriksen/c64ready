@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
-import { createFixtureTransport } from '../fixtures/assembly64.js';
+import { createFixtureTransport, sampleMedia } from '../fixtures/assembly64.js';
 
 const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
@@ -36,6 +36,14 @@ try {
   await page.goto(new URL('/?SPLASH=0', process.argv.find(arg => arg.startsWith('--url='))?.slice(6) || 'http://127.0.0.1:4173').href, { waitUntil: 'networkidle' });
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  const cdp = await context.newCDPSession(page);
+  const manifest = await cdp.send('Page.getAppManifest');
+  await cdp.detach();
+  assert.deepEqual(manifest.errors.filter(e => /file.handler|launch.type/i.test(e.message)), [], 'Chromium accepts the file handlers');
+  const handlers = JSON.parse(manifest.data).file_handlers;
+  assert.deepEqual(handlers.flatMap(h => Object.values(h.accept).flat()).sort(), ['.crt', '.d64', '.prg', '.tap']);
+  assert.equal(handlers[0].action, '/', 'file launches use the offline app shell');
+  assert.equal(handlers[0].launch_type, 'multiple-clients', 'multiple selections request separate windows');
   for (const [slot, name] of [['kernal', 'kernal.bin'], ['basic', 'basic.bin'], ['char', 'chargen.bin'], ['1541', '1541.bin']]) {
     await page.locator(`#rom-${slot}`).setInputFiles({ name, mimeType: 'application/octet-stream', buffer: await readFile(new URL(`../../roms/${name}`, import.meta.url)) });
   }
@@ -80,6 +88,55 @@ try {
   await page.locator('#library-list .lib-row').filter({ hasText: 'browser-sample.reu' }).click();
   await page.waitForFunction(() => document.querySelector('#library-modal').hidden && document.querySelector('#reu-label').textContent.includes('browser-sample.reu'));
   assert.equal(await page.locator('#reu-unit').inputValue(), '1mb', 'Offline LOAD LIB restores the REU image through RAM Expansion with sufficient capacity');
+  // Simulate OS delivery at startup. Use real browser file handles and the
+  // production loader without registering the test app on the host computer.
+  await page.addInitScript(() => {
+    const type = sessionStorage.getItem('launchType');
+    if (!type) return;
+    Object.defineProperty(window, 'launchQueue', { value: {
+      setConsumer(consume) {
+        window.launchFile = async (extension = type) => {
+          const dir = await navigator.storage.getDirectory();
+          const handle = await dir.getFileHandle('launch.' + extension.toUpperCase());
+          await consume({ files: [handle] });
+        };
+        window.fileLaunch = window.launchFile();
+      },
+    } });
+  });
+  for (const type of ['d64', 'prg', 'tap', 'crt']) {
+    await page.evaluate(async ({ type, bytes }) => {
+      const dir = await navigator.storage.getDirectory();
+      const handle = await dir.getFileHandle('launch.' + type.toUpperCase(), { create: true });
+      const out = await handle.createWritable();
+      await out.write(Uint8Array.from(atob(bytes), c => c.charCodeAt(0)));
+      await out.close();
+      sessionStorage.setItem('launchType', type);
+    }, { type, bytes: Buffer.from(sampleMedia(type)).toString('base64') });
+    await page.reload({ waitUntil: 'load' });
+    await page.evaluate(async type => {
+      if (!window.fileLaunch) throw new Error('No launch consumer registered');
+      let timer;
+      try {
+        await Promise.race([window.fileLaunch, new Promise((_, reject) => {
+          timer = setTimeout(() => reject(new Error(type + ' launch stalled: ' + document.querySelector('#status').textContent)), 12000);
+        })]);
+      } finally { clearTimeout(timer); }
+    }, type);
+    assert.ok(await page.locator('body.powered-on').count(), type + ' powers on the offline machine');
+    assert.equal(await page.locator('#status.status-error').count(), 0, type + ' opens and saves without errors');
+    if (type === 'crt') assert.match(await page.locator('#crt-label').innerText(), /BROWSER SAMPLE/);
+    else if (type === 'tap') assert.equal(await page.locator('#tape-label').textContent(), 'launch');
+    else assert.equal(await page.locator('#drive-disk-name').getByRole('img', {
+      name: type === 'd64' ? 'BROWSER' : 'LAUNCH', exact: true,
+    }).count(), 1, type + ' reaches drive 8');
+  }
+  await page.evaluate(() => { window.secondLaunch = window.launchFile('tap'); });
+  await page.locator('#btn-confirm-cancel').click();
+  await page.evaluate(() => window.secondLaunch);
+  assert.match(await page.locator('#crt-label').innerText(), /BROWSER SAMPLE/, 'cancelling keeps the running cartridge');
+  assert.notEqual(await page.locator('#tape-label').textContent(), 'launch', 'cancelling leaves the new tape out');
+  console.log('PWA passed: file associations and offline launches for D64, PRG, TAP and CRT.');
   const cachedUrls = await page.evaluate(async () => {
     const urls = [];
     for (const name of await caches.keys()) for (const request of await (await caches.open(name)).keys()) urls.push(request.url);

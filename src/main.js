@@ -32,6 +32,7 @@ import { createCrtPanel } from './ui/crt-panel.js';
 import sidWorkletUrl   from './sid/sid-worklet.js?worker&url';
 import { registerSW }  from 'virtual:pwa-register';
 import { watchForUpdates } from './sw-update-checks.js';
+import { registerFileLaunch } from './media/file-launch.js';
 import {
   machine, c64, loader, sidNode, running, _pristineBoot, _hasBeenReady,
   setMachine, setLoader, setSidNode, setRunning, setPristineBoot, setHasBeenReady,
@@ -43,7 +44,7 @@ import {
   _flashDrive9Led, drive9LedActive, updateMediaIndicators, downloadSnapshot, rearmPrgTdeOffer,
   currentD64, currentD64Drive9, noteTrapDiskWrite, drive9Enabled, drive9TdeEnabled,
   _cachedCartData, _cachedTapData, _cachedTapName, _cachedTapProtected, _cacheTapeFromDeck,
-  _cachedTapDeck, _restoreDeck, loadLibraryEntry,
+  _cachedTapDeck, _restoreDeck, loadLibraryEntry, openMedia,
 } from './media.js';
 import { initializeAssembly64 } from './assembly64/start.js';
 import { initOnline } from './online/window.js';
@@ -65,7 +66,7 @@ let achievements = null;
 let achievementsLive = null;
 // When a new game starts, the toasts still waiting about the one before are let go.
 let _newGame = null;
-import { initInput, updateJoyPorts, _releaseAllLatched, softKeyboardInput, setXrJoystick } from './input.js';
+import { initInput, updateJoyPorts, pilot, setPilot, stepPilot, _releaseAllLatched, softKeyboardInput, setXrJoystick } from './input.js';
 import { pushEscapeLayer, popEscapeLayer } from './ui/escape-stack.js';
 import { createAvMarker, avMarkerEnabled } from './av-marker.js';
 import { SoftKeyboardInsertState } from './input-key-ownership.js';
@@ -84,6 +85,7 @@ import { initThemes } from './ui/themes.js';
 import { createThemePicker } from './ui/theme-picker.js';
 import { createAchievementsPromo, PROMO_BOARD, PROMO_BOARD_ROWS } from './ui/achievements-promo.js';
 import { confirmDialog } from './ui/dialogs.js';
+import { initAutopilot } from './ui/autopilot.js';
 import { createMonitor } from './monitor/monitor.js';
 // ── Elements (see dom.js for the full inventory) ─────────────────────────────
 import {
@@ -447,6 +449,7 @@ let paused    = false;   // PAUSE button: freezes the emulation loop (running st
 // assignment to `running`.
 function _syncPowerStateClass() {
   document.body.classList.toggle('powered-on', running);
+  autopilot.syncPower();
 }
 
 // Reflect the PAUSE state on <body> so paused-only CSS can key off it — e.g.
@@ -1232,9 +1235,7 @@ if (drive1541Input) {
   });
 }
 
-// Run autoLoad and pick a status string based on the result. Shared by
-// the page-load IIFE below and the Clear-cache button so both flows show
-// consistent messaging.
+// Initial scan and Clear cache share the same status messages.
 async function _runAutoLoad(scanningMsg) {
   setStatus(scanningMsg, 'idle');
   const loaded = await loader.autoLoad();
@@ -1323,7 +1324,7 @@ loader.onUserRom = (_key, source) => {
   _pingRomTheme();
 };
 
-(async () => { await _runAutoLoad('Scanning for ROM files…'); })();
+const initialRomScan = _runAutoLoad('Scanning for ROM files…');
 
 // Clear-cache button: wipes the four c64emu.rom.* localStorage slots,
 // resets the loader's in-memory ROM state, then re-runs autoLoad so the
@@ -1591,6 +1592,7 @@ function _machineTick(timestamp) {
 
   while (timeAccumulator >= IDEAL_DELTA) {
     flushKeyboardPasteQueue();
+    if (pilot) stepPilot();
     if (SHOW_FRAME_TIME) {
       const t0 = performance.now();
       c64.runFrame();
@@ -1883,6 +1885,7 @@ function _createAndWireMachine({ keepKey = true, reuRam = null } = {}) {
   setPristineBoot(!_cachedCartData);
   setHasBeenReady(false);
   // A new machine: every achievement waits for its conditions to be false again.
+  _clearAssistedGame();
   achievementsLive?.reset();
   if (achievementsLive) _newGame?.reset();
 }
@@ -2155,6 +2158,35 @@ pauseBtn.addEventListener('click', () => {
   if (!running) return;            // pause only matters while powered on
   _setPaused(!paused);
   canvas.focus();
+});
+
+// Taking back the stick continues the same assisted game until reset.
+let assistedCart = null;
+function _clearAssistedGame() {
+  if (!assistedCart) return;
+  assistedCart = null;
+  _applyAchievementsPref();
+}
+globalThis.addEventListener('c64-media', () => {
+  if (assistedCart !== _cachedCartData) _clearAssistedGame();
+});
+const autopilot = initAutopilot({
+  powered: () => running,
+  assisted: () => !!assistedCart,
+  openMedia,
+  connect(controller) {
+    setPilot(controller);
+    if (controller) {
+      assistedCart = _cachedCartData;
+      _attract?.close();
+      _achToasts.dropWaiting();
+      _applyAchievementsPref();
+      setStatus('Autopilot on port 2. Reset to enable trophies and scores.', 'running');
+    } else if (running && assistedCart) {
+      achievementsPanel?.gameChanged();
+      setStatus('You control port 2. Reset to enable trophies and scores.', 'running');
+    }
+  },
 });
 
 createMonitor({
@@ -2694,11 +2726,15 @@ let achievementsOn = (() => {
 })();
 const achievementsBtn = document.getElementById('btn-achievements-toggle');
 function _applyAchievementsPref() {
-  achievements.setEnabled(achievementsOn);
-  achievementsLive = achievementsOn ? achievements : null;
-  if (vibesToastBtn) vibesToastBtn.hidden = !achievementsOn;
-  if (!achievementsOn) _endPlacing();
-  if (achievementsBtn) achievementsBtn.textContent = `ACHIEVEMENTS: ${achievementsOn ? 'ON' : 'OFF'}`;
+  const enabled = achievementsOn && !assistedCart;
+  achievements.setEnabled(enabled);
+  achievementsLive = enabled ? achievements : null;
+  if (vibesToastBtn) vibesToastBtn.hidden = !enabled;
+  if (!enabled) _endPlacing();
+  if (achievementsBtn) {
+    achievementsBtn.disabled = !!assistedCart;
+    achievementsBtn.textContent = assistedCart ? 'ACHIEVEMENTS: OFF (AUTOPILOT)' : `ACHIEVEMENTS: ${enabled ? 'ON' : 'OFF'}`;
+  }
 }
 _applyAchievementsPref();
 achievementsBtn?.addEventListener('click', () => {
@@ -2707,6 +2743,7 @@ achievementsBtn?.addEventListener('click', () => {
   _applyAchievementsPref();
 });
 achievementsPanel = initOnline({
+  assistedPlay: () => assistedCart ? { active: !!pilot, title: autopilot.title } : null,
   shareSource: () => running && c64 ? {
     width: CANVAS_W, height: CANVAS_H, audioCtx, sidNode,
     get serial() { return pictureSerial; },
@@ -2826,7 +2863,7 @@ document.addEventListener('keydown', e => {
 
 // ── Virtual Breadbin — 3D model viewer ────────────────────────────────────────────
 // The 🌇 Virtual Breadbin button (Controls) → a browser-window-filling Three.js scene
-// of the C64 model, lit like an 80s synthwave demo (see retrovibes.js). Lazy:
+// of the C64 model in Bedroom 1984 or the last selected scene. Lazy:
 // three.js + its addons are ~700 kB and this scene only opens on that button, so
 // defer importing retrovibes.js (and thus three) until the first open — it then
 // splits into its own chunk instead of bloating the main bundle. On first open
@@ -3004,7 +3041,13 @@ function _openSetup() {
   romSetup.open();
   pushEscapeLayer(_setupEscape);
 }
-function _hideSetup() { if (setupModal) setupModal.hidden = true; popEscapeLayer(_setupEscape); }
+let finishFileSetup = null;
+function _hideSetup(done = false) {
+  if (setupModal) setupModal.hidden = true;
+  popEscapeLayer(_setupEscape);
+  finishFileSetup?.(done && loader.allLoaded);
+  finishFileSetup = null;
+}
 function _closeSetup() { _hideSetup(); maybeEquipmentHint(); }
 const _setupIsOpen = () => setupModal && !setupModal.hidden;
 const _setupEscape = { close: _closeSetup, isOpen: _setupIsOpen };
@@ -3012,8 +3055,9 @@ const _setupEscape = { close: _closeSetup, isOpen: _setupIsOpen };
 document.getElementById('btn-setup-close')?.addEventListener('click', _closeSetup);
 document.getElementById('btn-setup-later')?.addEventListener('click', async () => {
   if (!_setupIsOpen()) return;
-  _hideSetup();
-  if (loader.allLoaded) await _powerOn();
+  const openingFile = !!finishFileSetup;
+  _hideSetup(true);
+  if (!openingFile && loader.allLoaded) await _powerOn();
   maybeEquipmentHint();
 });
 if (setupModal) {
@@ -3633,6 +3677,22 @@ initMedia({
   getTdeEnabled: () => tdeEnabled,
   setTdeEnabled: _applyTde,
   isPaused: () => paused,
+});
+
+if (window.top === window) registerFileLaunch(window.launchQueue, {
+  startup: initialRomScan,
+  async prepare(name) {
+    if (!loader.allLoaded || _setupIsOpen()) {
+      _openSetup();
+      const ready = await new Promise(resolve => { finishFileSetup = resolve; });
+      if (!ready) return false;
+    }
+    return !running || confirmDialog(`Open “${name}”? This can interrupt the running game.`, {
+      title: 'Open C64 file', okLabel: 'OPEN',
+    });
+  },
+  openMedia,
+  report: message => setStatus(message, 'error'),
 });
 
 void initializeAssembly64();

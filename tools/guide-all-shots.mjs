@@ -6,7 +6,6 @@
 import { spawn } from 'node:child_process';
 
 const base = process.argv[2] || 'http://localhost:5173';
-const panes = 'investigation/guide-refresh/vibes';
 async function run(tool, args = [base]) {
   console.log(`\n=== ${tool} ===`);
   await new Promise((resolve, reject) => {
@@ -24,7 +23,6 @@ await run('guide-mobile-shots');
 await run('guide-assembly64-shots');
 await run('guide-setup-shot');
 await run('guide-dialog-shots');
-await run('vibes-guide-shots', [base, panes]);
-await run('vibes-strip', [panes, process.env.GUIDE_OUT || 'public/guide']);
+await run('vibes-guide-shots');
 await run('datasette-anim', []);
 console.log('\nGuide screenshot regeneration complete.');

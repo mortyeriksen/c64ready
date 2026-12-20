@@ -68,36 +68,35 @@ body.vibes-open :not(.model-viewer-overlay, .model-viewer-overlay *)::after {
 }
 
 /* ── Scene backdrops (JS toggles one .scene-* class at a time) ─────────── */
-/* 1 · Synthwave — magenta horizon glow rising into deep indigo. */
+/* Synthwave — magenta horizon glow rising into deep indigo. */
 .model-viewer-overlay.scene-synthwave {
   background:
     radial-gradient(120% 75% at 50% 102%,
       rgba(255, 45, 149, 0.38) 0%, rgba(138, 43, 226, 0.20) 34%, rgba(0, 0, 0, 0) 64%),
     linear-gradient(180deg, #05030f 0%, #0c0a2a 46%, #1a0b3a 76%, #2a0b3f 100%);
 }
-/* 2 · Night sky — deep blue fading to near-black (stars are 3D points). */
+/* Night sky — deep blue fading to near-black (stars are 3D points). */
 .model-viewer-overlay.scene-night {
   background: radial-gradient(circle at 50% 32%, #0a1030 0%, #050512 55%, #01010a 100%);
 }
-/* 3 · Spotlight — near-black room with a faint pool of light at centre. */
+/* Spotlight — near-black room with a faint pool of light at centre. */
 .model-viewer-overlay.scene-spotlight {
   background: radial-gradient(circle at 50% 40%, #1b1b20 0%, #070708 46%, #000000 100%);
 }
-/* 4 · Golden hour — warm sunset. */
-/* 4 · IK+ Sunset — C64 dusk: purple zenith → crimson → orange horizon glow. */
+/* IK+ Sunset — C64 dusk: purple zenith → crimson → orange horizon glow. */
 .model-viewer-overlay.scene-ikplus {
   background:
     radial-gradient(120% 70% at 50% 100%,
       rgba(232, 120, 40, 0.45) 0%, rgba(142, 39, 67, 0.30) 42%, rgba(18, 8, 31, 0) 74%),
     linear-gradient(180deg, #12081f 0%, #2a0e3f 52%, #5a1a4d 100%);
 }
-/* 5 · 80s Bedroom — dark night room with a faint warm lamp glow. */
+/* Bedroom 1984 — dark night room with a faint warm lamp glow. */
 .model-viewer-overlay.scene-bedroom {
   background:
     radial-gradient(circle at 42% 60%, rgba(255, 176, 96, 0.14) 0%, rgba(20, 12, 16, 0) 55%),
     #0a0710;
 }
-/* 6 · Your Room — a dark neutral room until the scanned splats are in. */
+/* Your Room — a dark neutral room until the scanned splats are in. */
 .model-viewer-overlay.scene-room {
   background: radial-gradient(circle at 50% 40%, #1d1e22 0%, #0b0c0d 60%, #050506 100%);
 }
@@ -238,9 +237,9 @@ body.vibes-open :not(.model-viewer-overlay, .model-viewer-overlay *)::after {
 }
 .model-viewer-toast:active,
 .model-viewer-hud:active { transform: scale(0.92); }
-/* The fog switch moves down a place for each of them that shows. */
-.model-viewer-toast:not([hidden]) ~ .model-viewer-fog { top: calc(186px + var(--mv-top)); }
-.model-viewer-hud:not([hidden]) ~ .model-viewer-fog { top: calc(242px + var(--mv-top)); }
+/* The scene switch moves down a place for each of them that shows. */
+.model-viewer-toast:not([hidden]) ~ :is(.model-viewer-fog, .model-viewer-vhs) { top: calc(186px + var(--mv-top)); }
+.model-viewer-hud:not([hidden]) ~ :is(.model-viewer-fog, .model-viewer-vhs) { top: calc(242px + var(--mv-top)); }
 
 /* The HUD switch's ring: the set's progress, bright while the HUD is hidden. */
 .model-viewer-hud-ring {
@@ -284,6 +283,7 @@ body.vibes-open :not(.model-viewer-overlay, .model-viewer-overlay *)::after {
 
 /* Fog switch: below the framer, shown only for a scene with smoke on a device
    that runs it. Dimmed while the fog is off. */
+.model-viewer-vhs,
 .model-viewer-fog {
   position: absolute;
   top: calc(130px + var(--mv-top));
@@ -301,6 +301,23 @@ body.vibes-open :not(.model-viewer-overlay, .model-viewer-overlay *)::after {
   justify-content: center;
   transition: color 0.15s, border-color 0.15s, background 0.15s, box-shadow 0.15s, transform 0.15s, opacity 0.15s;
 }
+.model-viewer-vhs {
+  width: 60px;
+  border-radius: 22px;
+  font: 700 13px monospace;
+  letter-spacing: .07em;
+}
+.model-viewer-vhs[data-tape="friday"] { --tape-color: #7df9ff; }
+.model-viewer-vhs[data-tape="rental"] { --tape-color: #ffba71; }
+.model-viewer-vhs:is([data-tape="friday"], [data-tape="rental"]) {
+  background: var(--tape-color);
+  border-color: var(--tape-color);
+  color: #0a0618;
+  box-shadow: 0 0 16px color-mix(in srgb, var(--tape-color) 40%, transparent);
+}
+.model-viewer-vhs:hover,
+.model-viewer-vhs:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.model-viewer-vhs[hidden],
 .model-viewer-fog[hidden] { display: none; }
 .model-viewer-fog svg { display: block; }
 .model-viewer-fog[aria-pressed="false"] { opacity: 0.45; }
@@ -558,6 +575,7 @@ body.vibes-open :not(.model-viewer-overlay, .model-viewer-overlay *)::after {
 .model-viewer-overlay.studio .model-viewer-scene,
 .model-viewer-overlay.studio .model-viewer-fullscreen,
 .model-viewer-overlay.studio .model-viewer-room,
+.model-viewer-overlay.studio .model-viewer-vhs,
 .model-viewer-overlay.studio .model-viewer-fog,
 .model-viewer-overlay.studio .model-viewer-toast,
 .model-viewer-overlay.studio .model-viewer-hud,

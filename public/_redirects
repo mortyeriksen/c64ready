@@ -26,6 +26,18 @@ https://c64ready.netlify.app/*  https://c64ready.com/:splat  301!
 /bedroom_light.webp        /models/bedroom_light.webp        301
 /bedroom_light_small.webp  /models/bedroom_light_small.webp  301
 
+# Previous scene illustrations in cached copies of the guide.
+/guide/retro-vibes-80s-bedroom.webp  /guide/retro-vibes-scene-bedroom-1984.webp  301
+/guide/retro-vibes-synthwave.webp  /guide/retro-vibes-scene-synthwave.webp  301
+/guide/retro-vibes-ikplus.webp  /guide/retro-vibes-scene-ikplus.webp  301
+/guide/retro-vibes-starry-plain.webp  /guide/retro-vibes-scene-starry-plain.webp  301
+/guide/retro-vibes-foggy-spotlight.webp  /guide/retro-vibes-scene-foggy-spotlight.webp  301
+
+# Browsers carry fragments through the redirect. Themes forwards the
+# recording and Virtual Breadbin bookmarks to their own chapters.
+/docs/guide-looks.html  /docs/guide-themes.html  301
+/docs/guide-looks       /docs/guide-themes.html  301
+
 # The CLI guide became a topic page of the User Guide. Its heading ids did not
 # change, and a browser keeps the #fragment across the redirect.
 /docs/user-guide-cli.html  /docs/guide-cli.html  301

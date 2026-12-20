@@ -21,7 +21,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const visible = columns.map(column => column.filter(match => !match[0].includes('data-panel-default-hidden')).map(match => match[1]));
   expect(same(visible, [['status', 'controls', 'media'], ['media-browser', 'ports']]), 'a fresh layout shows five panels in reading order');
   const optional = columns.flat().filter(match => match[0].includes('data-panel-default-hidden')).map(match => match[1]);
-  expect(same(optional, ['drive8', 'drive9', 'iec', 'cartridge', 'datasette', 'reu', 'userport']), 'optional device panels start hidden');
+  expect(same(optional, ['autopilot', 'drive8', 'drive9', 'iec', 'cartridge', 'datasette', 'reu', 'userport']), 'Autopilot and optional device panels start hidden');
 }
 
 // Mirrors the authored layout in index.html, so the fixture reads like the real
@@ -588,6 +588,22 @@ console.log('ok  - side panel card layout persistence, arranging and drop-to-hid
   initPanelOrder();
   expect(keysIn(cols[0]).join() === 'status,controls,ports,media' && keysIn(cols[1]).join() === 'drive8', 'a setup that customized only hidden panels keeps its existing column order');
   expect(document.querySelector('[data-panel="ports"]').classList.contains('is-panel-hidden'), 'existing customized visibility is preserved');
+
+  cols = page();
+  cols[0].innerHTML += CARD('autopilot', 'Autopilot');
+  const pilot = document.querySelector('[data-panel="autopilot"]');
+  pilot.setAttribute('data-panel-default-hidden', '');
+  const legacy = initPanelOrder();
+  expect(pilot.classList.contains('is-panel-hidden'), 'a visibility-only layout keeps Autopilot hidden by default');
+  legacy.reveal('autopilot');
+  expect(!pilot.classList.contains('is-panel-hidden'), 'Autopilot can be shown on a visibility-only layout');
+
+  localStorage.setItem(PANEL_ORDER_KEY, JSON.stringify([['status', 'controls', 'ports'], ['media']]));
+  cols = page();
+  const optional = document.querySelector('[data-panel="drive8"]');
+  optional.setAttribute('data-panel-default-hidden', '');
+  initPanelOrder();
+  expect(optional.classList.contains('is-panel-hidden'), 'a new optional card stays hidden when added to a saved layout');
 
 
   console.log('ok  - side panel handles, dragging, hiding and restoring behave (stand-in DOM)');

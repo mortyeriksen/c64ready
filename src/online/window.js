@@ -42,7 +42,7 @@ function passkeyMessage(e) {
  *   every kind or the loaded game's own, one at a time
  * @param {() => void} [o.attract]  shows the loaded game's high-score screen (achievements/attract.js), from GAME
  */
-export function initOnline({ buttons, win, closeBtn, account = createAccount(), engine = null, testToasts = null, attract = null, loadFromLibrary = null, shareSource = () => null }) {
+export function initOnline({ buttons, win, closeBtn, account = createAccount(), engine = null, testToasts = null, attract = null, loadFromLibrary = null, assistedPlay = () => null, shareSource = () => null }) {
   buttons = buttons.filter(Boolean);
   if (!buttons.length || !win) return null;
   // Talking to anything but the production server (the dev server's own, or an override) says so in the
@@ -252,7 +252,7 @@ export function initOnline({ buttons, win, closeBtn, account = createAccount(), 
 
   // Until a tab is picked: the loaded game, else the chat room, else the
   // account to sign in to, else the activity.
-  const currentTab = () => tab ?? (engine?.gameHash ? 'game' : chat?.inRoom() || chatUser < 0 ? 'chat' : account.user ? 'activity' : 'account');
+  const currentTab = () => tab ?? (engine?.gameHash || assistedPlay() ? 'game' : chat?.inRoom() || chatUser < 0 ? 'chat' : account.user ? 'activity' : 'account');
 
   function open(withTab = null) {
     if (withTab) { tab = withTab; detail = []; }
@@ -415,6 +415,17 @@ export function initOnline({ buttons, win, closeBtn, account = createAccount(), 
   function renderGame() {
     if (!gameEl) return;
     const game = engine?.game;
+    const assisted = assistedPlay();
+    if (assisted) {
+      const { active, title } = assisted;
+      gameEl.replaceChildren(
+        h('h3', { class: 'ach-game-title' }, active ? 'You’re on Autopilot' : 'You’re back in control'),
+        h('p', { class: 'achievements-note' }, active
+          ? `Autopilot is playing ${title} on port 2. Press STOP to take over.`
+          : 'Autopilot played part of this game.'),
+        h('p', { class: 'achievements-note' }, 'Trophies and high scores are off for this game. Reset to start a clean game.'));
+      return;
+    }
     if (engine && !engine.enabled) {
       gameEl.replaceChildren(h('h3', { class: 'ach-game-title' }, 'Achievements are off'),
         h('p', { class: 'achievements-note' }, 'Turn them on in Options ▸ Other ▸ ACHIEVEMENTS to play for achievements and high scores.'));

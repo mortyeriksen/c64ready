@@ -93,6 +93,8 @@ This is a real cold boot, not a picture of one.
 
 Drag any supported file onto the screen and it goes to the right place, or use
 **▶ LOAD ANY** on the [Media load](GUIDE-MEDIA.md#media-load) card.
+On supported desktops, the installed app also opens D64, CRT, TAP and PRG
+files from your file manager. If Setup appears, add your ROMs and select **Done**.
 
 | Format | What happens |
 |--------|--------------|
@@ -191,6 +193,9 @@ Open **MONITOR** in Controls to explore the running machine. Click its small
 live display to pause and inspect the latest completed frame in **Video**.
 See the [Monitor walkthrough](GUIDE-MONITOR.md).
 
+- **[Autopilot](GUIDE-INTERFACE.md#autopilot)**. Choose **+** then **Autopilot**.
+  Open **Supported games** and press **▷** beside **Last Light** to try it.
+  Press **STOP** to take over.
 - **⏸ PAUSE** freezes and mutes the machine where it is. Press again to resume.
 - **↺ RESET** does a hard reset, the same as a power-cycle. Use it if a demo
   wedges.
@@ -211,9 +216,9 @@ On the [Controls](GUIDE-INTERFACE.md#controls) card, **SIZE** cycles
 **1X / 2X / 2.5X / 3X / MAX** and **⛶ FULL** goes fullscreen, always keeping the
 C64's own proportions.
 
-Choose [**VIRTUAL BREADBIN**](GUIDE-LOOKS.md#virtual-breadbin) (**BREADBIN** on
+Choose [**VIRTUAL BREADBIN**](GUIDE-VIRTUAL-BREADBIN.md) (**BREADBIN** on
 narrow panels) to see the live picture on a 3D monitor. Use **🎬** to switch
-scenes, **🥽 Enter VR** for a headset or [**🥽 Enter AR**](GUIDE-LOOKS.md#virtual-breadbin-in-ar)
+scenes, **🥽 Enter VR** for a headset or [**🥽 Enter AR**](GUIDE-VIRTUAL-BREADBIN.md#virtual-breadbin-in-ar)
 to put the C64 on your desk.
 
 In [⚙ OPTIONS](GUIDE-OPTIONS.md#options):

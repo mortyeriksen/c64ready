@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright © 2026 Morten Øien Eriksen
-// One-way game media. The chat socket carries one offer and one answer.
+// One-way game media. Each connection has one offer and one answer.
 // Capture the VIC picture independently of the screen's CRT shader and size.
 import { gameToast } from './game-toast.js';
 
@@ -62,16 +62,22 @@ function selectedRoute(stats) {
   return local && remote ? 'DIRECT' : '';
 }
 
-export function gamePeer({ capture, audio, turn, signal, onTrack, onLive, onRoute, onFailure }) {
+export function gamePeer({ capture, audio, turn, relayOnly, signal, onTrack, onLive, onRoute, onFailure }) {
+  if (relayOnly && !turn) throw new Error('Relay unavailable');
   const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
-  const iceServers = local ? [] : [{ urls: 'stun:stun.cloudflare.com:3478' }];
+  const iceServers = local || relayOnly ? [] : [{ urls: 'stun:stun.cloudflare.com:3478' }];
   if (turn) iceServers.push(turn);
-  const pc = new RTCPeerConnection({ iceServers, bundlePolicy: 'max-bundle' });
+  const pc = new RTCPeerConnection({ iceServers, bundlePolicy: 'max-bundle', iceTransportPolicy: relayOnly ? 'relay' : 'all' });
+  if (relayOnly && pc.getConfiguration().iceTransportPolicy !== 'relay') {
+    pc.close();
+    throw new Error('Relay-only policy unavailable');
+  }
   let closed = false;
   let finishGathering = null;
   let routeTimer, route = '', checking = false, hasRelay = false;
   function connectionFailed() {
     if (closed) return;
+    if (relayOnly && !route) return onFailure('privacy');
     if (!pc.remoteDescription) return onFailure('signal');
     if (route) return onFailure('lost');
     if (!turn) return onFailure(turn === null ? 'unavailable' : 'direct');
@@ -146,6 +152,7 @@ export function gamePeer({ capture, audio, turn, signal, onTrack, onLive, onRout
     if (closed) return;
     const sdp = pc.localDescription.sdp;
     hasRelay = / typ relay\b/.test(sdp);
+    if (relayOnly && !hasRelay) return onFailure('privacy');
     await signal(sdp);
   }
 

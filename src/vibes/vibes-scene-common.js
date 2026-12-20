@@ -21,7 +21,7 @@ function autoWantsLargeModel() {
 // User override for the 3D models (Options ▸ Display ▸ 3D MODEL SIZE): 'small'
 // (default — the light files, safe on every device), 'auto' (pick by device: the
 // large files on desktop, light on phones/tablets), or 'large' (force the large
-// files). It picks both the C64 model and the 80s Bedroom's room. Read
+// files). It picks both the C64 model and the bedroom. Read
 // FRESH at load time so changing it and reopening the viewer picks up the new
 // choice. Written by main.js.
 const VIBES_MODEL_KEY = 'c64emu.vibesModel';

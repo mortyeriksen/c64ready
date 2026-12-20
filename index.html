@@ -196,8 +196,8 @@
             <p>Earn achievements in C64 classics and climb their high-score tables.</p>
           </li>
           <li class="card-vibes">
-            <img src="/screens/splash-vibes.webp?v=97c05711" width="800" height="450" loading="lazy"
-              alt="The 80s bedroom scene: the 1702 monitor glowing on a lamplit desk beside the C64 and its 1541 drive, the BASIC READY screen on the CRT">
+            <img src="/screens/splash-vibes.webp?v=20a6cb8f" width="800" height="450" loading="lazy"
+              alt="Bedroom 1984 with a Commodore 64, 1541 drive and joystick on a lamplit desk. The 1702 monitor shows the BASIC READY prompt.">
             <h2>Virtual Breadbin</h2>
             <p>Step into different scenes and see your demo or game playing live on the 1702.</p>
           </li>
@@ -460,6 +460,45 @@
                 <span class="cp-gamepad-empty" id="cp-gamepad-empty-p2">No gamepad — press a button to detect</span>
               </div>
               <div class="cp-row-detail" id="cp-detail-p2"></div>
+            </div>
+          </div>
+
+          <div class="panel-card expanded is-panel-hidden" id="autopilot-card" data-panel-default-hidden data-panel="autopilot" data-persist-expanded="autopilot">
+            <div class="panel-card-header">
+              <h2><span>Autopilot</span> <small>Experimental</small></h2>
+              <button class="expand-btn" type="button" aria-label="Toggle Autopilot" aria-controls="autopilot-body">▼</button>
+            </div>
+            <div class="panel-body" id="autopilot-body">
+              <div class="pilot-controls">
+                <div id="pilot-input" role="img" aria-label="Autopilot joystick centred">
+                  <span id="pilot-grid" aria-hidden="true">
+                    <i></i><i></i><i></i>
+                    <i></i><i></i><i></i>
+                    <i></i><i></i><i></i>
+                  </span>
+                  <span id="pilot-fire">FIRE</span>
+                </div>
+                <div class="pilot-game"><strong id="pilot-title">No game</strong><span>Port 2</span></div>
+                <button class="btn" id="btn-autopilot" type="button" aria-pressed="false" aria-label="Autopilot" aria-describedby="pilot-note" disabled>▷ START</button>
+              </div>
+              <div id="pilot-note">Load a supported cartridge.</div>
+              <details id="pilot-library">
+                <summary id="btn-pilot-games">Supported games <span id="pilot-count"></span></summary>
+                <div id="pilot-games">
+                  <div class="pilot-tools">
+                    <input id="pilot-search" type="search" placeholder="Find a game" aria-label="Find a supported game" autocomplete="off">
+                    <button class="btn" type="button" id="pilot-filter" aria-pressed="false">IN LIBRARY</button>
+                  </div>
+                  <ul aria-label="Supported games"></ul>
+                  <p id="pilot-empty" role="status" hidden></p>
+                  <div id="pilot-pages" hidden>
+                    <button class="btn" type="button" aria-label="Previous games page">←</button>
+                    <span aria-live="polite"></span>
+                    <button class="btn" type="button" aria-label="Next games page">→</button>
+                  </div>
+                  <p id="pilot-play-note">Play starts Autopilot. Trophies and scores stay off until reset.</p>
+                </div>
+              </details>
             </div>
           </div>
 
@@ -1339,6 +1378,7 @@
         <path d="M3 8h13a3 3 0 1 0-3-3M3 12h18M5 16h11a3 3 0 1 1-3 3" />
       </svg>
     </button>
+    <button class="model-viewer-vhs" id="btn-model-viewer-vhs" type="button" hidden>VHS</button>
     <button class="model-viewer-vr" id="btn-model-viewer-vr" type="button" hidden
       title="View in VR (needs a headset or the WebXR emulator)" aria-label="Enter VR">🥽 ENTER VR</button>
     <button class="model-viewer-ar" id="btn-model-viewer-ar" type="button" hidden

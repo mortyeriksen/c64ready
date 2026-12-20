@@ -7,8 +7,10 @@ import { createCloseButton } from '../ui/close-button.js';
 import { pushEscapeLayer, popEscapeLayer } from '../ui/escape-stack.js';
 import { loadedItems } from '../media/now-loaded.js';
 
-const privacy = 'Cloudflare helps connect and can relay encrypted video and sound. Direct connections can reveal your public IP to the other player. Only connect with someone you trust.';
+const privacy = 'Cloudflare helps connect you. The other player may see your public IP even if RELAY appears. Only connect with someone you trust.';
+const privateNote = 'Cloudflare will relay the encrypted stream. If the relay is unavailable, sharing stops.';
 const failures = {
+  privacy: 'Relay-only sharing is unavailable. No direct connection was attempted. Check both players have the latest version and try again later.',
   signal: 'Could not exchange connection details. Try inviting again.',
   direct: 'Direct connection failed. No relay is configured for this call.',
   unavailable: 'Direct connection failed and the relay service was unavailable. Try again later.',
@@ -29,7 +31,7 @@ export function createGameSharing({ h, container, st, conn, source, loadedGame, 
   share.classList.add('chat-share');
   // An invited viewer has a single call. A host has one per selected member.
   const guests = new Map();
-  let call = null, dialog = null, capture = null, audio = false;
+  let call = null, dialog = null, capture = null, audio = false, relayOnly = false;
   let updateDialog = null;
   const active = c => c.host ? guests.get(c.member.id) === c : call === c;
 
@@ -39,6 +41,13 @@ export function createGameSharing({ h, container, st, conn, source, loadedGame, 
   }
   const row = (...items) => h('div', { class: 'share-row' }, items);
   const note = text => h('div', { class: 'share-note', role: 'status' }, text);
+  function privacyChoice(input) {
+    const info = note('');
+    const update = () => { info.textContent = input.checked ? privateNote : privacy; };
+    input.addEventListener('change', update);
+    update();
+    return [h('label', { class: 'share-privacy' }, input, 'Relay only · hide my IP from the other player'), info];
+  }
   function notice(text) {
     show(row(note(text), button('×', () => show(), 'Dismiss')));
   }
@@ -57,6 +66,7 @@ export function createGameSharing({ h, container, st, conn, source, loadedGame, 
     dialog?.close();
     for (const guest of guests.values()) {
       guest.peer?.close();
+      guest.previous?.close();
       if (notify) release(guest.id);
     }
     guests.clear();
@@ -68,6 +78,7 @@ export function createGameSharing({ h, container, st, conn, source, loadedGame, 
     show();
     if (old) {
       old.peer?.close();
+      old.previous?.close();
       old.stopReplay?.();
       for (const t of old.stream?.getTracks() ?? []) t.stop();
       if (notify) release(old.id);
@@ -95,6 +106,7 @@ export function createGameSharing({ h, container, st, conn, source, loadedGame, 
     if (!active(c)) return;
     guests.delete(c.member.id);
     c.peer?.close();
+    c.previous?.close();
     if (notify) release(c.id);
     if (capture && ![...guests.values()].some(g => g.peer)) {
       capture.close();
@@ -113,6 +125,7 @@ export function createGameSharing({ h, container, st, conn, source, loadedGame, 
     const preview = h('canvas', { width: screen.width, height: screen.height, 'aria-label': 'Your C64 picture' });
     screen.draw(preview.getContext('2d'));
     const sound = h('input', { type: 'checkbox', checked: guests.size ? audio : !!screen.sidNode });
+    const protect = h('input', { type: 'checkbox', checked: !!guests.size && relayOnly });
     const choices = h('div', { class: 'share-choices' });
     const people = h('div', { class: 'share-people' });
     const count = note('');
@@ -120,7 +133,10 @@ export function createGameSharing({ h, container, st, conn, source, loadedGame, 
     const send = button('SEND INVITE', () => {
       const members = available().filter(m => selected.has(m.id));
       if (!members.length || members.length + guests.size > LIMITS.viewers || !source()) return;
-      if (!guests.size) audio = sound.checked;
+      if (!guests.size) {
+        audio = sound.checked;
+        relayOnly = protect.checked;
+      }
       box.close();
       for (const member of members) invite(member);
     }, 'Send invite');
@@ -132,11 +148,13 @@ export function createGameSharing({ h, container, st, conn, source, loadedGame, 
       send.textContent = selected.size > 1 ? 'SEND INVITES' : 'SEND INVITE';
       send.setAttribute('aria-label', selected.size > 1 ? 'Send invites' : 'Send invite');
       sound.disabled = !!guests.size || !screen.sidNode;
+      protect.disabled = !!guests.size;
     }
     const box = h('dialog', { class: 'share-dialog', 'aria-label': 'Share game' },
       h('h2', {}, guests.size ? 'MANAGE VIEWERS' : 'SHARE GAME'), preview, people, count, choices,
       h('label', { class: 'share-audio' }, sound, 'Include SID sound, even if muted locally'),
-      note('Viewers see your C64 picture, trophies and score notifications. Each viewer uses more upload bandwidth. You keep control. ' + privacy),
+      note('Viewers see your C64 picture, trophies and scores. Each viewer uses more upload bandwidth. You keep control.'),
+      ...privacyChoice(protect),
       row(button(guests.size ? 'DONE' : 'CANCEL', () => box.close()), send));
     const layer = { isOpen: () => box.open, close: () => box.close() };
     box.onclose = () => { popEscapeLayer(layer); box.remove(); if (dialog === box) { dialog = null; updateDialog = null; } };
@@ -169,13 +187,13 @@ export function createGameSharing({ h, container, st, conn, source, loadedGame, 
   }
 
   async function invite(member) {
-    const c = { host: true, member, audio };
+    const c = { host: true, member, audio, relayOnly };
     guests.set(member.id, c);
     renderHost();
     try {
       // The bundled cartridge can be named without sending a local filename.
       const game = loadedGame() ?? (loadedItems().some(item => item.slot === 'cart' && item.title === 'LAST LIGHT 1.3') ? 'last-light' : null);
-      const reply = await conn.request('share-invite', { member: member.id, audio, game, relay: true });
+      const reply = await conn.request('share-invite', { member: member.id, audio, game, relay: true, relayOnly });
       if (!active(c)) return release(reply.call);
       c.id = reply.call;
     } catch (error) {
@@ -189,16 +207,18 @@ export function createGameSharing({ h, container, st, conn, source, loadedGame, 
     const c = call = { host: false, member, audio: e.audio, id: e.call, title: e.game || 'C64 screen' };
     refresh();
     onInvite(true);
+    const protect = h('input', { type: 'checkbox', checked: e.relayOnly, disabled: e.relayOnly });
     show(note(member.nick + ' invited you to watch ' + c.title + (c.audio ? ' with SID sound.' : '.')),
-      note(privacy), row(button('DECLINE', () => end(), 'Decline invitation'), button('▶ WATCH LIVE', async () => {
+      ...privacyChoice(protect), row(button('DECLINE', () => end(), 'Decline invitation'), button('▶ WATCH LIVE', async () => {
         if (call !== c || c.accepted) return;
         c.accepted = true;
+        c.relayOnly = protect.checked;
         onInvite(false);
         connecting(c);
         try {
-          const reply = await conn.request('share-accept', { call: c.id, relay: true });
-          if (call === c) startPeer(c, reply.turn);
-        } catch { if (call === c) failed(c); }
+          const reply = await conn.request('share-accept', { call: c.id, relay: true, relayOnly: c.relayOnly });
+          if (call === c) startPeer(c, reply);
+        } catch { if (call === c) failed(c, c.relayOnly ? 'privacy' : 'signal'); }
       }, 'Watch live')));
   }
   function connecting(c) {
@@ -296,6 +316,10 @@ export function createGameSharing({ h, container, st, conn, source, loadedGame, 
     }
     function playVideo() {
       start.hidden = true;
+      if (!video.onplaying) {
+        video.play().catch(() => { if (call === c) start.hidden = false; });
+        return;
+      }
       counter.textContent = 'Waiting for picture…';
       clearTimeout(timeout);
       timeout = setTimeout(noPicture, 30_000);
@@ -315,36 +339,69 @@ export function createGameSharing({ h, container, st, conn, source, loadedGame, 
     };
     video.onplaying = playing;
     video.onloadeddata = () => { if (!video.paused) playing(); };
+    c.replaceStream = stream => {
+      video.srcObject = c.stream = stream;
+      playVideo();
+    };
     video.srcObject = c.stream;
     playVideo();
   }
-  function startPeer(c, turn) {
+  function startPeer(c, { turn, relayOnly: required, generation = 0 }) {
+    // A privacy request must be confirmed by the server on every connection.
+    if (c.relayOnly && required !== true) return failed(c, 'privacy');
+    c.relayOnly = required === true;
+    if (c.relayOnly && !turn) return failed(c, 'privacy');
     const screen = c.host ? source() : null;
     if (c.host && !screen) return end('The C64 is off.');
     if (c.host) capture ??= captureGame(screen, c.audio);
-    else c.stream = new MediaStream();
-    c.peer = gamePeer({
-      capture: capture?.stream, audio: c.audio, turn, onFailure: reason => failed(c, reason),
+    const stream = c.host ? null : new MediaStream();
+    if (!c.host && !c.stream) c.stream = stream;
+    // Use a fresh TURN allocation. Keep the current picture, replay and
+    // fullscreen controls mounted while the new connection negotiates.
+    c.previous = c.peer;
+    c.generation = generation;
+    let ready = false, direct = false, signalled = false;
+    function report() {
+      if (turn && ready && signalled) conn.request('share-ready', { call: c.id, generation, direct }).catch(() => {});
+    }
+    const peer = c.peer = gamePeer({
+      capture: capture?.stream, audio: c.audio, turn, relayOnly: c.relayOnly,
+      onFailure: reason => { if (c.peer === peer) failed(c, reason); },
       onRoute: route => {
-        if (!active(c)) return;
+        if (!active(c) || c.peer !== peer) return;
+        if (!direct && route === 'DIRECT') {
+          direct = true;
+          if (ready) report();
+        }
         c.route = route;
         if (c.host) updateDialog?.();
         else if (c.routeEl) c.routeEl.textContent = route;
       },
-      signal: sdp => conn.request('share-signal', { call: c.id, sdp }),
+      async signal(sdp) {
+        await conn.request('share-signal', { call: c.id, sdp, generation });
+        signalled = true;
+        if (active(c) && c.peer === peer) report();
+      },
       onTrack: track => {
-        c.stream.addTrack(track);
+        stream.addTrack(track);
         if (track.kind === 'video' && !c.stopReplay) viewer(c);
       },
       onLive: () => {
-        if (!active(c) || c.live) return;
+        if (!active(c) || c.peer !== peer || ready) return;
+        ready = true;
+        if (c.previous) {
+          if (!c.host) c.replaceStream(stream);
+          c.previous.close();
+          c.previous = null;
+        }
+        report();
         c.live = true;
         if (c.host) renderHost();
       },
     });
     if (c.host) {
       renderHost();
-      c.peer.offer().catch(() => failed(c));
+      peer.offer().catch(() => { if (c.peer === peer) failed(c); });
     }
   }
   function failed(c, reason = 'signal') {
@@ -362,12 +419,14 @@ export function createGameSharing({ h, container, st, conn, source, loadedGame, 
         const reason = failures[e.reason] || ({ expired: 'Invitation or connection timed out.', declined: 'Invitation declined.' })[e.reason] || 'Sharing ended.';
         if (c.host) remove(c, c.member.nick + ' · ' + reason, false);
         else end(reason, false);
-      } else if (e.t === 'share-accepted' && c.host) {
-        startPeer(c, e.turn);
-      } else if (e.t === 'share-signal' && c.peer) {
+      } else if (e.t === 'share-accepted' && c.host && !c.peer) {
+        startPeer(c, e);
+      } else if (e.t === 'share-renew' && c.live && e.generation === c.generation + 1) {
+        startPeer(c, e);
+      } else if (e.t === 'share-signal' && c.peer && (e.generation ?? 0) === c.generation) {
         await c.peer.receive(e);
       }
-    } catch { if (active(c)) failed(c); }
+    } catch { if (active(c)) failed(c, c.relayOnly ? 'privacy' : 'signal'); }
   }
   window.addEventListener('pagehide', () => end());
   return { share, event, refresh, end, powerOff() { if (guests.size || dialog) end(); } };

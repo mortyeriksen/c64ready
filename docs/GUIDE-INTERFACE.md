@@ -27,6 +27,12 @@ The header, display, mobile layout and control cards. Part of the [User Guide](U
 > card appears at the top of the side panel. Installing gives you an offline,
 > app-like launcher. Dismiss it with its **✕** and it won't return.
 
+On supported desktops, install C64 READY. in Chrome or Edge. Right-click a
+`.d64`, `.crt`, `.tap` or `.prg` file and choose **Open With → C64 READY**.
+Allow access if prompted. The app uses your **AUTORUN** setting and keeps a
+copy in Library. The original file stays unchanged. Certificates also use
+`.crt`, so choose C64 READY. only for C64 cartridges.
+
 ---
 
 ## Display
@@ -92,18 +98,45 @@ line below is the current activity: `Running`, load progress, or an error.
 | **↺ RESET** | Cold-resets the running machine, equivalent to a power-cycle, so it re-runs the boot sequence. |
 | **⏸ PAUSE** | Freezes emulation. Press again to resume. |
 | **MONITOR** | Opens [Live Monitor](GUIDE-MONITOR.md) to explore the machine, inspect a frame and follow its activity. |
-| **BREADBIN** | Opens [Virtual Breadbin](GUIDE-LOOKS.md#virtual-breadbin), a full-screen 3D scene of the C64. The button reads **VIRTUAL BREADBIN** when space allows. |
+| **BREADBIN** | Opens [Virtual Breadbin](GUIDE-VIRTUAL-BREADBIN.md), a full-screen 3D scene of the C64. The button reads **VIRTUAL BREADBIN** when space allows. |
 | **SIZE: 2.5X** | Cycles the picture size **1X → 2X → 2.5X → 3X → MAX** (more below). |
 | **⛶ FULL** | Enters fullscreen. Exit with **Esc** or the **✕** button. |
 | **KEY MAP** | Shows the full [keyboard mapping](#key-map). |
 | **📋 PASTE** | Reads your system clipboard and types it into the C64 keyboard buffer, handy for pasting BASIC listings. |
 | **⚙ OPTIONS** | Opens [Options](GUIDE-OPTIONS.md#options): VIC-II / SID / palette variants, display and sound toggles, and ROM files. |
-| **● RECORD** | Records the whole window with sound to an `.mp4`. See [Recording](GUIDE-LOOKS.md#recording). Needs a browser that supports screen capture and media recording. |
+| **● RECORD** | Records the whole window with sound to an `.mp4`. See [Recording](GUIDE-RECORDING.md). Needs a browser that supports screen capture and media recording. |
 
 The screen starts at **2.5X** (960 × 680) where it fits. **MAX** fills the width instead.
 Nothing is stretched. A size too big for your window is skipped. On a landscape
 phone the cycle is 1X → 2X → MAX. The side panel narrows to make room for the
 larger sizes.
+
+---
+
+## Autopilot
+
+**Experimental.** Choose **+** in the bottom-right corner, then **Autopilot**.
+Open **Supported games** and press **▷** beside **Last Light** to try it offline.
+Press **STOP** to take over. Trophies and scores stay off until reset.
+
+![Autopilot playing Last Light, with the joystick grid, Fire indicator, Stop button and supported games.](/guide/autopilot.webp)
+
+Search by title or choose **IN LIBRARY**. A dashed play button means
+you need the cartridge. Select **?** for the exact edition.
+
+| Game | How to start |
+| --- | --- |
+| Last Light 1.3 | Included in your library. |
+| Bomb Jack | Use the OneLoad64 v5 cartridge. |
+| Commando Arcade | Press **START** at the Nostalgia EasyFlash menu. |
+| The Last Ninja | Press **START** at the MultiLoad64 EasyFlash title screen. |
+| Maniac Mansion and Zak McKracken | Use **▷** on the game's own row. Both share one EasyFlash cartridge. Zak plays until Annie joins. |
+| Ghosts 'n Goblins Arcade | Use **▷** for a fresh start. Later stages are experimental. |
+
+The grid and **FIRE** show the inputs on port 2. You can collapse the
+panel or open [Virtual Breadbin](GUIDE-VIRTUAL-BREADBIN.md) while Autopilot
+plays. Return to the panel to stop it. See [Known Issues](KNOWN-ISSUES.md#demos-games-in-general)
+for games that need a fresh start.
 
 ---
 

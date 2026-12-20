@@ -28,7 +28,8 @@ export const PANEL_ORDER_KEY = 'c64emu.panelOrder';
 export const PANEL_HIDDEN_KEY = 'c64emu.panelHidden';
 export const EQUIPMENT_HINT_KEY = 'c64emu.equipmentHintShown';
 
-const FULL_LAYOUT = [
+// Only panels known to layouts that saved visibility without saving an order.
+const LEGACY_LAYOUT = [
   ['status', 'controls', 'ports', 'media'],
   ['media-browser', 'drive8', 'drive9', 'iec', 'cartridge', 'datasette', 'reu', 'userport'],
 ];
@@ -123,9 +124,8 @@ const GRIP_SVG =
   '<circle cx="2" cy="8" r="1.35"/><circle cx="8" cy="8" r="1.35"/>' +
   '<circle cx="2" cy="13" r="1.35"/><circle cx="8" cy="13" r="1.35"/></svg>';
 
-// The Status card's h2 holds the title in a span followed by the fps/ms/MB
-// badge, so its textContent would read "Status– fps · – ms". Every other card
-// titles itself with a bare h2. First span if there is one, whole h2 otherwise.
+// Status and Autopilot put the title in a span before their secondary
+// labels. Only the title belongs in the panel picker.
 function _cardName(card) {
   const h2 = card.querySelector('h2');
   if (!h2) return card.getAttribute('data-panel') || 'panel';
@@ -362,10 +362,15 @@ export function initPanelOrder({ forceEquipmentHint = false } = {}) {
   try { saved = parseSavedLayout(localStorage.getItem(PANEL_ORDER_KEY)); } catch {}
   let savedHidden = null;
   try { savedHidden = parseHiddenKeys(localStorage.getItem(PANEL_HIDDEN_KEY)); } catch {}
-  if (!saved && savedHidden !== null) saved = FULL_LAYOUT;
+  if (!saved && savedHidden !== null) saved = LEGACY_LAYOUT;
   const after = Object.fromEntries([...byKey].map(([key, card]) => [key, card.getAttribute('data-panel-after')]).filter(([, anchor]) => anchor));
   applyLayout(resolveLayout(defaultLayout, saved, after));
   for (const key of savedHidden ?? (saved ? [] : defaultHidden)) if (byKey.has(key)) hidden.add(key);
+  // An optional card absent from a saved layout starts with its own visibility.
+  if (saved) {
+    const known = new Set(saved.flat());
+    for (const key of defaultHidden) if (!known.has(key)) hidden.add(key);
+  }
   applyHidden();
 
   // ── Handles ───────────────────────────────────────────────────────────────

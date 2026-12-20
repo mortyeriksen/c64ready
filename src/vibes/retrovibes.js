@@ -2,8 +2,8 @@
 // Copyright © 2026 Morten Øien Eriksen
 // ── retrovibes.js — fullscreen 3D "Virtual Breadbin" model viewer ─────────────────
 // The Virtual Breadbin button in Controls opens a fullscreen Three.js scene
-// showing public/models/commodore_64.glb, lit like an 80s
-// synthwave demo. Drag to rotate, scroll / two-finger pinch to zoom, Esc or the
+// with the live C64 in Bedroom 1984 or the last scene selected.
+// Drag to rotate, scroll / two-finger pinch to zoom, Esc or the
 // ✕ (top-right) to close.
 //
 // Self-contained like pausedemo.js: main.js opens and closes it, and draws it
@@ -11,10 +11,7 @@
 // open and kept. The model and the scene load on each open and are freed on
 // each close, and the view draws only while open, so it costs nothing closed.
 //
-// Backdrop is the CSS synthwave gradient on the overlay (renderer clears with
-// alpha 0); a low-intensity RoomEnvironment gives the glossy/clearcoat surfaces
-// real reflections while the neon magenta/cyan rig owns the look, and a neon
-// floor grid completes the retrowave scene.
+// Scenes provide their own lighting and backdrops around the same C64 model.
 
 import * as THREE from 'three';
 import { pushEscapeLayer, popEscapeLayer } from '../ui/escape-stack.js';
@@ -28,13 +25,12 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
-import { BokehPass } from 'three/examples/jsm/postprocessing/BokehPass.js';
 import { VolumePass } from './vibes-volume-pass.js';
 import { screenApproach, bezierAt } from './vibes-camera-path.js';
 import { attachKeycapPresses } from './keycap-press.js';   // [removable prototype]
 import { hostTouchControls, restoreTouchControls } from '../ui/touch-joystick.js';
 import { bgTexture, wantsLargeModels, disposeRenderTargets } from './vibes-scene-common.js';
-import { GradeShader, LeanComposer } from './vibes-grade.js';
+import { FocusPass, GradeShader, LeanComposer } from './vibes-grade.js';
 import { viewPixelRatio, qualitySteps, QualityGuard } from './vibes-quality.js';
 import { isSoftwareGl } from '../webgl-presenter.js';
 import { switchOn } from '../switches.js';
@@ -66,7 +62,7 @@ function _lowPowerDevice() {
 // correct under a non-root deploy base (guarded so a non-Vite context never throws).
 const MODEL_BASE = ((typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.BASE_URL) || '/') + 'models/';
 // Options ▸ Display ▸ 3D MODEL picks the size (vibes-scene-common.js), and
-// the 80s Bedroom's room follows the same choice.
+// Bedroom 1984 follows the same choice.
 function resolveModelUrl() {
   return MODEL_BASE + (wantsLargeModels() ? 'commodore_64_4k.glb' : 'commodore_64.glb');
 }
@@ -79,6 +75,12 @@ const CAM_KEY = 'c64emu.modelViewerCamera';
 const SCENE_KEY = 'c64emu.modelViewerScene';
 // Persisted fog switch (smoke in the beam, on unless turned off).
 const FOG_KEY = 'c64emu.modelViewerFog';
+const FRIDAY_NIGHT = { name: 'Friday Night', percent: 70 };
+const RENTAL_COPY = { name: 'Rental Copy', percent: 40 };
+function nextTape(tape) {
+  if (!tape) return FRIDAY_NIGHT;
+  return tape === FRIDAY_NIGHT ? RENTAL_COPY : null;
+}
 // Persisted idle-spin (auto-rotate) on/off, so the viewer reopens rotating or
 // standstill exactly as the user last left it.
 const ROTATE_KEY = 'c64emu.modelViewerAutoRotate';
@@ -97,7 +99,7 @@ const STUDIO_KEY = 'c64emu.modelViewerStudio';
 // optional `fog` = {color, near, far} (near/far ×sphere.radius). ctx = {sphere,
 // box, screen, model, renderer, …}. Your Room joins the list once a scanned room
 // is dropped on the viewer (_onRoomDrop), for as long as the page is open.
-const SCENES = [sceneSynthwave, sceneStarry, sceneSpotlightReal, sceneIkplus, sceneBedroom];
+const SCENES = [sceneBedroom, sceneSynthwave, sceneStarry, sceneSpotlightReal, sceneIkplus];
 
 export class ModelViewer {
   constructor(overlayEl) {
@@ -224,6 +226,13 @@ export class ModelViewer {
     // for a scene with smoke on a device that runs the smoke pass.
     this._fogBtn = overlayEl.querySelector('.model-viewer-fog');
     if (this._fogBtn) this._fogBtn.addEventListener('click', () => this.setFog(!this._fogWanted));
+
+    this._vhsBtn = overlayEl.querySelector('.model-viewer-vhs');
+    this._tape = null;
+    this._vhsBtn?.addEventListener('click', () => {
+      this._tape = nextTape(this._tape);
+      this._syncVhs();
+    });
 
     // Optional VR (WebXR): the button reveals itself only if the browser reports
     // an immersive-VR device (a real headset or the WebXR emulator extension).
@@ -836,12 +845,9 @@ export class ModelViewer {
     // (canvas-level pointer/dblclick input is wired once in _ensureRenderer and
     // reads this.controls, which is rebuilt here on each open.)
 
-    // Post-processing. On a computer: RenderPass → Volume → GTAO → Bokeh → Bloom
-    // → OutputPass (tonemap+sRGB) → SMAA → Grade (vignette/chroma/grain). The
-    // volume marches smoke through a spotlight against the RenderPass's depth
-    // (hence the depth texture on the composer's targets), GTAO and Bokeh each
-    // draw the scene again for depth, and all three run only for a scene that
-    // asks. SMAA comes before the grain: grain changes every frame, and under it
+    // Bedroom focus and Spotlight smoke each read the main pass's depth.
+    // Only GTAO draws geometry again, for half-resolution normals and depth.
+    // SMAA comes before the grain: grain changes every frame, and under it
     // SMAA's edge detection would too, flickering high-contrast edges on a still
     // camera. A low-power device gets LeanComposer instead: the scene into one
     // multisampled buffer, then tone mapping, sRGB and the grade in one pass.
@@ -862,6 +868,9 @@ export class ModelViewer {
         composer.setPixelRatio(renderer.getPixelRatio());
         composer.setSize(w, h);
         composer.addPass(new RenderPass(scene, camera));
+        const dof = new FocusPass(camera);
+        dof.enabled = false;
+        composer.addPass(dof);
         const vol = new VolumePass();
         vol.camera = camera; vol.enabled = false;
         composer.addPass(vol);
@@ -873,10 +882,7 @@ export class ModelViewer {
         ao.setSize = (width, height) => aoSize(Math.ceil(width / 2), Math.ceil(height / 2));
         ao.enabled = false;
         composer.addPass(ao);
-        const dof = new BokehPass(scene, camera, { focus: 1, aperture: 0, maxblur: 0 });
-        dof.enabled = false;
-        composer.addPass(dof);
-        this._hideFromDepth(ao); this._hideFromDepth(dof);
+        this._hideFromDepth(ao);
         this._aoPass = ao; this._dofPass = dof;
         const bloom = new UnrealBloomPass(new THREE.Vector2(w, h), 0.9, 0.6, 0.6);
         // A blur pyramid over the whole frame, resized with the canvas: the
@@ -911,12 +917,11 @@ export class ModelViewer {
   }
 
   // A scene's see-through effects (a light shaft, dust) list themselves in its
-  // group's userData.noDepth. Hidden around a pass's own depth render, they
-  // neither occlude (GTAO) nor pull the focus plane (Bokeh).
+  // group's userData.noDepth. Hide them during GTAO's normal and depth pass.
   _hideFromDepth(pass) {
     const render = pass.render.bind(pass);
     const hidden = this._depthHidden;
-    // Only the three buffers go through: GTAO and Bokeh read nothing else, and
+    // Only the three arguments go through: GTAO reads nothing else, and
     // a forwarded deltaTime would be boxed on every call.
     // The scratch list is filled by index and counted, not pushed and cleared:
     // setting an array's length to 0 drops its storage, and the next push would
@@ -942,7 +947,7 @@ export class ModelViewer {
     // the loading UI and pause state. A reopen owns a different scene.
     const owner = this.scene;
     const modelUrl = resolveModelUrl();   // honour the Options ▸ Display model override
-    // A scene whose room is a file (80s Bedroom) loads it alongside the
+    // A scene whose room is a file (Bedroom 1984) loads it alongside the
     // model, and the scene appears once both are in: the computer never sits
     // alone in a dark room waiting for its surroundings.
     const sceneReady = SCENES[this._sceneIndex].preload?.() ?? Promise.resolve();
@@ -1406,6 +1411,7 @@ export class ModelViewer {
     if (this._bloomPass) this._bloomPass.enabled = plan.bloom;
     if (!plan.extras) {
       if (this._aoPass) this._aoPass.enabled = false;
+      if (this._dofPass) this._dofPass.enabled = false;
       this._syncSmoke();
     }
     this._applySceneQuality();
@@ -1416,6 +1422,24 @@ export class ModelViewer {
     // sustained slow frames warrant taking more away, including on re-entry.
     if (this._guard.level && this._sceneGroup) SCENES[this._sceneIndex].applyQuality?.(this._sceneGroup, this._plan());
   }
+  _syncVhs() {
+    const u = this._gradePass?.uniforms;
+    const available = !!u?.uVhs && SCENES[this._sceneIndex] === sceneBedroom;
+    const tape = available ? this._tape : null;
+    if (u?.uVhs) {
+      u.uVhs.value = tape ? tape.percent / 100 : 0;
+      u.uRental.value = tape === RENTAL_COPY;
+    }
+    const button = this._vhsBtn;
+    if (!button) return;
+    button.hidden = !available;
+    if (!available) return;
+    button.dataset.tape = tape === RENTAL_COPY ? 'rental' : tape ? 'friday' : 'off';
+    const state = tape ? `${tape.name} at ${tape.percent}%` : 'off';
+    const next = nextTape(tape);
+    button.setAttribute('aria-label', `VHS ${state}. ${next ? 'Switch to ' + next.name : 'Turn off VHS'}`);
+  }
+
   _updateFogButton(smoke) {
     const b = this._fogBtn;
     if (!b) return;
@@ -1659,6 +1683,7 @@ export class ModelViewer {
     if (!this._screenLive) this._screenLive = null;
     if (this._gradePass) {
       const u = this._gradePass.uniforms, gr = def.grade || {};
+      u.uPhoto.value = 0;
       u.uAberration.value = gr.aberration ?? 0.0008;
       u.uVignette.value = gr.vignette ?? 0.24;
       u.uGrain.value = gr.grain ?? 0.025;
@@ -1666,6 +1691,7 @@ export class ModelViewer {
       u.uSplitShadow.value.fromArray(gr.shadow || [1, 1, 1]);
       u.uSplitHigh.value.fromArray(gr.highlight || [1, 1, 1]);
     }
+    this._syncVhs();
     const sphere = this._modelSphere || new THREE.Sphere(new THREE.Vector3(0, 0, 0), 3);
     const box = this._modelBox || new THREE.Box3(new THREE.Vector3(-3, -3, -3), new THREE.Vector3(3, 3, 3));
     // Optional atmospheric fog (e.g. golden-hour haze), scaled to the model.
@@ -1696,16 +1722,17 @@ export class ModelViewer {
     }
     // Contact shadows and depth of field, sized to the model. `ao.radius` and
     // `dof.aperture` are per model radius; `dof.maxblur` is a fraction of the frame.
+    const depthEffects = this._plan().extras && (!def.largeDepthOnly || wantsLargeModels());
     if (this._aoPass) {
-      this._aoPass.enabled = !!def.ao && this._plan().extras;
-      if (def.ao) {
+      this._aoPass.enabled = !!def.ao && depthEffects;
+      if (this._aoPass.enabled) {
         this._aoPass.updateGtaoMaterial({ radius: def.ao.radius * sphere.radius, distanceExponent: def.ao.distanceExponent ?? 1, thickness: (def.ao.thickness ?? 1) * sphere.radius, scale: 1, samples: def.ao.samples ?? 16 });
         this._aoPass.blendIntensity = def.ao.intensity ?? 1;
       }
     }
     if (this._dofPass) {
-      this._dofPass.enabled = !!def.dof;
-      if (def.dof) {
+      this._dofPass.enabled = !!def.dof && depthEffects;
+      if (this._dofPass.enabled) {
         this._dofPass.uniforms.aperture.value = def.dof.aperture / sphere.radius;
         this._dofPass.uniforms.maxblur.value = def.dof.maxblur;
       }
@@ -1720,11 +1747,16 @@ export class ModelViewer {
     if (smoke) this._volPass.configure(def.volume, sphere.radius, box.min.y);
     this._updateFogButton(smoke);
     const g = new THREE.Group();
-    // A scene that loads its contents (the 80s Bedroom's room) returns a
+    // A scene that loads its contents (Bedroom 1984) returns a
     // promise that settles once they are in; _readyScene waits for it.
     // `volume` tells it whether the smoke pass can run, `smoke` whether it runs
     // now (the fog switch), and `lowPower` whether to keep costly extras off.
-    this._sceneBuilt = def.build(g, { sphere, box, screen, volume: smoke, smoke: this._sceneVolume, lowPower: _lowPowerDevice(), model: this._model, renderer: this.renderer });
+    this._sceneBuilt = def.build(g, {
+      sphere, box, screen, volume: smoke, smoke: this._sceneVolume,
+      lowPower: _lowPowerDevice(), model: this._model, renderer: this.renderer,
+      liveGlass: this._liveMaterial, offGlass: this._offMaterial,
+      camera: this.camera, photo: this._gradePass?.uniforms.uPhoto,
+    });
     this.scene.add(g);
     this._sceneGroup = g;
     this._applySceneQuality();

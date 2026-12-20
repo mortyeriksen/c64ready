@@ -30,6 +30,7 @@ const BOARDS = {
   'galaga/1': { lo: 15000, hi: 60000, step: 10 },
   'green-beret/1': { lo: 10000, hi: 50000, step: 10 },
   'gribblys-day-out/1': { lo: 500, hi: 6000, step: 10 },
+  'hero/1': { lo: 1000, hi: 9990, step: 10 }, // Below the Ten Thousand trophy.
   'impossible-mission/1': { lo: 4000, hi: 25000, step: 10 },
   'last-light/2': { lo: 40, hi: 400, step: 1 },
   'last-light/3': { lo: 3, hi: 40, step: 1 },

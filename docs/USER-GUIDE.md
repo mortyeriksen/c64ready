@@ -57,7 +57,9 @@ out until the ROMs load and you power on.
 - **[Live Monitor](GUIDE-MONITOR.md)**: See what the C64 is doing, understand how it works and inspect captured evidence.
 - **[Media and drives](GUIDE-MEDIA.md)**: Loading programs, disks, cartridges, tapes and tunes, and the Assembly64 catalog.
 - **[Input](GUIDE-INPUT.md)**: Joysticks, mice, paddles and the keyboard and touch sticks on the two control ports.
-- **[Looks and Virtual Breadbin](GUIDE-LOOKS.md)**: Themes and their file format, the Virtual Breadbin 3D viewer, and recording what you play.
+- **[Themes](GUIDE-THEMES.md)** covers the eight built-in themes and how to design your own.
+- **[Recording](GUIDE-RECORDING.md)** explains how to save a game as an MP4 with sound.
+- **[Virtual Breadbin](GUIDE-VIRTUAL-BREADBIN.md)** lets you explore five scenes, take the [Bedroom 1984 tour](GUIDE-VIRTUAL-BREADBIN.md#bedroom-1984) and place the C64 on your desk in AR.
 - **[Achievements](GUIDE-ACHIEVEMENTS.md)**: Achievements and high scores for games, everyone's activity, profiles, the chat, and your passkey account.
 - **[Options and setup](GUIDE-OPTIONS.md)**: Every setting in the Options dialog, and the first-run setup.
 - **[The command line](GUIDE-CLI.md)**: The `c64rdy` tool for your cassettes, cartridges and disks: convert, inspect, repair and run them in batches.
@@ -99,9 +101,9 @@ on every platform.
 | **O** | Opens the **ACHIEVEMENTS** window: the loaded game's achievements and high scores, everyone's activity, the chat and your account. Press it again, or **Esc**, to close. |
 | **V** | Pastes the clipboard into the C64 as keystrokes, same as **PASTE**. |
 | **F** | Opens **CRT SETTINGS** (also a button in [Options](GUIDE-OPTIONS.md#options)): the six looks and a slider for every setting behind them, remembered per look, with **Reset preset**. Drag it by its title bar. Press again, or **Esc**, to close. |
-| **Y** | Switches to the next [theme](GUIDE-LOOKS.md#themes), the same as **THEME** in Options. The status line shows which one. |
-| **Z** | Zooms the BREADBIN button 10x so you can watch its little demo, at your display's refresh rate. It still works as a button and opens [Virtual Breadbin](GUIDE-LOOKS.md#virtual-breadbin). Press again or **Esc** to shrink it. |
-| **X** | Opens [Virtual Breadbin](GUIDE-LOOKS.md#virtual-breadbin) in Studio mode: the 3D scene and the C64 READY. logo, nothing else. Press it again to bring the controls back. The mode is remembered between visits. |
+| **Y** | Switches to the next [theme](GUIDE-THEMES.md), the same as **THEME** in Options. The status line shows which one. |
+| **Z** | Zooms the BREADBIN button 10x so you can watch its little demo, at your display's refresh rate. It still works as a button and opens [Virtual Breadbin](GUIDE-VIRTUAL-BREADBIN.md). Press again or **Esc** to shrink it. |
+| **X** | Opens [Virtual Breadbin](GUIDE-VIRTUAL-BREADBIN.md) in Studio mode: the 3D scene and the C64 READY. logo, nothing else. Press it again to bring the controls back. The mode is remembered between visits. |
 
 Only those letters are borrowed. **Ctrl** on its own is a real C64 key and
 reaches the machine, and a text box keeps its own keys.

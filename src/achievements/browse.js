@@ -511,14 +511,14 @@ function gameCard(ctx, g, isLoaded) {
  * A row's ▷: plays the game from the LOAD library. A game not in the library shows a dashed one, the
  * loaded game none (it says LOADED), and while the library is still being looked through the slot
  * keeps its place empty.
- * @param {Map<string, () => void>|null} plays  a game's hash → its load, or null until known
+ * @param {Map<string, (game: object) => void>|null} plays  a hash maps to a loader that receives the selected row
  */
-function playSlot(g, isLoaded, plays) {
+export function playSlot(g, isLoaded, plays) {
   const load = plays?.get(g.hash);
   if (!plays || isLoaded) return h('span', { class: 'ach-play-slot', 'aria-hidden': 'true' });
   if (!load) return h('span', { class: 'ach-play-slot ach-play-none', title: `${g.title} is not in your LOAD LIB library`, 'aria-hidden': 'true' }, icon(['M7 4.5v15L19.5 12z'], 14));
   const label = `Play ${g.title}`;
-  return h('button', { type: 'button', class: 'ach-play-slot ach-play-btn', 'aria-label': label, title: label, on: { click: () => load() } }, icon(['M7 4.5v15L19.5 12z'], 16));
+  return h('button', { type: 'button', class: 'ach-play-slot ach-play-btn', 'aria-label': label, title: label, on: { click: () => load(g) } }, icon(['M7 4.5v15L19.5 12z'], 16));
 }
 
 /**

@@ -248,11 +248,14 @@ function newBadge(post, featured = false) {
   return featured ? '<span class="flag" data-new>NEW STAGE!</span>' : '<span class="pill" data-new>NEW</span>';
 }
 
+const stageNames = ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE'];
+
 export function renderIndex(posts, assets = { css: '0', js: '0' }) {
   const p = posts[0];
   const next = nextStageDate(posts);
+  const upcoming = (p?.stage ?? 0) + 1;
   const hud = p
-    ? `<span>STAGE <b>${pad(p.stage)}</b></span><span>NEXT <b>${esc(longDay(next).toUpperCase())}</b></span>`
+    ? `<span>STAGE <b>${stageNames[upcoming - 1] ?? upcoming}</b></span> <span>NEXT <b>SUNDAY...</b></span>`
     : '<span>STAGE <b>01</b></span><span><b>COMING SOON</b></span>';
   const picture = p?.cardImage || p?.image;
   const pictureAlt = p?.cardImage ? p.cardImageAlt : p?.imageAlt;

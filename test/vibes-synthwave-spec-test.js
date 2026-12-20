@@ -127,6 +127,6 @@ assert.deepEqual(layout(await build(false)), layout(await build(false)), 'stars 
 }
 
 const viewer = fs.readFileSync(path.join(root, 'src/vibes/retrovibes.js'), 'utf8');
-assert.match(viewer, /const SCENES = \[sceneSynthwave, sceneStarry, /, 'Synthwave is the first scene');
+assert.match(viewer, /sceneBedroom, sceneSynthwave, sceneStarry, /, 'Synthwave follows Bedroom 1984');
 
 console.log('ok  - synthwave: neon-only glow, a city skyline, modelled palms and mountains, one driving speed, fixed layout, mirror or painted road');

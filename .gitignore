@@ -2,6 +2,9 @@
 .antigravitycli/
 .claude/
 
+.env
+.env.*
+
 node_modules/
 dist/
 specs/

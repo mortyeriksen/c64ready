@@ -56,8 +56,8 @@ While you are signed in, the app listens for a new message signal. You join the 
 **Share game** lets you invite up to four signed-in players from Chat.
 Each viewer who accepts receives your C64 picture, game notifications and
 optional SID sound. Cloudflare helps connect the browsers and can relay
-the encrypted stream. A direct connection
-can reveal each player's public IP address to the other.
+the encrypted stream. Connecting can reveal your public IP to the other
+player unless either of you chooses **Relay only**.
 
 ## About the author
 

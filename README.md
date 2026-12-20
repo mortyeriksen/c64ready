@@ -138,6 +138,7 @@ Hosted at **[c64ready.com/docs](https://www.c64ready.com/docs/)**, with sources 
 │   ├── assembly64/    # the Assembly64 catalog browser
 │   ├── online/        # the Achievements window: game, activity, chat, games, account
 │   ├── achievements/  # rcheevos in the browser, the game pages and leaderboards
+│   ├── autopilot/     # supported cartridge hashes and live joystick controllers
 │   ├── account/       # passkey accounts and profile pictures
 │   ├── chat/          # chat, activity notifications, peer game sharing and replay
 │   ├── vibes/         # Virtual Breadbin, the machine in 3D scenes
@@ -196,8 +197,9 @@ dialog and in [Specifications & sources](docs/SPECIFICATIONS.md).
 
 A signed-in player can invite up to four signed-in viewers. Each must accept.
 WebRTC carries the C64 picture and optional SID sound. Cloudflare helps
-find a direct route and can relay the encrypted stream. Players may see each
-other's public IP address. The chat server forwards connection details
+find a direct route and can relay the encrypted stream. Connecting can reveal
+your public IP to the other player unless either of you chooses **Relay only**.
+The chat server forwards connection details
 and never receives the media stream.
 
 Everything runs in your browser. ROMs, disks, tapes, cartridges and save states are kept in

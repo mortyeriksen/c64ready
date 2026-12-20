@@ -150,11 +150,10 @@
   padding: 0 4px;
   border-radius: 12px;
   background: var(--red);
-  color: #000;
+  color: var(--on-accent);
   font: bold 11px/1 Inter, sans-serif;
   letter-spacing: 0;
 }
-:root[data-mode="light"] .online-tab-badge { color: #fff; }
 .online-tab-badge[hidden] { display: none; }
 
 @container (max-width: 365px) {

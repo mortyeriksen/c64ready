@@ -78,6 +78,8 @@ class ReuView {
 export class MachineFacade {
   constructor(machine) {
     this.machine = machine;
+    // A stable callback for controllers. Accept only addresses, never array property names.
+    this.readRamByte = address => Number.isInteger(address) ? machine.mem.ram[address] : undefined;
     this._vicCapture = null;
     this._storageCapture = null;
     this._storageMonitoring = false;

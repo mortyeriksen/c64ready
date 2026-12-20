@@ -18,6 +18,7 @@ import { createAdminData } from './server/admin-data.mjs';
 import { createAdminPasskeys } from './server/admin-passkeys.mjs';
 import { createBans } from './server/bans.mjs';
 import { switchOn } from './src/switches.js';
+import { fileHandlers } from './src/media/file-launch.js';
 
 // Cross-origin isolation for the SID worklet's SharedArrayBuffer. Dev + preview only;
 // the production host sends them for the first load, then src/sw.js re-stamps the
@@ -244,6 +245,7 @@ export default defineConfig({
         description: 'Serious emulation, retro vibes. A Commodore 64 emulator in your browser.',
         start_url: '/',
         scope: '/',
+        file_handlers: fileHandlers,
         display: 'standalone',
         orientation: 'any',   // follow the device's rotation, not locked landscape
         background_color: '#020008',

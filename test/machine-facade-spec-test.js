@@ -205,6 +205,14 @@ for (const port of [2, 1]) {
   expect(c64.reu === null && reu.ram === null, 'detaching the REU empties its view');
 
   expect(c64.ram() === m.mem.ram, 'ram() is the machine RAM');
+  const readByte = c64.readRamByte;
+  m.mem.ram[0xd020] = 0x93;
+  expect(readByte(0xd020) === 0x93, 'the detached reader sees RAM underneath I/O');
+  m.mem.ram[0xd020] = 0x38;
+  expect(readByte(0xd020) === 0x38, 'a retained reader sees current RAM without another snapshot');
+  for (const key of ['buffer', 'subarray', 'set', 'constructor', -1, 65536, 0.5]) {
+    expect(readByte(key) === undefined, 'byte reader refuses non-address ' + key);
+  }
   expect(c64.cartridgeInserted === false, 'no cartridge inserted');
   expect(c64.frameBuffer() === m.vic2.frameBuffer, 'frameBuffer() is the VIC frame');
   c64.vicVariant = '8565';
@@ -246,7 +254,7 @@ for (const port of [2, 1]) {
     'src/iec/card.js', 'src/userport/card.js', 'src/userport/host.js',
     'src/recorder.js', 'src/recorder-audio-bridge.js', 'src/recording-support.js',
     'src/media/disk-queue-dialog.js', 'src/media/choose-file.js', 'src/media/disk-compatibility.js',
-    ...filesIn('src/ui'), ...filesIn('src/vibes'), ...filesIn('src/assembly64'), ...filesIn('src/chat'),
+    ...filesIn('src/ui'), ...filesIn('src/autopilot'), ...filesIn('src/vibes'), ...filesIn('src/assembly64'), ...filesIn('src/chat'),
   ]);
   expect(RAW.test('const raw = c64.machine;'), 'the UI boundary check catches bare raw-machine access');
   expect(RAW.test('c64.tape._ds.read();'), 'the UI boundary check catches device-view internals');
@@ -255,6 +263,9 @@ for (const port of [2, 1]) {
     const source = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
     if (file !== 'src/main.js') {
       expect(!/import\s*\{[^}]*\b(?:machine|C64Machine)\b[^}]*\}\s*from\b/.test(source), `${file} imports no raw machine or constructor`);
+    }
+    if (file.startsWith('src/autopilot/') || file === 'src/input.js' || file === 'src/ui/autopilot.js') {
+      expect(!/\.ram\s*\(/.test(source), `${file} keeps the writable RAM array out of the controller path`);
     }
     const lines = source.split('\n');
     lines.forEach((line, i) => {

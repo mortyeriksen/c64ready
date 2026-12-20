@@ -496,7 +496,7 @@ body.fullscreen-mode .fs-online-btn {
 .share-dialog::backdrop { background: #000a; }
 .share-dialog h2 { font: inherit; letter-spacing: .12em; color: var(--accent-bright); }
 .share-dialog canvas { display: block; width: 100%; max-height: 22dvh; object-fit: contain; margin-top: 10px; image-rendering: pixelated; }
-.share-dialog label, .share-audio, .share-row {
+.share-dialog label, .share-privacy, .share-row {
   display: flex;
   gap: 6px;
   align-items: center;
@@ -512,7 +512,7 @@ body.fullscreen-mode .fs-online-btn {
   cursor: pointer;
 }
 .share-choices label:has(:checked) { color: var(--accent-bright); }
-.share-dialog input { width: 16px; height: 16px; flex: none; }
+.share-dialog input, .share-privacy input { width: 16px; height: 16px; flex: none; }
 .share-people span { overflow-wrap: anywhere; }
 .share-dialog .btn:disabled { opacity: .55; cursor: default; }
 .share-row { justify-content: space-between; }

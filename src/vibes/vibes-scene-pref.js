@@ -7,7 +7,7 @@
 export const LEGACY_SCENE_ORDER = ['Synthwave', 'Starry Plain', 'Spotlight', 'Foggy Spotlight', 'IK+ Sunset', '80s Bedroom'];
 
 // A removed scene opens as the one that took its place.
-const REPLACED = { Spotlight: 'Foggy Spotlight' };
+const REPLACED = { Spotlight: 'Foggy Spotlight', '80s Bedroom': 'Bedroom 1984', 'Bedroom 1987': 'Bedroom 1984' };
 
 // The index in `names` (the current scene list) of a stored value: a scene name,
 // or a legacy position. Anything unknown opens the first scene.

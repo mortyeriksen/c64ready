@@ -200,6 +200,7 @@ const panelLegible = (label, mode, s) => {
   const fill = s['load-bg'], ink = s['load-ink'], secondary = s['load-secondary'], panel = s['panel-bg'];
   expect(fill !== s['button-bg'], `${label} ${mode}: LOAD ANY stands apart from LOAD LIB`);
   for (const [name, fg, bg] of [
+    ['Chat unread count', s['on-accent'], s.red],
     ['LOAD ANY', ink, fill],
     ['LOAD ANY hover', ink, mixIn(fill, ink, 0.09)],
     ['panel title', s['panel-title'], panel],

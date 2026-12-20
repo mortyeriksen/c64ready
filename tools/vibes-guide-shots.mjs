@@ -1,119 +1,125 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright © 2026 Morten Øien Eriksen
-// Capture 3 guide screenshots (hero / wide / low) for every Virtual Breadbin scene,
-// with the C64 powered on showing the BASIC READY screen on the modelled
-// monitor. ROM requests (/roms/*.bin) are answered by this harness from the
-// repo-root roms/ dir via route interception — nothing needs to be in dist.
-// Usage: node tools/vibes-guide-shots.mjs <baseURL> <outDir> [slug...]
-// Naming one or more scene slugs shoots only those, so re-shooting a single scene
-// does not depend on the others. The browser renders on the GPU when
-// there is one (see shot-browser.mjs); under software GL a full run can stall on
-// an animated scene, and a step that runs long prints a warning.
+// Capture one large-model view per built-in scene and the Bedroom 1984 tour.
+// Usage: node tools/vibes-guide-shots.mjs [baseURL] [outDir] [slug...]
+// Use scenes for the five overviews, tour for the close-ups, or specific scene slugs.
 import { launchShotBrowser, reportRenderer, slowWarning } from './shot-browser.mjs';
 import { createGuideContext } from './guide-context.mjs';
+import { saveGuideShot, shotLabel } from './guide-image.mjs';
 import fs from 'node:fs';
-import { collectionDir } from '../test/external-assets.js';
 
 const base = process.argv[2] || 'http://localhost:5173';
-const out = (process.argv[3] || collectionDir('vibes-guide-work')).replace(/\/$/, '');
-const SLUGS = ['synthwave', 'starry-plain', 'foggy-spotlight', 'ikplus', '80s-bedroom'];
-const ROM_DIR = new URL('../roms/', import.meta.url).pathname;
-
-const browser = await launchShotBrowser();
-// Block the PWA service worker (its app-shell fallback would answer
-// /roms/*.bin with index.html) and serve the ROMs straight from the
-// repo-root roms/ dir — works against dev server and preview alike.
-const ctx = await createGuideContext(browser, { colorScheme: 'dark', serviceWorkers: 'block', viewport: { width: 1280, height: 800 } });
-// Pre-seed localStorage before the app runs: the splash screen covers the whole
-// page (its teaser video swallows the POWER / BREADBIN clicks) and the PWA install
-// card pushes the side panel around a couple of seconds in.
-await ctx.addInitScript(() => {
-  try {
-    localStorage.setItem('c64emu.equipmentHintShown', '1');
-    localStorage.setItem('c64emu.splashSeen', '1'); localStorage.setItem('c64emu.themePickerShown', '1'); localStorage.setItem('c64emu.achievementsPromoShown', '1');
-    localStorage.setItem('c64emu.installDismissed', '1');
-  } catch {}
-});
-await ctx.route('**/roms/*.bin', (route) => {
-  const name = route.request().url().split('/').pop();
-  try {
-    route.fulfill({ status: 200, contentType: 'application/octet-stream', body: fs.readFileSync(ROM_DIR + name) });
-  } catch { route.fulfill({ status: 404, body: '' }); }
-});
-const page = await ctx.newPage();
-page.on('pageerror', (e) => console.log('[pageerror]', e.message));
-
-await page.goto(base, { waitUntil: 'load' });
-await reportRenderer(page);
-const enterDone = slowWarning('Booting and opening Virtual Breadbin', 25);
-await page.waitForTimeout(1500);
-// ROMs autoload from /roms/*.bin, so the setup modal should stay hidden; make sure.
-await page.evaluate(() => { const m = document.getElementById('setup-modal'); if (m) m.hidden = true; });
-// Power enables once the required ROMs finish loading — wait for that.
-await page.waitForFunction(() => {
-  const b = document.getElementById('btn-power');
-  return b && !b.disabled;
-}, null, { timeout: 30000 });
-// Power on and let it boot to the BASIC READY screen.
-await page.click('#btn-power');
-await page.waitForTimeout(7000);
-// Enter Virtual Breadbin.
-await page.click('#btn-vibes');
-await page.waitForFunction(() => window.modelViewer?.scene?.children.length > 0, null, { timeout: 60000 });
-await page.waitForTimeout(9000);
-enterDone();
-
-// Remember the default (hero) camera so every scene starts identically.
-await page.evaluate(() => {
-  const mv = window.modelViewer;
-  window.__P0 = mv.camera.position.toArray();
-  window.__T0 = mv.controls.target.toArray();
-});
-
-const setCam = (mode) => page.evaluate((m) => {
-  const mv = window.modelViewer;
-  const R = mv._modelSphere.radius;
-  const c = mv.controls, cam = mv.camera;
-  c.target.fromArray(window.__T0); cam.position.fromArray(window.__P0);
-  if (m === 'close') {
-    // Close-up: just over half the default distance, slightly flattened,
-    // panned 90 degrees clockwise (seen from above) around the machine.
-    const d = cam.position.clone().sub(c.target); d.y *= 0.8;
-    d.multiplyScalar(0.52);
-    const rx = -d.z, rz = d.x; d.x = rx; d.z = rz;
-    cam.position.copy(c.target).add(d);
-  } else if (m === 'low') {
-    const d = cam.position.clone().sub(c.target); d.y = 0; d.normalize();
-    const ang = 0.45, dx = d.x * Math.cos(ang) - d.z * Math.sin(ang), dz = d.x * Math.sin(ang) + d.z * Math.cos(ang);
-    cam.position.set(c.target.x + dx * R * 2.76, c.target.y + R * 0.42, c.target.z + dz * R * 2.76);   // low overview, ~40% closer
-  }
-  c.update();
-}, mode);
-
-// Scene indices stay tied to SLUGS order (that is what _applyScene takes), so a
-// filter selects indices rather than reordering anything.
+const out = process.argv[3] || process.env.GUIDE_OUT || 'public/guide';
+const scenes = ['bedroom-1984', 'synthwave', 'starry-plain', 'foggy-spotlight', 'ikplus'];
 const want = process.argv.slice(4);
-const PICK = want.length ? want.map((s) => {
-  const i = SLUGS.indexOf(s);
-  if (i < 0) { console.error(`unknown scene "${s}" — one of: ${SLUGS.join(', ')}`); process.exit(1); }
-  return i;
-}) : SLUGS.map((_, i) => i);
-
-for (const n of PICK) {
-  const sceneDone = slowWarning(`The ${SLUGS[n]} scene`, 12);
-  await page.evaluate((i) => window.modelViewer.showScene(i), n);   // waits for a scene's own files, as the 🎬 button does
-  await page.waitForLoadState('networkidle');   // a scene with a room file fetches it now
-  await page.waitForTimeout(3000);   // scene build + water/shadows settle
-  for (const mode of ['hero', 'close', 'low']) {
-    await setCam(mode);
-    await page.waitForTimeout(900);
-    // page.screenshot, not element.screenshot: the latter waits for the element to
-    // be "stable", which on a heavy animated scene (IK+ renders twice per frame for
-    // its reflector) never settles inside the timeout and the run dies there. The
-    // overlay is position:fixed inset:0, so the viewport shot is the same image.
-    await page.screenshot({ path: `${out}/${SLUGS[n]}-${mode}.png` });
-    console.log('saved', `${out}/${SLUGS[n]}-${mode}.png`);
-  }
-  sceneDone();
+for (const slug of want) {
+  if (!scenes.includes(slug) && slug !== 'tour' && slug !== 'scenes') throw new Error('Unknown scene: ' + slug);
 }
-await browser.close();
+
+// Camera and target relative to the home target, in units of home distance.
+// A fixed three-quarter view keeps the monitor and keyboard aligned across scenes.
+const overviewView = [.261, .311, .914, 0, 0, 0];
+const tour = {
+  desk: [.24, .96, .49, 0, -.18, 0],
+  scores: [.42, .27, .53, .4, -.18, .291],
+  watch: [-.406, -.063, .311, -.413, -.183, .225],
+  lamp: [-.39, .21, .29, -.60, .11, -.06],
+  tv: [.75, .026, -1.04, .912, -.232, -1.54],
+  poster: [.91, .50, -.835, .91, .50, -2.02],
+  board: [.155, .42, -1.39, .155, .42, -1.96],
+  bed: [-.19, .32, -.53, -1.34, -.38, -1.08],
+  clock: [-1.12, -.06, .34, -1.48, -.3, -.04],
+  mag: [-1.22, -.21, -.05, -1.16, -.685, -.16],
+  flight: [-.55, .38, .27, -1.78, .39, .19],
+  blaster: [-.67, .123, .56, -1.46, -.039, .723],
+  oak: [.41, .26, -.12, -.54, .08, 1.61],
+  denim: [.41, .17, .47, .56, .11, 1.82],
+  ships: [.38, -.313, .55, .402, -.656, .35],
+  waste: [.31, -.23, .97, .928, -.59, .556],
+  skate: [.84, -.29, .59, 1.65, -.42, .29],
+  terminator: [.64, .35, -.27, 1.78, .48, -.77],
+  kraftwerk: [1.11, .285, .73, 1.89, .315, 1.22],
+  room: [.24, .46, 1.72, -.12, .18, -.70],
+};
+
+fs.mkdirSync(out, { recursive: true });
+const browser = await launchShotBrowser();
+try {
+  const ctx = await createGuideContext(browser, {
+    colorScheme: 'dark', serviceWorkers: 'block', viewport: { width: 1296, height: 810 },
+  });
+  await ctx.addInitScript(() => {
+    localStorage.setItem('c64emu.splashSeen', '1');
+    localStorage.setItem('c64emu.installDismissed', '1');
+    localStorage.setItem('c64emu.vibesModel', 'large');
+    localStorage.setItem('c64emu.modelViewerAutoRotate', '0');
+  });
+  const page = await ctx.newPage();
+  const loaded = new Set();
+  page.on('response', r => {
+    if (r.ok() && r.url().endsWith('.glb')) loaded.add(r.url().split('/').pop());
+  });
+  page.on('pageerror', e => { throw e; });
+  await page.goto(base, { waitUntil: 'load' });
+  await reportRenderer(page);
+  await page.click('#btn-power');
+  await page.waitForTimeout(7000);
+  await page.click('#btn-vibes');
+  await page.waitForFunction(() => {
+    const mv = window.modelViewer;
+    return mv?._modelLoaded && !mv._busy && !mv._holdRender;
+  }, null, { timeout: 90000 });
+  if (!loaded.has('commodore_64_4k.glb')) throw new Error('The large C64 did not load');
+  const home = await page.evaluate(() => {
+    const mv = window.modelViewer;
+    mv.controls.autoRotate = false;
+    return { p: mv.camera.position.toArray(), t: mv.controls.target.toArray() };
+  });
+
+  async function capture(name, view) {
+    await page.evaluate(({ p, t, view }) => {
+      const { camera, controls } = window.modelViewer;
+      camera.position.fromArray(p);
+      controls.target.fromArray(t);
+      const distance = camera.position.distanceTo(controls.target);
+      const offset = camera.position.clone();
+      camera.position.copy(controls.target).addScaledVector(offset.fromArray(view), distance);
+      controls.target.addScaledVector(offset.fromArray(view, 3), distance);
+      controls.update();
+    }, { ...home, view });
+    await page.waitForTimeout(500);
+    console.log(shotLabel(name, saveGuideShot(await page.screenshot({ timeout: 90000 }), out, name)));
+  }
+
+  for (const [index, slug] of scenes.entries()) {
+    const bedroom = slug === 'bedroom-1984';
+    const overview = !want.length || want.includes(slug) || want.includes('scenes');
+    const details = bedroom && (!want.length || want.includes('tour') || want.includes(slug));
+    if (!overview && !details) continue;
+    const done = slowWarning('Opening ' + slug, 20);
+    await page.evaluate(async i => {
+      const mv = window.modelViewer;
+      if (mv._sceneIndex !== i) await mv.showScene(i);
+      await mv._sceneBuilt;
+    }, index);
+    await page.waitForFunction(i => {
+      const mv = window.modelViewer;
+      return mv._sceneIndex === i && !mv._busy && !mv._holdRender;
+    }, index, { timeout: 90000 });
+    await page.waitForTimeout(1200);
+    done();
+    if (bedroom && (!loaded.has('bedroom.glb') || !await page.evaluate(() => window.modelViewer._sceneGroup.userData.bedroom?.props != null))) {
+      throw new Error('The large bedroom did not load');
+    }
+    if (overview) await capture('retro-vibes-scene-' + slug, overviewView);
+    if (details) {
+      const hideControls = await page.addStyleTag({
+        content: '#model-viewer-overlay > :not(.model-viewer-stage) { visibility: hidden !important; }',
+      });
+      for (const [name, view] of Object.entries(tour)) await capture('bedroom-1984-' + name, view);
+      await hideControls.evaluate(style => style.remove());
+    }
+  }
+} finally {
+  await browser.close();
+}

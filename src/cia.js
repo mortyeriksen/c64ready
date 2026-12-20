@@ -542,7 +542,7 @@ export class CIA {
     switch (reg & 0x0F) {
       case 0x00: 
         if (this.readPortA) return this.readPortA();
-        return (this.portA & this.portADir) | (0xFF & ~this.portADir);
+        return this._portAPins();
       case 0x01: {
         if (this.id === 1) {
           // CIA1 Port B: per-bit, output pins (DDR=1) read back the output
@@ -641,7 +641,7 @@ export class CIA {
     switch (reg & 0x0F) {
       case 0x00:
         if (this.readPortA) return this.readPortA();
-        return (this.portA & this.portADir) | (0xFF & ~this.portADir);
+        return this._portAPins();
       case 0x01: {
         const pb = this.id === 1
           ? ((this.portB & this.portBDir) | (this._readKeyboard() & ~this.portBDir)) & 0xFF
@@ -815,6 +815,22 @@ export class CIA {
         break;
       }
     }
+  }
+
+  // A closed key conducts in either direction. Reverse scans drive rows
+  // on PB and sample columns on PA. Output pins retain their latch value.
+  _portAPins() {
+    const inputs = ~this.portADir & 0xff;
+    let pins = this.portA | inputs;
+    if (this.id !== 1 || !inputs) return pins;
+    let rows = this.portB | (~this.portBDir & 0xff);
+    if ((this.cra | this.crb) & 2) rows = this.applyTimerOutputs(rows);
+    if (rows === 0xff) return pins;
+    for (let col = 0; col < 8; col++) {
+      const bit = 1 << col;
+      if ((inputs & bit) && (rows | this.matrix[col]) !== 0xff) pins &= ~bit;
+    }
+    return pins;
   }
 
   // CIA1 Port B read: AND all selected columns' row states

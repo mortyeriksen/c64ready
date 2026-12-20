@@ -19,6 +19,11 @@ for (const path of ['/docs/userport-devices', '/docs/userport-devices.html']) {
   assert.equal(result.next, false, `${path} does not fall through to the app`);
   assert.equal(result.ended, true, `${path} ends the redirect response`);
 }
+for (const path of ['/docs/guide-looks', '/docs/guide-looks.html']) {
+  const result = request(path + '?from=guide');
+  assert.equal(result.status, 301, 'Looks permanently redirects with either URL spelling');
+  assert.equal(result.location, '/docs/guide-themes.html?from=guide', 'Themes receives the old URL and query');
+}
 assert.equal(request('/docs/user-guide-cli.html').location, '/docs/guide-cli.html', 'the CLI guide uses its production redirect');
 assert.equal(request('/docs?from=menu').location, '/docs/?from=menu', 'the docs index retains its trailing-slash redirect');
 assert.equal(request('/docs/').url, '/docs/index.html', 'the docs index serves its static page');

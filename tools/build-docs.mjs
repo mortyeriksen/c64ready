@@ -17,7 +17,7 @@ import { createHash } from 'crypto';
 import { execFileSync } from 'child_process';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
-import { USER_GUIDE_ANCHORS, CHAT_GUIDE_ANCHORS } from './user-guide-anchors.mjs';
+import { USER_GUIDE_ANCHORS, CHAT_GUIDE_ANCHORS, LOOKS_GUIDE_ANCHORS } from './user-guide-anchors.mjs';
 import { build as buildBrowserModule } from 'vite';
 import { marked } from 'marked';
 import { VERSION } from '../src/version.js';
@@ -51,7 +51,9 @@ const ORDER = [
   'GUIDE-MONITOR',
   'GUIDE-MEDIA',
   'GUIDE-INPUT',
-  'GUIDE-LOOKS',
+  'GUIDE-THEMES',
+  'GUIDE-RECORDING',
+  'GUIDE-VIRTUAL-BREADBIN',
   'GUIDE-ACHIEVEMENTS',
   'GUIDE-OPTIONS',
   'GUIDE-CLI',
@@ -85,7 +87,7 @@ const GUIDES = new Set([
 ]);
 
 // Each guide has a hub and ordered chapters, sharing navigation and paging.
-const GUIDE_PAGES = ['GUIDE-INTERFACE', 'GUIDE-MONITOR', 'GUIDE-MEDIA', 'GUIDE-INPUT', 'GUIDE-LOOKS', 'GUIDE-ACHIEVEMENTS', 'GUIDE-OPTIONS', 'GUIDE-CLI'];
+const GUIDE_PAGES = ['GUIDE-INTERFACE', 'GUIDE-MONITOR', 'GUIDE-MEDIA', 'GUIDE-INPUT', 'GUIDE-THEMES', 'GUIDE-RECORDING', 'GUIDE-VIRTUAL-BREADBIN', 'GUIDE-ACHIEVEMENTS', 'GUIDE-OPTIONS', 'GUIDE-CLI'];
 const COMPONENT_PAGES = ['CPU', 'MEMORY', 'VIC', 'SID', 'CIA', 'DRIVE', 'TAPE', 'CRT', 'REU'].map(name => `COMPONENT-GUIDE-${name}`);
 const GUIDE_COLLECTIONS = [
   { hub: 'USER-GUIDE', title: 'User Guide', pages: GUIDE_PAGES },
@@ -95,7 +97,7 @@ const guideFor = name => GUIDE_COLLECTIONS.find(guide => guide.hub === name || g
 
 // Old page URLs redirect in public/_redirects. Exclude any retained source stubs
 // from the generated pages and remove stale HTML at these paths.
-const MOVED_SOURCES = new Set(['USER-GUIDE-CLI.md', 'USERPORT-DEVICES.md', 'GUIDE-CHAT.md']);
+const MOVED_SOURCES = new Set(['GUIDE-LOOKS.md', 'USER-GUIDE-CLI.md', 'USERPORT-DEVICES.md', 'GUIDE-CHAT.md']);
 
 // The guide was one page; a link to a heading that moved to a topic page
 // (bookmarks, other sites, older release notes) is sent on to it by a small
@@ -626,7 +628,11 @@ const guideRedirectScript = (anchors = GUIDE_REDIRECTS, force = false) => `  <sc
       var moved = ${JSON.stringify(anchors)};
       function go() {
         var id = decodeURIComponent(location.hash.slice(1));
-        if (id && moved[id] && (${force} || !document.getElementById(id))) location.replace('/docs/' + moved[id]);
+        if (id && moved[id] && (${force} || !document.getElementById(id))) {
+          var target = new URL('/docs/' + moved[id], location.origin);
+          target.search = location.search;
+          location.replace(target.href);
+        }
       }
       go();
       window.addEventListener('hashchange', go);
@@ -668,7 +674,7 @@ ${bodyHtml}
 ${inGuide ? guidePager(meta.name) + '\n' : ''}      ${renderBlogAd()}
     </article>
   </main>
-${meta.name === 'USER-GUIDE' ? guideRedirectScript() + '\n' : meta.name === 'GUIDE-INTERFACE' ? guideRedirectScript(CHAT_GUIDE_ANCHORS, true) + '\n' : meta.name === 'GUIDE-ACHIEVEMENTS' ? guideRedirectScript(CHAT_GUIDE_ANCHORS) + '\n' : ''}${guidePage ? guideJumpScript() + '\n' : ''}${foot()}`;
+${meta.name === 'USER-GUIDE' ? guideRedirectScript() + '\n' : meta.name === 'GUIDE-THEMES' ? guideRedirectScript(LOOKS_GUIDE_ANCHORS) + '\n' : meta.name === 'GUIDE-INTERFACE' ? guideRedirectScript(CHAT_GUIDE_ANCHORS, true) + '\n' : meta.name === 'GUIDE-ACHIEVEMENTS' ? guideRedirectScript(CHAT_GUIDE_ANCHORS) + '\n' : ''}${guidePage ? guideJumpScript() + '\n' : ''}${foot()}`;
 }
 
 // Compile a plain-text file (LICENSE, NOTICE.txt) verbatim into a styled doc
@@ -1140,6 +1146,11 @@ button.nav-btn { background: transparent; cursor: pointer; line-height: 1; }
 .gallery-slide figcaption { color: var(--text); font-style: italic; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* One line where there is room; a phone would cut it off, so there it wraps. */
 @media (max-width: 700px) { .gallery-slide figcaption { white-space: normal; } }
+@media (max-width: 480px) {
+  .gallery-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .gallery-title { grid-area: 1 / 1 / 2 / 3; }
+  .gallery-step { text-align: center; }
+}
 
 /* underline inline prose links only — not the block-level doc cards */
 .doc-content p a, .doc-content li a, .doc-content td a, .doc-content blockquote a {

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
+import { sampleMedia } from './fixtures/assembly64.js';
 
 let browser;
 try { const { chromium } = await import('playwright'); browser = await chromium.launch(); } catch {}
@@ -178,4 +179,48 @@ try {
   assert.equal(viceMarkers, 1, 'cached VICE ROMs do not send another VICE marker on return');
   await context.close();
   console.log('ok  - ROM setup tabs, downloads, retry, missing config and phone layout');
+  {
+    const context = await browser.newContext();
+    await context.route('**/roms/**', route => route.fulfill({ status: 404, body: '' }));
+    await context.addInitScript(tape => {
+      localStorage.setItem('c64emu.splashSeen', '1');
+      localStorage.setItem('c64emu.themePickerShown', '1');
+      localStorage.setItem('c64emu.achievementsPromoShown', '1');
+      localStorage.setItem('c64emu.autorun', 'off');
+      Object.defineProperty(window, 'launchQueue', { value: {
+        setConsumer(consume) {
+          window.openFile = (name, bytes) => consume({ files: [{
+            kind: 'file', getFile: async () => new File([new Uint8Array(bytes)], name),
+          }] });
+          window.openTape = () => window.openFile('pending.tap', tape);
+          window.firstLaunch = window.openTape();
+        },
+      } });
+    }, [...sampleMedia('tap')]);
+    const page = await context.newPage();
+    await page.goto(origin);
+    await page.click('#btn-setup-close');
+    await page.evaluate(() => window.firstLaunch);
+    assert.equal(await page.locator('body.powered-on').count(), 0, 'closing Setup cancels a pending file launch');
+    await page.evaluate(() => window.openFile('other.zip', [1]));
+    assert.match(await page.locator('#status').textContent(), /D64, CRT, TAP or PRG/, 'unknown file types are rejected before Setup');
+    await page.evaluate(() => { window.retry = window.openTape(); });
+    await page.click('#setup-tab-upload');
+    for (const [slot, size] of [['kernal', 8192], ['basic', 8192], ['char', 4096]]) {
+      await page.locator('#setup-rom-' + slot).setInputFiles({
+        name: slot + '.bin', mimeType: 'application/octet-stream', buffer: Buffer.alloc(size),
+      });
+    }
+    await page.getByRole('button', { name: 'Done', exact: true }).click();
+    await page.evaluate(() => window.retry);
+    assert.equal(await page.locator('#tape-label').textContent(), 'pending', 'Done opens the file that requested ROM setup');
+    assert.ok(await page.locator('body.powered-on').count(), 'a file launch boots the machine after Setup');
+    await page.evaluate(() => { window.invalid = window.openFile('certificate.crt', [1, 2, 3]); });
+    await page.click('#btn-confirm-ok');
+    await page.evaluate(() => window.invalid);
+    assert.match(await page.locator('#status').textContent(), /Truncated CRT/, 'file associations still validate cartridge data');
+    assert.equal(await page.locator('#crt-label').textContent(), '', 'invalid cartridge data stays out of the machine');
+    await context.close();
+    console.log('ok  - installed app file launches wait for Setup and respect cancellation');
+  }
 } finally { await browser.close(); await vite.close(); }

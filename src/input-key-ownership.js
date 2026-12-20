@@ -13,6 +13,11 @@ export class MatrixKeyOwnership {
     if (index) this.owned[index - 1] = 1;
   }
 
+  has(code) {
+    const index = this.codeIndex[code] | 0;
+    return !!index && !!this.owned[index - 1];
+  }
+
   release(code) {
     const index = this.codeIndex[code] | 0;
     if (!index || this.owned[index - 1] === 0) return false;

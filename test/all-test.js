@@ -25,6 +25,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 const TESTS = [
+  'test/autopilot-test.js',
   'test/monitor-browser-test.js',
   'test/monitor-spec-test.js',
   'test/sw-update-checks-spec-test.js',

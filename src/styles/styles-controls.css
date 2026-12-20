@@ -519,3 +519,140 @@ body:not(.touch-input-capable) .touch-controls {
   }
 }
 
+/* Leave room for the floating panel restore button on keyboard focus. */
+#autopilot-card h2 small {
+  margin-inline-start: .35em;
+  font-size: .88em;
+  font-weight: 500;
+  letter-spacing: .04em;
+  text-transform: none;
+}
+#autopilot-card, #autopilot-card button { scroll-margin-bottom: 72px; }
+.pilot-controls, #pilot-input, #pilot-games li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pilot-controls { flex-wrap: wrap; }
+.pilot-game { flex: 1; min-width: 0; }
+.pilot-game strong, .pilot-game span { display: block; }
+.pilot-game strong { font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pilot-game span, #pilot-note, #pilot-games {
+  font-size: .76rem;
+  line-height: 1.4;
+  color: var(--text);
+}
+#pilot-note { margin-top: 6px; }
+.pilot-game span, #pilot-count, #pilot-pages span, #pilot-games li > span:nth-child(2) {
+  font: .78rem 'Share Tech Mono', monospace;
+  color: var(--dim);
+}
+.pilot-game span { margin-top: 3px; text-transform: uppercase; }
+.pilot-game span::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--border);
+  margin-right: 6px;
+}
+.pilot-controls:has([aria-pressed="true"]) .pilot-game span::before { background: var(--green); }
+#pilot-library { margin-top: 10px; border-top: 1px solid var(--border); }
+#btn-pilot-games {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 8px;
+  color: var(--text);
+  font-size: .78rem;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+#btn-pilot-games::-webkit-details-marker { display: none; }
+#pilot-count { margin: 0 12px 0 auto; }
+#btn-pilot-games::after {
+  content: '';
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  width: 7px;
+  height: 7px;
+  margin-right: 9px;
+  transform: rotate(-45deg);
+}
+#pilot-library[open] > summary::after { transform: rotate(45deg); }
+#btn-pilot-games:hover { color: var(--panel-title); }
+#btn-pilot-games:focus-visible, #pilot-search:focus-visible { outline: 2px solid var(--panel-title); outline-offset: 2px; }
+.pilot-tools, #pilot-pages:not([hidden]) { display: flex; gap: 6px; align-items: center; margin: 10px 0; }
+#pilot-search {
+  flex: 1;
+  min-width: 0;
+  padding: 8px;
+  font: inherit;
+  background: var(--status-bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: min(6px, var(--theme-radius));
+}
+#pilot-search::placeholder { color: var(--dim); }
+#pilot-filter, #pilot-pages .btn { flex: none; padding-inline: 8px; }
+#pilot-filter[aria-pressed="true"] { border-color: var(--panel-title); color: var(--panel-title); }
+#pilot-pages { justify-content: space-between; text-transform: uppercase; }
+#pilot-empty { margin: 10px 0; }
+#pilot-games ul { margin: 4px 0 10px; padding: 0; }
+#pilot-games li {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+  padding: 4px 0;
+}
+#pilot-games li > span:first-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; margin-right: auto; }
+#pilot-games .ach-play-slot { flex: none; }
+.pilot-info {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text);
+  font: 1rem 'Share Tech Mono', monospace;
+  cursor: pointer;
+}
+.pilot-info:hover, .pilot-info:focus-visible { color: var(--panel-title); border-color: currentColor; }
+.pilot-info:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+#pilot-play-note { margin: 0; }
+#pilot-input {
+  --pilot-lit: color-mix(in srgb, var(--dim) 65%, var(--text));
+  color: var(--dim);
+  gap: 9px;
+}
+#pilot-grid {
+  display: grid;
+  grid-template: repeat(3, 12px) / repeat(3, 12px);
+  gap: 2px;
+}
+#pilot-grid i, #pilot-fire::before {
+  background: var(--control-bg);
+  border: 1px solid var(--border);
+  border-radius: min(2px, var(--theme-radius));
+}
+#pilot-grid i:nth-child(5) { border-color: var(--dim); }
+#pilot-fire {
+  display: grid;
+  place-items: center;
+  gap: 3px;
+  font: .7rem 'Share Tech Mono', monospace;
+}
+#pilot-fire::before { content: ''; width: 21px; height: 17px; }
+#pilot-grid i.pressed, #pilot-fire.pressed::before {
+  background: var(--pilot-lit);
+  border-color: var(--pilot-lit);
+}
+#btn-autopilot { flex: none; padding-inline: 8px; white-space: nowrap; }
+#btn-autopilot[aria-pressed="true"] {
+  background: var(--load-bg);
+  color: var(--load-ink);
+  border-color: var(--load-bg);
+}

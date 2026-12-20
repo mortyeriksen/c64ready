@@ -66,5 +66,25 @@ function ok(label) {
   ok('MOS6526: with mixed DDRA only output-low column lines select matrix rows');
 }
 
+{
+  const cia = new CIA(1);
+  cia.setKey(0, 1, true); // Return
+  cia.setKey(3, 5, true);
+  cia.write(0x00, 0);
+  cia.write(0x02, 0);
+  cia.write(0x01, 0);
+  cia.write(0x03, 2);
+  expect(cia.read(0) === 0xfe, 'only PB1 drives low, selecting the Return column');
+  expect(cia.peek(0) === 0xfe, 'predecode sees the same selected column');
+  cia.write(0x03, 0xff);
+  expect(cia.read(0) === 0xf6, 'both closed keys pull their columns low');
+  cia.write(0x02, 1);
+  cia.write(0x00, 1);
+  expect(cia.read(0) === 0xf7, 'a PA output retains its latch during a reverse scan');
+  cia.setKey(3, 5, false);
+  expect(cia.read(0) === 0xff, 'a released key no longer pulls down its column');
+  ok('CIA1 reverse keyboard scan drives PB and samples PA');
+}
+
 console.log(`\n${testNo} CIA1 keyboard DDRA column-select spec tests; ${testsFailing} fail`);
 if (testsFailing) process.exit(1);

@@ -6,7 +6,7 @@
 
 Virtual Breadbin is a browser-window-filling [three.js](https://threejs.org/) scene
 that shows the Commodore 64 as a 3D model (the breadbin, a 1541 disk drive and a
-1702 monitor) lit like an 80s synthwave demo, with the **live emulator picture
+1702 monitor) in one of five built-in scenes, with the **live emulator picture
 playing on the modelled monitor's CRT**. Drag to rotate, scroll / two-finger
 pinch to zoom, double-click to power the machine on, Esc or the ✕ to close.
 
@@ -41,7 +41,7 @@ lazy-imports the module, builds the `ModelViewer` once, then calls `open()`:
   the click gesture (true fullscreen past the browser chrome). It falls back to
   the CSS full-viewport overlay if the browser refuses.
 - `_loadModel()` loads the GLB (§8) while the current scene's optional
-  `preload()` fetches its own files (the 80s Bedroom's room, §5), and waits for
+  `preload()` fetches its own files (the Bedroom 1984 assets, §5), and waits for
   both, so the C64 never appears in an empty scene. Only the scene that started
   the load can attach the model, report progress or end the pause on failure.
   Late models are disposed when the scene has closed or been replaced.
@@ -106,12 +106,12 @@ cubemap that `_ensureRenderer()` made once for the app lifetime:
   passes the time since the previous frame to `controls.update()`, so the spin
   turns at one speed on a 60 Hz and a 120 Hz display.
 - **Post-processing, full composer** (wrapped in try/catch → plain render on
-  failure). On a computer, an `EffectComposer`: `RenderPass` → `VolumePass` →
-  `GTAOPass` → `BokehPass` → `UnrealBloomPass` → `OutputPass` (tone-map +
+  failure). On a computer, an `EffectComposer`: `RenderPass` → `FocusPass` →
+  `VolumePass` → `GTAOPass` → `UnrealBloomPass` → `OutputPass` (tone-map +
   sRGB) → `SMAAPass` → `ShaderPass(GradeShader)`. The volume, occlusion and blur
   passes run only for a scene that asks (`volume`, `ao`, `dof`, see Foggy
-  Spotlight below). The composer's targets carry a depth texture, which
-  `VolumePass` reads. SMAA stores its two edge flags in RG8 and its four
+  Spotlight below). Bedroom focus and Spotlight smoke each read the depth
+  texture from the main render. SMAA stores its two edge flags in RG8 and its four
   blend weights in RGBA8. The main colour buffers stay floating point.
   When post-processing applies at all is in §5.
 - **Post-processing, low-power `LeanComposer`** (`vibes-grade.js`). A low-power
@@ -135,7 +135,7 @@ cubemap that `_ensureRenderer()` made once for the app lifetime:
   (`PIXEL_BUDGET`): laptop screens and 4K monitors keep ratio 2, and 5K and 6K
   screens draw at less. `qualitySteps()` lists what a view gives up when it
   cannot keep up, mildest first: pixel ratio 2, then 1.5, then 1, then the
-  bloom, then smoke and contact shadows. A low-power device starts at ratio 1.5
+  bloom, then smoke, contact shadows and depth of field. A low-power device starts at ratio 1.5
   without bloom and extras. `QualityGuard` takes each drawn frame's time from
   `_loop` and steps down when the median of a run stays above 40 ms, so a 30 Hz
   display is not mistaken for a slow view. It skips caps that the display or
@@ -261,7 +261,7 @@ and only changes the lighting, surroundings and backdrop.
   its sunset sky).
 - `bg` / `fog` / `tone` / `exposure` / `bloom` tune the look.
 
-The 🎬 button (`#btn-model-viewer-scene`) calls `nextScene()` →
+The first visit opens Bedroom 1984. The 🎬 button (`#btn-model-viewer-scene`) calls `nextScene()` →
 `_applyScene()`, which disposes the old group, builds the new one, applies its
 env-intensity / tone-mapping / background / fog / bloom, and persists the
 scene's name. `vibes-scene-pref.js` reads it back. It also accepts a scene
@@ -271,16 +271,16 @@ opens as the one that replaced it (Spotlight as Foggy Spotlight).
 
 | # | `name` | Backdrop / mood | Post pipeline |
 |---|--------|-----------------|---------------|
-| 0 | **Synthwave** | neon highway driving toward a banded sun behind cloud streaks: wet mirror road, modelled palms and contoured mountains (a GLB, below), twinkling stars, a shooting star | **full composer** (bloom on neon pushed past 1.0, Khronos PBR Neutral tone mapping), a sunset IBL via `envMap`, inverse-square neon lights scaled by model radius squared |
-| 1 | **Starry Plain** | dark Tron-grid plain: scanner ripple, star layers, a procedural Milky-Way band, shooting stars | basic, raw tone map |
-| 2 | **Foggy Spotlight** | Cycles-baked studio floor (a GLB, below): theatre spotlight, stage smoke in the beam (switchable), beam dust, live monitor spill | **full composer** with smoke and contact shadows, Khronos PBR Neutral tone mapping, a Cycles light probe via `envMap` |
-| 3 | **IK+ Sunset** | stone courtyard at dusk: torii and low sun over reflective water, autumn maple, layered headlands | **full composer** (bloom + warm halation + dusk split-tone grade), cool-shadow sunset IBL via `envMap`, ACES exposure 0.66, purple haze fog |
-| 4 | **80s Bedroom** | modelled teenager's bedroom at night (a GLB, below): amber desk lamp, lava lamp, live monitor spill, a flickering wood-grain TV, a half moon through the blinds, a moonbeam, a lit landing | **full composer** (bloom + amber halation + teal/amber grade) |
+| 0 | **Bedroom 1984** | modelled bedroom at night with a desk lamp, live monitor spill, a television and moonlight through the blinds | **full composer** with optional VHS |
+| 1 | **Synthwave** | neon highway driving toward a banded sun behind cloud streaks: wet mirror road, modelled palms and contoured mountains (a GLB, below), twinkling stars, a shooting star | **full composer** (bloom on neon pushed past 1.0, Khronos PBR Neutral tone mapping), a sunset IBL via `envMap`, inverse-square neon lights scaled by model radius squared |
+| 2 | **Starry Plain** | dark Tron-grid plain: scanner ripple, star layers, a procedural Milky-Way band, shooting stars | basic, raw tone map |
+| 3 | **Foggy Spotlight** | Cycles-baked studio floor (a GLB, below): theatre spotlight, stage smoke in the beam (switchable), beam dust, live monitor spill | **full composer** with smoke and contact shadows, Khronos PBR Neutral tone mapping, a Cycles light probe via `envMap` |
+| 4 | **IK+ Sunset** | stone courtyard at dusk: torii and low sun over reflective water, autumn maple, layered headlands | **full composer** (bloom + warm halation + dusk split-tone grade), cool-shadow sunset IBL via `envMap`, ACES exposure 0.66, purple haze fog |
 | 5 | **Your Room** | the user's own room, from an AR room scan trained into Gaussian splats (only once one is loaded, below) | basic, Khronos PBR Neutral tone mapping, splats drawn by Spark |
 
 Scenes flagged `basic` render with a plain `renderer.render` and bypass the
 composer. The post pipeline (§2) runs for the non-basic scenes (**Synthwave**,
-**Foggy Spotlight**, **IK+ Sunset**, **80s Bedroom**).
+**Foggy Spotlight**, **IK+ Sunset**, **Bedroom 1984**).
 
 Starry Plain also uses raw tone mapping and bakes its glow into its own
 shaders. Its Milky Way band depends only on the direction looked in, so the
@@ -358,17 +358,81 @@ is never moved:
   looks as it does on a phone. The choice is remembered, on unless turned off.
 - **Contact shadows.** `ao` turns on a half-resolution `GTAOPass`. A scene lists
   its see-through effects in `userData.noDepth` so the pass does not treat them
-  as surfaces. The viewer supports `dof` (a `BokehPass` focused on the orbit
-  target), but no scene uses it: it redraws the scene for its depth every
-  frame, and here its blur barely showed.
+  as surfaces. Bedroom 1984 focuses on the orbit target with a single
+  fullscreen draw before contact shadows. Both effects require the large model,
+  the desktop composer and a quality level with extras enabled.
 
-### The 80s Bedroom
+### Bedroom 1984
 
-The 80s Bedroom is built from a model file too: `public/models/bedroom.glb`,
+Bedroom 1984 is built from a model file too: `public/models/bedroom.glb`,
 modelled in Blender. The viewer places the C64 as in every scene, and the room
 is fitted around it (carpet 0.72 m below the model, `R * 1.04` world units per
 metre, the room 6 cm behind the model's centre so the monitor's cables lie on
 the desk). `vibes-scene-bedroom.js` loads it.
+
+Both model sizes join the carpet panels at the threshold on load and allow
+5 mm for the pile above the landing floor. Static room meshes keep their
+local transforms. Opaque surfaces draw in groups by shader features to
+reduce light uploads. Transparent surfaces keep their depth order.
+
+The Cycles bake combines soft shadows, light from the landing and window, and
+warm spill from the lamp. The upper seven eighths of `bedroom84_light.webp`
+(or `bedroom84_light_small.webp`) use the room's existing lightmap coordinates.
+At load time the viewer maps the curtains and duvet into the bottom strip
+using their weave coordinates. This keeps one 2048 or 1024 px lightmap.
+The matte desk has a separate contact shadow map. The desk lamp casts
+across the computer. A warm spotlight in the frosted ceiling dome replaces
+the lamp fill and uses a cached 512 px shadow map. The TV lights the
+back corner. Only the large model samples wood grain for surface relief.
+The contact map stores occlusion in red and varnish wear in alpha. The
+room lightmap includes light through the blinds, the landing spill and
+carpet wear. The listing, book cover, lamp switch, score slip, price
+sticker and disk labels share one print texture. The four movie posters
+and the corkboard share another. The open door carries a separate
+[Kraftwerk concert poster](https://eil.com/shop/moreinfo.asp?catalogid=827593)
+from Würzburg in 1981. All five posters share one batch of nail heads.
+The machine and bedroom GLBs stay intact.
+
+`vibes-bedroom-window.js` shapes both curtains around the suspension rings
+before assigning the cloth lightmap. The pole, rings, sill and slats share
+one mesh that replaces the pelmet. The original slats are removed from
+the corkboard batch. The small model uses fewer vertices for folds and rings.
+The window pane skips depth passes. On large models its shader estimates
+reflections from the view ray, room lights and the live CRT colour.
+
+`vibes-bedroom-props.js` combines the closed handheld, skateboard, wardrobe
+and pegs with the stereo in one draw. `vibes-bedroom-stereo.js` draws
+the tape windows, dial and speaker grilles into the same texture at load
+time. The [Sharp GF-777](https://www.thehenryford.org/collections/explore/artifact/494532)
+sets the dimensions. The drivers use revolved profiles and the cassette
+doors stand proud of the faceplate. `vibes-bedroom-floor.js` adds the disks,
+joysticks, toys and folded paper to this batch and its texture. The clothes use a separate curved mesh and a
+size-specific denim texture with an alpha cutout. `vibes-bedroom-tv.js`
+moves the television, aerial, player, bench and light to the back wall.
+The sunset and car are painted once. Only the road markings and scanner
+change when the powered TV refreshes its canvas.
+
+The large model meters the lamp and CRT by their projected positions and
+apparent sizes. The final grade eases the exposure, softens the frame
+edges and compresses highlights without another render pass. Small models
+and reduced quality bypass this treatment.
+
+`vibes-bedroom-details.js` bends the paper and bedding at load time. The
+clock checks local time once a second and uploads only changed minutes.
+The small room omits the dust, wax motion, curtain sway, headlight sweep and
+view-dependent lamp and blind reflections. The large room shares one time
+uniform for the motion, held still when the quality guard drops the accent
+lights. Reduced motion skips these animations. The plastic tint and glass
+reflections use temporary shader hooks on the viewer's materials. Detaching
+the room for AR suppresses them. Switching scenes restores the hooks.
+
+The VHS switch is available only in Bedroom 1984 with post-processing.
+The desktop and low-power renderers mix the tape signal in the final shader.
+Friday Night adds warm highlights at a 70% mix. Rental Copy uses a 40% mix
+with faded colour, dropouts and a rolling tracking band. Both sample the
+picture at seven points along a scanline and update noise at 25 Hz. The third
+press restores the standard grade. Switching scenes keeps the selected preset
+but disables the effect outside Bedroom 1984.
 
 - **Two builds.** `bedroom.glb` (~2.8 MB) and `bedroom_small.glb` (~1.2 MB,
   512 px textures, lighter cloth) follow **3D MODEL** like the C64 model does
@@ -393,21 +457,18 @@ the desk). `vibes-scene-bedroom.js` loads it.
   current scene on screen until the room is ready and then swaps whole.
   `LOADING SCENE…` appears only if that takes longer than 300 ms. Clicks while
   it loads step on to the next scene.
-- **Tags, not names or coordinates.** The scene reads glTF node extras (three's
+- **Scene tags.** The scene reads glTF node extras (three's
   `userData`) and never looks a node up by name, since joined meshes keep no
   names. Empty nodes tagged `extras.marker` (`room-origin`, `lamp`,
   `lamp-target`, `moon`, `moon-target`, `tv`, `clock`, `lava`, `beam-start`,
-  `beam-end`) place its real-time lights, so the layout lives only in the
-  model. `extras.tvScreen` marks the TV picture, and `extras.castShadow` or
+  `beam-end`) place its real-time lights. Bedroom 1984 also uses surface
+  colours and file-space bounds to isolate props inside joined meshes.
+  `extras.tvScreen` marks the TV picture, and `extras.castShadow` or
   `extras.receiveShadow` set to `false` opt a node and the meshes under it out
   of shadows.
-- **Baked bounce, live direct light.** Room surfaces carry a second UV set
-  (`uv1`) into one lightmap, `bedroom_light.webp` (or
-  `bedroom_light_small.webp`), holding Cycles' indirect diffuse light. The room
-  origin's `extras.lightmapScale` restores its range. Direct light stays
-  real-time, so the lamp, lava lamp, alarm clock, TV and moon flicker, move and
-  cast shadows. The TV's light sits below the desktop so the desk's top never
-  catches it.
+- **Baked bounce, live direct light.** The room uses one lightmap for
+  indirect light. The desk lamp, ceiling light and moon cast cached shadows.
+  The TV, alarm clock and lava lamp have short-range lights.
 - **Single-pass transparency.** Transparent double-sided materials (cassette
   cases, the smoked window) get `forceSinglePass`. three.js otherwise draws them
   in two passes by flipping `material.side`, which re-checks the shader program
@@ -436,7 +497,7 @@ sway shifts its shadow by a fraction of a texel per refresh.
 IK+ (water) and Synthwave (road mirror) refresh their offscreen reflection at
 30 Hz at full quality. On the first quality reduction IK+ caps the mirror
 at 512 px. It refreshes at 15 Hz once bloom is off and drops to 256 px on
-the final step. A resize invalidates the cached reflection. In 80s Bedroom
+the final step. A resize invalidates the cached reflection. In Bedroom 1984
 the final step hides the clock and lava lamp point lights while keeping their
 glowing surfaces and the live desk and screen lighting. On a low-power device IK+'s mirror is
 256 px and refreshes at 15 Hz (`waterMirror()`), and Synthwave paints its road
@@ -651,7 +712,7 @@ under `c64emu.vibesModel`, read fresh on each open.
   (`navigator.maxTouchPoints > 0` / `ontouchstart`), so phones and tablets get
   the light asset.
 
-The same choice, read through `wantsLargeModels()`, picks the 80s Bedroom's
+The same choice, read through `wantsLargeModels()`, picks Bedroom 1984’s
 room files (§5). The path is resolved against Vite's `BASE_URL` so it stays
 correct under a non-root deploy. `GLTFLoader` reports load progress into the
 overlay's `LOADING MODEL…` label.

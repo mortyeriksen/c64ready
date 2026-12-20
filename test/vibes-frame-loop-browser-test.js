@@ -84,6 +84,7 @@ try {
   } else {
     // The view is ready once the machine it paused for the opening runs again.
     await page.waitForFunction(() => window.modelViewer._modelLoaded && !window.modelViewer._busy, null, { timeout: 60000 });
+    expect(await page.locator('#model-viewer-overlay.scene-bedroom').isVisible(), 'a first visit opens Bedroom 1984');
     // What happens in each tick: machine frames (E) and view frames (V), in order.
     await page.evaluate(() => {
       const log = window.vibesLog = [];
@@ -95,11 +96,18 @@ try {
       const tick = () => { log.push('|'); requestAnimationFrame(tick); };
       requestAnimationFrame(tick);
     });
-    const sample = (ms) => page.evaluate(async (ms) => {
+    // Count display ticks, independently of the viewer. A software rasteriser
+    // can take several hundred milliseconds per frame under parallel load.
+    const sample = () => page.evaluate(async () => {
       const mv = window.modelViewer, log = window.vibesLog;
       log.length = 0;
       const uploads = mv._screenTex.version, draws = window.pageDraws;
-      await new Promise((r) => setTimeout(r, ms));
+      const start = performance.now();
+      let ticks = 0;
+      do {
+        await new Promise(requestAnimationFrame);
+        ticks++;
+      } while ((ticks < 6 || performance.now() - start < 500) && performance.now() - start < 10000);
       const frames = log.join('').split('|').slice(1, -1);   // whole display frames only
       return {
         display: frames.length,
@@ -110,12 +118,10 @@ try {
         uploads: mv._screenTex.version - uploads,
         pageDraws: window.pageDraws - draws,
       };
-    }, ms);
+    });
 
     // 1. One view frame per display frame, after that tick's machine frames.
-    // A software rasteriser draws the scene a few times a second, so the counts
-    // asked for are small.
-    const open = await sample(2000);
+    const open = await sample();
     expect(open.display > 3 && open.machine > 10, `the machine and the display ran (${JSON.stringify(open)})`);
     expect(Math.abs(open.view - open.display) <= 2, `the view draws once per display frame (${JSON.stringify(open)})`);
     expect(open.twice === 0, `never twice in one (${JSON.stringify(open)})`);
@@ -127,11 +133,11 @@ try {
     // The view covers the page, so PAUSE is pressed from script.
     const pause = () => page.evaluate(() => document.querySelector('#btn-pause').click());
     await pause();
-    const paused = await sample(1200);
+    const paused = await sample();
     expect(paused.machine === 0 && paused.view > 2, `paused, the view still draws (${JSON.stringify(paused)})`);
     expect(paused.uploads === 0, `and uploads nothing, the picture being the same (${JSON.stringify(paused)})`);
     await pause();
-    const resumed = await sample(1200);
+    const resumed = await sample();
     expect(resumed.uploads > 0, `running again, it uploads again (${JSON.stringify(resumed)})`);
     ok('the screen texture is uploaded only for a new picture');
 
@@ -201,7 +207,7 @@ try {
       let frames = 0;
       const update = mv._updateScreen;
       mv._updateScreen = function (time) { frames++; return update.call(this, time); };
-      await new Promise((r) => setTimeout(r, 1500));
+      for (let i = 0; i < 5; i++) await new Promise(requestAnimationFrame);
       const whileOpen = frames;
       mv.close();
       await new Promise((r) => setTimeout(r, 300));
@@ -214,11 +220,12 @@ try {
     ok('the view draws over a powered-off machine');
 
     // The view opened in a browser context of its own, machine off, as far as its GL being up.
-    const openView = async (options) => {
+    const openView = async (options, scene) => {
       const context = await browser.newContext({ reducedMotion: 'reduce', ...options });
       await context.addInitScript(() => {
         localStorage.setItem('c64emu.splashSeen', '1'); localStorage.setItem('c64emu.themePickerShown', '1'); localStorage.setItem('c64emu.achievementsPromoShown', '1'); localStorage.setItem('c64emu.pauseDemo', 'off');
       });
+      if (scene) await context.addInitScript(name => localStorage.setItem('c64emu.modelViewerScene', name), scene);
       const p = await context.newPage();
       p.on('pageerror', (e) => errors.push(e.message));
       await p.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'networkidle' });
@@ -234,7 +241,7 @@ try {
 
     // 7. The pixel budget and the guard, on displays with two device pixels a pixel.
     {
-      const { context, p } = await openView({ viewport: { width: 1000, height: 700 }, deviceScaleFactor: 2 });
+      const { context, p } = await openView({ viewport: { width: 1000, height: 700 }, deviceScaleFactor: 2 }, 'Synthwave');
       const small = await size(p);
       expect(small.ratio === 2 && small.pixels === 2000 * 1400, `a window inside the budget draws at the display's ratio (${JSON.stringify(small)})`);
       expect(small.passes.includes('SMAAPass') && small.passes.includes('OutputPass'), `a computer keeps the full pipeline (${small.passes})`);
@@ -263,17 +270,17 @@ try {
       await p.waitForFunction(() => window.modelViewer._modelLoaded && !window.modelViewer._busy, null, { timeout: 60000 });
       const room = await p.evaluate(async () => {
         const mv = window.modelViewer;
-        await mv.showScene(4);
+        await mv.showScene(0);
         await mv._sceneBuilt;
         const group = mv._sceneGroup, u = group.userData, visible = [];
         group.traverseVisible(o => { if (o.isLight) visible.push(o); });
         return {
-          keyLights: [u.realLamp, u.realBounce, u.realTv].every(light => visible.includes(light)),
-          points: visible.filter(light => light.isPointLight).length,
+          keyLights: [u.realLamp, u.ceilingLight, u.realTv, u.crtGlow].every(light => visible.includes(light)),
+          accentsOff: !u.accentLights.visible && u.accentLights.children.every(light => !visible.includes(light)),
         };
       });
-      expect(room.keyLights, 'the Bedroom keeps desk and TV lighting after a quality drop');
-      expect(room.points === 2, `loading the room keeps the clock and lava fills disabled (${room.points} point lights)`);
+      expect(room.keyLights, 'the Bedroom keeps desk, ceiling, TV and CRT lighting after a quality drop');
+      expect(room.accentsOff, 'loading the room keeps the clock and lava fills disabled');
       ok('the Bedroom respects reduced quality across a scene change');
       await p.evaluate(() => window.modelViewer.close());
       await context.close();

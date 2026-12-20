@@ -2,6 +2,7 @@
 // the left menu has no room, so every guide page carries a menu in the top bar
 // with all guide pages and their chapters, the current page selected.
 import fs from 'fs';
+import sharp from 'sharp';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { renderGuideJump, renderDocPage, renderIndex } from '../tools/build-docs.mjs';
@@ -10,13 +11,30 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let failures = 0;
 function expect(cond, msg) { if (!cond) { failures++; console.log(`FAIL - ${msg}`); } }
 
-const PAGES = ['USER-GUIDE', 'GUIDE-INTERFACE', 'GUIDE-MONITOR', 'GUIDE-MEDIA', 'GUIDE-INPUT', 'GUIDE-LOOKS', 'GUIDE-ACHIEVEMENTS', 'GUIDE-OPTIONS', 'GUIDE-CLI'];
+const PAGES = ['USER-GUIDE', 'GUIDE-INTERFACE', 'GUIDE-MONITOR', 'GUIDE-MEDIA', 'GUIDE-INPUT', 'GUIDE-THEMES', 'GUIDE-RECORDING', 'GUIDE-VIRTUAL-BREADBIN', 'GUIDE-ACHIEVEMENTS', 'GUIDE-OPTIONS', 'GUIDE-CLI'];
 const tocs = new Map(PAGES.map((n) => [n, [
   { level: 2, id: 'topics', text: 'Topics' },
   { level: 2, id: `${n.toLowerCase()}-a`, text: `${n} chapter <A>` },
   { level: 3, id: `${n.toLowerCase()}-b`, text: `${n} section` },
 ]]));
 const html = renderGuideJump('GUIDE-MEDIA', tocs);
+
+const breadbin = fs.readFileSync(path.join(root, 'docs/GUIDE-VIRTUAL-BREADBIN.md'), 'utf8');
+const galleryImages = id => {
+  const body = breadbin.split(`<!-- gallery ${id} -->`)[1]?.split('<!-- /gallery -->')[0] ?? '';
+  return [...body.matchAll(/\]\(\/guide\/([\w-]+\.webp)\)/g)].map(match => match[1]);
+};
+const scenes = galleryImages('scenes');
+const tour = galleryImages('bedroom-1984');
+const slugs = ['bedroom-1984', 'synthwave', 'starry-plain', 'foggy-spotlight', 'ikplus'];
+expect(scenes.join() === slugs.map(slug => `retro-vibes-scene-${slug}.webp`).join(), 'one shot per scene in viewer order');
+expect(tour.length === 20, 'the Bedroom 1984 tour has 20 photos');
+expect(tour.at(-1) === 'bedroom-1984-room.webp', 'the tour ends with the room overview');
+expect(new Set(tour).size === tour.length, 'each bedroom slide shows a different view');
+for (const name of [...scenes, ...tour]) {
+  const { width, height } = await sharp(path.join(root, 'public/guide', name)).metadata();
+  expect(width / height === 1.6, `${name}: one 16:10 view per slide`);
+}
 
 expect((html.match(/<optgroup /g) || []).length === PAGES.length, 'one group per guide page, the overview included');
 for (const n of PAGES) {

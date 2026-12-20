@@ -4,20 +4,29 @@
 // Guide went when it was split into topic pages: old id on user-guide.html →
 // new page and id. The hub's redirect script (tools/build-docs.mjs) sends old
 // links on with it; test/docs-links-spec-test.js checks every target exists.
+export const LOOKS_GUIDE_ANCHORS = {
+  'looks-and-virtual-breadbin': 'guide-themes.html#themes',
+  'looks': 'guide-themes.html#themes',
+  'themes': 'guide-themes.html#themes',
+  'recording': 'guide-recording.html#recording',
+  'retro-vibes': 'guide-virtual-breadbin.html#virtual-breadbin',
+  'virtual-breadbin': 'guide-virtual-breadbin.html#virtual-breadbin',
+  'scenes': 'guide-virtual-breadbin.html#scenes',
+  'bedroom-1984': 'guide-virtual-breadbin.html#bedroom-1984',
+  'retro-vibes-in-ar': 'guide-virtual-breadbin.html#virtual-breadbin-in-ar',
+  'virtual-breadbin-in-ar': 'guide-virtual-breadbin.html#virtual-breadbin-in-ar',
+};
+
 export const USER_GUIDE_ANCHORS = {
   'header': 'guide-interface.html#header',
   'display': 'guide-interface.html#display',
-  'themes': 'guide-looks.html#themes',
   'rearranging-the-interface': 'guide-interface.html#rearranging-the-interface',
   'rearranging': 'guide-interface.html#rearranging',
   'hiding': 'guide-interface.html#hiding',
   'adding-one-back': 'guide-interface.html#adding-one-back',
   'status': 'guide-interface.html#status',
   'controls': 'guide-interface.html#controls',
-  'retro-vibes': 'guide-looks.html#virtual-breadbin',
-  'virtual-breadbin': 'guide-looks.html#virtual-breadbin',
-  'scenes': 'guide-looks.html#scenes',
-  'recording': 'guide-looks.html#recording',
+  ...LOOKS_GUIDE_ANCHORS,
   'media-load': 'guide-media.html#media-load',
   'save-states-dialog': 'guide-media.html#save-states-dialog',
   'library-dialog': 'guide-media.html#library-dialog',

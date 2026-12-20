@@ -27,6 +27,10 @@ Windows and Linux), opens a window with five tabs:
 | **GAMES** | Every game with achievements. |
 | **ACCOUNT** | Signing in, your passkeys and your recovery code. |
 
+During [Autopilot](GUIDE-INTERFACE.md#autopilot), **GAME** shows who is
+playing. Trophies and high scores stay off until reset, even if you take
+over. Chat and sharing remain available.
+
 On a desktop the window floats over the running game: drag it by its title
 bar, resize it from its edges, and it opens where you left it. The dock button
 docks it on the right, full height, beside the app. In fullscreen it always
@@ -92,7 +96,7 @@ points. A new best is stamped **BEST**. A new first place, or the unlock that
 completes a game, turns the toast to gold.
 
 Options ▸ Other ▸ **TOAST** places them on the screen, top center by default.
-In [Virtual Breadbin](GUIDE-LOOKS.md#virtual-breadbin) its toast button lets you drag one
+In [Virtual Breadbin](GUIDE-VIRTUAL-BREADBIN.md) its toast button lets you drag one
 anywhere and resize it. The browser remembers both.
 
 ![IK+ Sunset in Virtual Breadbin with Commando Arcade in play on the TV, and a new first place toast at the top: turned to gold with a crown, stamped #1, PETSCII hearts, diamonds, spades and stars showering from it.](/guide/vibes-toast.webp)
@@ -101,7 +105,7 @@ anywhere and resize it. The browser remembers both.
 
 ### Trophies in Virtual Breadbin
 
-While a game with achievements is loaded, [Virtual Breadbin](GUIDE-LOOKS.md#virtual-breadbin)
+While a game with achievements is loaded, [Virtual Breadbin](GUIDE-VIRTUAL-BREADBIN.md)
 shows a trophy HUD: a slot per achievement and the next player to pass, on
 a running speedrun when there is one. Its trophy button shows and hides it.
 
@@ -295,8 +299,10 @@ you close the window. Open **CHAT** to clear the count.
 
 ### Share a game
 
-Sign in and open **CHAT**. Invite only people you trust. A direct connection
-can reveal your public IP addresses to each other.
+Sign in and open **CHAT**. By default, connecting can reveal your public IP
+to the other player even when the stream later shows **RELAY**.
+Either player can choose **Relay only** before connecting to keep their IP
+private from the other player. If the relay is unavailable, the call stops.
 
 1. Power on your C64 and choose **SHARE GAME**. Pick up to four signed-in
    viewers. You can include SID sound even when your speakers are muted.
@@ -331,7 +337,7 @@ accept, WebRTC sends compressed video and optional SID sound. The viewer
 and the host's **MANAGE** list show the route when the browser reports it.
 
 - **DIRECT** means the browsers connect to each other. Cloudflare STUN helps find a route.
-- **RELAY** means Cloudflare TURN forwards the encrypted stream when needed.
+- **RELAY** means Cloudflare TURN forwards the encrypted stream.
 
 Players don't need a Cloudflare account. If playback stutters, try fewer viewers.
 
@@ -429,8 +435,8 @@ that address has to wait an hour.
 
 With [video sharing](#how-video-sharing-works), each viewer receives your
 C64 picture, including game notifications, and optional SID sound.
-Chat, menus and account controls stay out of the video. Each direct connection can reveal the
-host's and viewer's public IP addresses to each other. The viewer's browser
+Chat, menus and account controls stay out of the video. Choose **Relay only**
+to hide your public IP from the other player. The viewer's browser
 keeps recent frames in memory until the session ends. Your desktop,
 microphone, game files and save states stay private.
 

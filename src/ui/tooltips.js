@@ -28,6 +28,8 @@ document.body.appendChild(tip);
 let anchor = null;      // the control the bubble belongs to, once shown
 let pending = null;     // the one being waited on, so crossing its own children
 let timer = 0;          //   does not restart the dwell
+let activated = false;
+let dismissOnClick = false;
 
 // `title` is also the accessible name of an element that has no other, so keep
 // one for those (icon-only buttons, the LEDs) as we take the attribute away.
@@ -61,6 +63,7 @@ new MutationObserver(records => {
 function hide() {
   clearTimeout(timer);
   timer = 0;
+  activated = false;
   anchor = pending = null;
   tip.hidden = true;
 }
@@ -103,6 +106,7 @@ document.addEventListener('pointerover', e => {
   const el = tipFor(e.target);
   if (!el || el === pending) return;
   pending = el;
+  if (el.hasAttribute('data-tip-button')) { show(el); return; }
   timer = setTimeout(() => show(el), SHOW_MS);
 }, true);
 
@@ -113,7 +117,22 @@ document.addEventListener('pointerout', e => {
   hide();
 }, true);
 
-document.addEventListener('pointerdown', hide, true);
+// Explicit help buttons also work on touchscreens, where there is no hover.
+document.addEventListener('pointerdown', e => {
+  dismissOnClick = activated && anchor?.contains(e.target);
+  hide();
+}, true);
+// Run after pointer activation has returned focus to the emulator.
+document.addEventListener('click', e => {
+  const el = tipFor(e.target);
+  if (!el?.hasAttribute('data-tip-button')) return;
+  const close = e.detail ? dismissOnClick : activated && anchor === el;
+  hide();
+  if (!close) {
+    show(el);
+    activated = true;
+  }
+});
 window.addEventListener('blur', hide);
 window.addEventListener('scroll', hide, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') hide(); }, true);

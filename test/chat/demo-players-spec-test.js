@@ -58,10 +58,12 @@ const boards = all('SELECT game_id, id, lower_is_better FROM leaderboards');
   const notLate = two.filter((b) => all('SELECT e.user_id FROM lb_entries e JOIN demo_players d ON d.user_id = e.user_id WHERE e.game_id = ? AND e.leaderboard_id = ?', b.game_id, b.id)
     .some((e) => !lateTrophies(e.user_id, b.game_id)));
   expect(two.length >= 5 && !notLate.length, `the boards with two are those whose result needs late-game trophies (${two.length} boards, ${notLate.map((b) => `${b.game_id}/${b.id}`).join(', ') || 'each poster has one'})`);
-  for (const [game, board, n] of [['ultima-iv', 1, 2], ['prince-of-persia', 1, 2], ['commando', 2, 5], ['exploding-fist', 1, 5]]) {
+  for (const [game, board, n] of [['ultima-iv', 1, 2], ['prince-of-persia', 1, 2], ['commando', 2, 5], ['exploding-fist', 1, 5], ['hero', 1, 5]]) {
     const got = counts[boards.findIndex((b) => b.game_id === game && b.id === board)];
     expect(got === n, `${game} board ${board} has ${n} demo scores (got ${got})`);
   }
+  const hero = all("SELECT value FROM lb_entries e JOIN demo_players d ON d.user_id = e.user_id WHERE e.game_id = 'hero'");
+  expect(hero.every(e => e.value > 0 && e.value < 10000), 'H.E.R.O. demo scores stay below the first score trophy');
   const flagged = one('SELECT (SELECT COUNT(*) FROM unlocks WHERE flag IS NOT NULL OR hardcore = 0) + (SELECT COUNT(*) FROM lb_entries WHERE flag IS NOT NULL OR hardcore = 0) AS n').n;
   expect(flagged === 0, `nothing flagged or softcore (${flagged})`);
   const games = one('SELECT COUNT(DISTINCT game_id) AS n FROM achievements').n, played = one('SELECT COUNT(DISTINCT game_id) AS n FROM unlocks u JOIN demo_players d ON d.user_id = u.user_id').n;

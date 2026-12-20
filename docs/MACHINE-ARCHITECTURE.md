@@ -368,6 +368,10 @@ tooling under `c64.debug`. No UI code holds a chip object or runs inside the
 cycle loop. `test/machine-facade-spec-test.js` fails if a UI module reaches
 past the facade.
 
+Autopilot receives only `readRamByte(address)`, a stable function per machine.
+It reads physical RAM under ROM and I/O without bus side effects. The input
+module applies the returned joystick and keyboard actions through the facade.
+
 ### Monitor inspection and capture
 
 The facade keeps read-only snapshots of the current state apart from recorded

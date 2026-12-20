@@ -9,11 +9,12 @@
 //   2. Both shaders run one and the same grade.
 //   3. LeanComposer draws the scene into its target, then the canvas, and
 //      nothing else. Its target is multisampled and sized by the pixel ratio.
+//   4. Focus reads the current scene's colour and depth in a single draw.
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { OutputShader } from 'three/examples/jsm/shaders/OutputShader.js';
-import { GradeShader, GRADE_BODY, OutputGradePass, LeanComposer } from '../src/vibes/vibes-grade.js';
+import { FocusPass, GradeShader, GRADE_BODY, OutputGradePass, LeanComposer } from '../src/vibes/vibes-grade.js';
 
 // A renderer that records what it is asked to draw, and into what.
 function recorder() {
@@ -60,6 +61,10 @@ function recorder() {
   for (const name of Object.keys(GradeShader.uniforms)) {
     assert.ok(name in merged.uniforms, `the merged pass takes the grade's ${name}`);
   }
+  for (const shader of [GradeShader, merged]) {
+    assert.equal(shader.uniforms.uVhs.value, 0, 'the picture starts with no tape signal');
+    assert.equal(shader.uniforms.uRental.value, false, 'rental tracking noise starts off');
+  }
   merged.uniforms.uSplitShadow.value.set(0.5, 0.5, 0.5);
   assert.deepEqual(GradeShader.uniforms.uSplitShadow.value.toArray(), [1, 1, 1], 'each pass owns its uniform values');
   console.log('ok  - test 2: the grade pass and the merged pass share one grade');
@@ -98,4 +103,26 @@ function recorder() {
   console.log('ok  - test 3: LeanComposer draws the scene once and the canvas once');
 }
 
-console.log('\nok - Virtual Breadbin grade: 3 checks');
+// ── 4. Reuse the scene depth for focus ──────────────────────────────────────
+{
+  const r = recorder(), camera = new THREE.PerspectiveCamera();
+  const focus = new FocusPass(camera);
+  const a = new THREE.WebGLRenderTarget(800, 600, { depthTexture: new THREE.DepthTexture(800, 600) });
+  const b = a.clone();
+  assert.equal(focus.material.defines.DEPTH_PACKING, 0, 'focus reads native depth');
+  for (const [read, write] of [[a, b], [b, a]]) {
+    camera.aspect += .25;
+    focus.render(r, write, read);
+    assert.equal(focus.uniforms.tDepth.value, read.depthTexture, 'depth follows the current scene buffer');
+    assert.equal(focus.uniforms.tColor.value, read.texture, 'colour comes from the same frame as depth');
+    assert.equal(focus.uniforms.aspect.value, camera.aspect, 'focus follows the camera on resize');
+    assert.equal(r.draws.length, 1, 'focus needs only the fullscreen composite');
+    assert.equal(r.draws.pop().target, write, 'the composite writes to the opposite buffer');
+  }
+  focus.dispose();
+  a.dispose();
+  b.dispose();
+  console.log('ok  - test 4: focus follows the scene buffer without redrawing geometry');
+}
+
+console.log('\nok - Virtual Breadbin grade: 4 checks');

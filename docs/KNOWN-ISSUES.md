@@ -19,6 +19,12 @@ Found something broken? Note the demo and where it breaks, and
 
 ## Demos & games in general
 
+- **Autopilot** can get stuck in Commando Arcade or miss a jump in
+  The Last Ninja. Press **STOP** to take over.
+- **Maniac Mansion**, **Zak McKracken** and **Ghosts 'n Goblins Arcade**
+  need a fresh start from **Supported games**. Autopilot cannot resume
+  these routes after a takeover or from a saved game.
+
 - On **slower phones and tablets**, the heaviest demos may drop visible frames
   or slow down.
 

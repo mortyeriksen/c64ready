@@ -11,7 +11,7 @@ import path from 'path';
 import { execSync } from 'child_process';
 import { fileURLToPath } from 'url';
 import { marked } from 'marked';
-import { USER_GUIDE_ANCHORS, CHAT_GUIDE_ANCHORS } from '../tools/user-guide-anchors.mjs';
+import { USER_GUIDE_ANCHORS, CHAT_GUIDE_ANCHORS, LOOKS_GUIDE_ANCHORS } from '../tools/user-guide-anchors.mjs';
 import { DOCS_PAGE_REDIRECTS } from '../tools/docs-paths.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -37,14 +37,14 @@ const expect = (cond, msg) => { checked++; if (!cond) { failures++; console.log(
 const redirects = USER_GUIDE_ANCHORS;
 const guide = path.join(root, 'docs/USER-GUIDE.md');
 for (const [doc, bookmark, heading] of [
-  ['GUIDE-LOOKS', 'retro-vibes', 'virtual-breadbin'],
-  ['GUIDE-LOOKS', 'retro-vibes-in-ar', 'virtual-breadbin-in-ar'],
+  ['GUIDE-VIRTUAL-BREADBIN', 'retro-vibes', 'virtual-breadbin'],
+  ['GUIDE-VIRTUAL-BREADBIN', 'retro-vibes-in-ar', 'virtual-breadbin-in-ar'],
   ['GUIDE-ACHIEVEMENTS', 'trophies-in-retro-vibes', 'trophies-in-virtual-breadbin'],
   ['ABOUT', 'retro-vibes', 'virtual-breadbin'],
 ]) {
   const file = path.join(root, 'docs', doc + '.md');
   const html = marked.parse(fs.readFileSync(file, 'utf8'));
-  const next = html.match(new RegExp(`id="${bookmark}"></div>\\s*<h[23]>([^<]+)`));
+  const next = html.match(new RegExp(`id="${bookmark}"></div>\\s*<h[123]>([^<]+)`));
   expect(next && slug(next[1]) === heading, `${doc}: #${bookmark} reaches #${heading}`);
 }
 
@@ -65,7 +65,8 @@ for (const rel of files) {
     }
     if (ref) expect(fs.existsSync(dest), `${rel}: ${target} names a file that exists`);
     if (!hash || !fs.existsSync(dest)) continue;
-    const ok = ids(dest).has(hash) || (dest === guide && redirects[hash]);
+    const ok = ids(dest).has(hash) || (dest === guide && redirects[hash]) ||
+      (ref === 'GUIDE-LOOKS.md' && LOOKS_GUIDE_ANCHORS[hash]);
     expect(ok, `${rel}: ${target} names a heading in ${path.relative(root, dest)}${dest === guide ? ' or one the hub redirects' : ''}`);
   }
 }

@@ -19,7 +19,8 @@ see the [Getting Started](GETTING-STARTED.md) guide.
 - **Works on a modern smart phone**: the full emulator runs in a mobile
   browser, sized to fit the screen.
 - **Installable Progressive Web App**: "Add to Home Screen" from your browser
-  to run it like a native app.
+  to run it like a native app. Supported desktop browsers also offer
+  **Open With** for D64, CRT, TAP and PRG files.
 - **Works offline**: after the first load, the app (and its docs) run without a
   network connection.
 - **Mobile touch keyboard**: tap the screen to summon your device's keyboard
@@ -269,7 +270,7 @@ Each of the two ports is assignable independently, with a **SWAP PORTS** button:
 - **Themes**: eight built in (Classic, GEOS, Breadbin, Phosphor, Out Run,
   Commando, Art Deco, Lookout Point), plus your own as a file of colours and an
   optional, twinkling page pattern, for dark mode, light mode or both. Export
-  any theme to start from (see [Themes](GUIDE-LOOKS.md#themes)). A visual
+  any theme to start from (see [Themes](GUIDE-THEMES.md)). A visual
   picker appears once ROMs are loaded and opens from Options. Preview light
   and dark colours, including **LOAD ANY**, before choosing a theme. The docs
   follow your theme.
@@ -343,7 +344,8 @@ Each of the two ports is assignable independently, with a **SWAP PORTS** button:
 - **[Share game](GUIDE-ACHIEVEMENTS.md#share-a-game)** lets you invite up to four
   signed-in players to watch your game with trophies, scores and optional
   SID sound. Each viewer can watch fullscreen, inspect recent frames and
-  return to live play independently.
+  return to live play independently. Either player can choose **Relay only**
+  to hide their IP address from the other player.
 - **Games in messages**: type @ to mention a game with achievements. It shows
   as a link to the game's page.
 - **Moderated by the members**: a majority vote removes someone for an hour,
@@ -354,9 +356,9 @@ Each of the two ports is assignable independently, with a **SWAP PORTS** button:
 ## Extras & conveniences
 
 - **Virtual Breadbin 3D viewer**: the C64 in a full-screen 3D scene, its monitor
-  showing the live picture, in five scenes you can switch between. Open it with
+  showing the live picture, in five scenes including [Bedroom 1984](GUIDE-VIRTUAL-BREADBIN.md#bedroom-1984). Open it with
   **VIRTUAL BREADBIN** or **BREADBIN** in Controls. **Cmd/Ctrl+Shift+X** opens Studio mode for clean
-  screenshots and video. See [Virtual Breadbin](GUIDE-LOOKS.md#virtual-breadbin).
+  screenshots and video. See [Virtual Breadbin](GUIDE-VIRTUAL-BREADBIN.md).
 - **VR (WebXR), experimental**: with a headset, the 3D viewer offers
   **🥽 Enter VR**, the scene in stereo with head tracking. Its limits are in
   [Known Issues](KNOWN-ISSUES.md#vr-webxr-experimental).
@@ -366,10 +368,12 @@ Each of the two ports is assignable independently, with a **SWAP PORTS** button:
   and turn it by touch or controller, and play with the touch joystick or the
   headset's controllers. A Quest remembers where it stood. Its limits are in
   [Known Issues](KNOWN-ISSUES.md#ar-webxr-experimental).
+- **[Autopilot](GUIDE-INTERFACE.md#autopilot)** plays seven games through
+  joystick port 2. Watch in either view and take over at any time.
 - **Record to MP4**: **● RECORD** in Controls captures everything on screen,
   fullscreen and Virtual Breadbin included, with the emulator's own sound, as
   `c64ready-<date>.mp4`. Browser support and the size setting are in the
-  [user guide](GUIDE-LOOKS.md#recording).
+  [user guide](GUIDE-RECORDING.md).
 - **Rearrangeable side panel**: drag the control cards into the order and
   columns you like, and hide the ones you never use. The browser remembers it,
   the handles work from the keyboard too, and **Options ▸ Display** resets it

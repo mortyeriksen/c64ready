@@ -14,6 +14,8 @@
 // file reports a SKIP. Only the live picture and sound checks need local ROMs.
 
 import net from 'node:net';
+import http from 'node:http';
+import { createChatServer } from '../../server/chat.mjs';
 import { fileURLToPath } from 'node:url';
 import { readAsset } from '../external-assets.js';
 import { PROTOCOL } from '../../server/protocol.mjs';
@@ -298,6 +300,23 @@ try {
   expect(await desktop.locator('.chat-msg', { hasText: 'still there?' }).count() === 1, 'and showing them brings the messages back');
   ok('a member can be hidden, voted out or reported');
 
+  const privateIce = await desktop.evaluate(async () => {
+    const { gamePeer } = await import('/src/chat/game-peer.js');
+    const capture = document.createElement('canvas').captureStream();
+    const result = { sent: false };
+    const pc = gamePeer({
+      capture, relayOnly: true,
+      turn: { urls: ['turn:127.0.0.1:1?transport=udp'], username: 'test', credential: 'test' },
+      signal() { result.sent = true; },
+      onFailure(reason) { result.reason = reason; },
+    });
+    try { await pc.offer(); }
+    finally { pc.close(); capture.getTracks().forEach(t => t.stop()); }
+    return result;
+  });
+  expect(!privateIce.sent && privateIce.reason === 'privacy', 'without relay candidates a private browser sends no description');
+  ok('relay-only ICE cannot fall back to a local connection');
+
   if (Object.keys(roms).length === 3) {
     await desktop.locator('.chat-room-bar .btn').first().click();
     await desktop.locator('#btn-power').evaluate(el => el.click());
@@ -309,7 +328,22 @@ try {
     };
     await invite();
     expect(!await phone.locator('.share-picture video').count(), 'the viewer sees no stream before accepting');
+    expect((await phone.locator('.game-share').innerText()).includes('even if RELAY'), 'the viewer sees the IP warning before acceptance');
     await phone.getByRole('button', { name: 'Decline invitation' }).click();
+    await desktop.click('.chat-share');
+    expect((await desktop.locator('.share-dialog').innerText()).includes('even if RELAY'), 'the host sees the IP warning before inviting');
+    await desktop.locator('.share-privacy input').check();
+    await desktop.getByRole('button', { name: 'Send invite' }).click();
+    const protect = phone.locator('.game-share .share-privacy input');
+    await protect.waitFor();
+    expect(await protect.isChecked() && await protect.isDisabled(), 'a viewer cannot disable the host’s relay requirement');
+    await phone.getByRole('button', { name: 'Watch live' }).click();
+    for (const p of [desktop, phone]) await p.locator('.game-share', { hasText: 'Relay-only sharing is unavailable' }).waitFor({ timeout: 5000 });
+    await invite();
+    await protect.check();
+    await phone.getByRole('button', { name: 'Watch live' }).click();
+    for (const p of [desktop, phone]) await p.locator('.game-share', { hasText: 'Relay-only sharing is unavailable' }).waitFor({ timeout: 5000 });
+    ok('either player can require a relay and a missing provider prevents sharing');
     await invite();
     // Simulate a phone that receives tracks without notifying the app of
     // the state change and requires a gesture for inline playback.
@@ -555,6 +589,69 @@ try {
     await Promise.all(viewers.map(v => v.locator('.share-picture').waitFor({ state: 'detached', timeout: 5000 })));
     expect(await host.evaluate(() => !window.captures[0].active), 'stop all releases the shared capture');
     ok('four dev viewers can accept, leave, rejoin and stop independently');
+
+    // Exercise handover with real loopback WebRTC and a simulated provider.
+    // No route stats means the server must keep the fallback alive.
+    let now = Date.now(), issued = 0;
+    const revoked = new Set(), users = new Map();
+    const chat = createChatServer({
+      manualClock: true, now: () => now, allowLoopback: true,
+      authenticate(token) {
+        if (!token?.startsWith('dev-player:')) return null;
+        if (!users.has(token)) users.set(token, { id: -1 - users.size, name: 'Player ' + (users.size + 1) });
+        return users.get(token);
+      },
+      turn: {
+        async issue() { return { username: String(++issued), credential: 'test', urls: ['turn:127.0.0.1:1'] }; },
+        async revoke(name) { revoked.add(name); },
+      },
+    });
+    const endpoint = http.createServer();
+    endpoint.on('upgrade', (req, sock, head) => chat.handleUpgrade(req, sock, head));
+    await new Promise(resolve => endpoint.listen(0, '127.0.0.1', resolve));
+    try {
+      for (const page of [host, viewer]) {
+        await page.addInitScript(port => {
+          window.WebSocket = class extends WebSocket {
+            constructor(url, protocols) {
+              super(String(url).endsWith('/chat') ? 'ws://127.0.0.1:' + port + '/chat' : url, protocols);
+            }
+          };
+          window.RTCPeerConnection = class extends RTCPeerConnection {
+            constructor(config) { super({ ...config, iceServers: [] }); }
+            async getStats() { return new Map(); }
+          };
+        }, endpoint.address().port);
+        await openApp(page);
+        await enterDevChat(page);
+      }
+      await host.locator('#btn-power').evaluate(el => el.click());
+      await host.waitForSelector('body.powered-on');
+      await host.click('.chat-share');
+      await host.getByRole('button', { name: 'Send invite' }).click();
+      await viewer.getByRole('button', { name: 'Watch live' }).click();
+      await ready(viewer);
+      const video = viewer.locator('.share-picture video');
+      const initial = await video.evaluate(v => v.srcObject.id);
+      await host.locator('.game-share', { hasText: '1 watching' }).waitFor();
+      now += 25 * 60_000;
+      const timer = setInterval(() => chat.tick(), 100);
+      try {
+        await viewer.waitForFunction(id => {
+          const v = document.querySelector('.share-picture video');
+          return v?.srcObject && v.srcObject.id !== id && v.videoWidth && !v.paused;
+        }, initial, { timeout: 12_000 });
+      } finally { clearInterval(timer); }
+      expect(issued === 4 && revoked.has('1') && revoked.has('2'), 'both peers renew and retire their previous credentials');
+      expect(await video.evaluate(v => v.srcObject.getAudioTracks()[0]?.readyState === 'live'), 'renewal keeps SID sound');
+      await viewer.getByRole('button', { name: 'Leave stream' }).click();
+      await host.locator('.chat-share').waitFor({ state: 'visible' });
+      expect(revoked.size === 4, 'leaving revokes both replacement credentials');
+      ok('a live game renews its connection without another invitation');
+    } finally {
+      chat.close();
+      endpoint.close();
+    }
   } else console.log('ok  - dev game sharing # SKIP local C64 ROMs unavailable');
   await guests.close();
 

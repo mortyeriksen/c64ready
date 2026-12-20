@@ -56,9 +56,9 @@ const HERO = (() => {
 const LOGO = { src: '/logos/c64ready-logo-tagline.png', width: '53%', top: '2.4%', right: '0.9%' };
 
 // Virtual Breadbin scene, by name (src/vibes/retrovibes.js SCENES): Synthwave, Starry
-// Plain, Foggy Spotlight, IK+ Sunset or 80s Bedroom. Per-shot `scene` overrides
+// Plain, Foggy Spotlight, IK+ Sunset or Bedroom 1984. Per-shot `scene` overrides
 // it, and `fog: false` turns Foggy Spotlight's smoke off.
-const SCENE = process.env.SCENE ?? '80s Bedroom';
+const SCENE = process.env.SCENE ?? 'Bedroom 1984';
 
 // name → { out, width, height, scale, vibes, hero?, logo?, scene?, fog?, suffix?, webp?, bare? }
 // Widths/heights are the CSS pixels that, at the given scale, reproduce each
@@ -190,7 +190,7 @@ for (const [name, s] of Object.entries(SHOTS)) {
   await page.mouse.move(0, 0);
   const base = path.join(ROOT, `public/${s.out}${s.suffix ?? SUFFIX}`);
   fs.mkdirSync(path.dirname(base), { recursive: true });
-  // The 80s Bedroom (two 2048² shadow maps + bloom) renders a frame slowly
+  // Bedroom 1984 (cached shadow maps + bloom) renders a frame slowly
   // enough under software WebGL that the 30s default can expire mid-capture.
   const png = await page.screenshot({ timeout: 180000 });
   let rel, kb, size;

@@ -29,7 +29,7 @@ precache(self.__WB_MANIFEST);
 // GLBs, and the guide screenshots the docs embed. Versioned so bumping a suffix
 // drops stale copies on activate.
 const MODEL_CACHE = 'c64emu-models-v4';
-const GUIDE_CACHE = 'c64emu-guide-v9';
+const GUIDE_CACHE = 'c64emu-guide-v10';
 const RUNTIME_CACHES = [MODEL_CACHE, GUIDE_CACHE];
 
 // Network-only analytics markers (empty pages in public/, beacons in main.js).
@@ -145,7 +145,7 @@ self.addEventListener('fetch', (event) => {
   // serve every later open (and offline) from cache with no re-download. Only a
   // complete 200 is cached (never an opaque/partial/errored response). CORP is
   // re-applied on serve so the model stays embeddable under COEP require-corp.
-  // Everything under /models/ (the GLBs, the 80s Bedroom's lightmaps, Spotlight
+  // Everything under /models/ (the GLBs, Bedroom 1984 lightmaps, Spotlight
   // Real's light probes) goes in this bucket. NOTE: the filenames are
   // unversioned — if one is ever replaced, bump MODEL_CACHE below so clients
   // drop the stale copy.

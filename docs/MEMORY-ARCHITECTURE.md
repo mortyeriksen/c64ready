@@ -237,6 +237,9 @@ latch instead of returning a fixed value. `_openBusRead` returns the latch.
 The CIA1 joystick integration also lives here: `_readCIA1` ANDs `joyPort2` into
 `$DC00` and `joyPort1` into `$DC01` (both ports also carry the keyboard matrix,
 so joystick bits AND in).
+The keyboard works in both directions. A low output on PB selects a row
+for a reverse scan. Pressed keys in that row pull the corresponding PA
+inputs low. Both reads and predecode use the same pin values.
 
 ---
 
