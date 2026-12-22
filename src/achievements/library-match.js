@@ -9,6 +9,7 @@
 import { libList, libLoad, libSave, MAX_ENTRIES, MAX_TOTAL_BYTES } from '../media/library.js';
 
 const HASHED = new Set(['prg', 'd64', 'd71', 'd81', 'g64', 'crt', 'tap', 't64']);
+export const isHashedType = type => HASHED.has(type);
 const SMALL = new Set(['the', 'a', 'an', 'of', 'and']);
 const known = new Map();   // an entry (its id, when saved and size) → its hash, or null
 
@@ -92,7 +93,7 @@ export async function libraryIndex(games, hashOf, lib = { list: libList, load: l
 }
 
 /** A library entry's hash, worked out once a session. */
-async function entryHash(e, hashOf, load = libLoad) {
+export async function entryHash(e, hashOf, load = libLoad) {
   const key = `${e.id} ${e.savedAt} ${e.size}`;
   if (!known.has(key)) {
     const entry = await load(e.id);

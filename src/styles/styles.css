@@ -19,7 +19,8 @@
 @import './styles-float-window.css';
 @import './styles-chat.css';
 @import './styles-achievements.css';
-@import '../vibes/styles-vibes.css';
+@import '../virtual/virtual-breadbin.css';
+@import '../virtual/virtual-rack.css';
 @import './styles-splash.css';
 @import './styles-splash-themes.css';
 @import './styles-close-button.css';

@@ -1344,7 +1344,7 @@
 .model-viewer-overlay > .ach-toast,
 .ach-hud { --ach-spark-share: 0.0035; --ach-spark-min: 3; }
 
-/* The Virtual Breadbin view's own cyan, as its round buttons' (styles-vibes.css): not themed, as the scenes are not. */
+/* The Virtual Breadbin view's own cyan, as its round buttons' (virtual-breadbin.css): not themed, as the scenes are not. */
 .model-viewer-overlay {
   --ach-hud-cyan: #7df9ff;
   --ach-hud-cyan-hot: #05d9e8;

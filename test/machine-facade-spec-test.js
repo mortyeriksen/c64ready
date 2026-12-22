@@ -249,12 +249,12 @@ for (const port of [2, 1]) {
   const filesIn = dir => readdirSync(new URL(`../${dir}/`, import.meta.url), { withFileTypes: true })
     .flatMap(entry => entry.isDirectory() ? filesIn(`${dir}/${entry.name}`) : entry.name.endsWith('.js') ? [`${dir}/${entry.name}`] : []);
   const FILES = new Set([
-    'src/input.js', 'src/vibes/keycap-press.js', 'src/media.js', 'src/main.js',
+    'src/input.js', 'src/virtual/keycap-press.js', 'src/media.js', 'src/main.js',
     'src/debug.js', 'src/ui/tape-scope.js', 'src/av-marker.js',
     'src/iec/card.js', 'src/userport/card.js', 'src/userport/host.js',
     'src/recorder.js', 'src/recorder-audio-bridge.js', 'src/recording-support.js',
     'src/media/disk-queue-dialog.js', 'src/media/choose-file.js', 'src/media/disk-compatibility.js',
-    ...filesIn('src/ui'), ...filesIn('src/autopilot'), ...filesIn('src/vibes'), ...filesIn('src/assembly64'), ...filesIn('src/chat'),
+    ...filesIn('src/ui'), ...filesIn('src/autopilot'), ...filesIn('src/virtual'), ...filesIn('src/assembly64'), ...filesIn('src/chat'),
   ]);
   expect(RAW.test('const raw = c64.machine;'), 'the UI boundary check catches bare raw-machine access');
   expect(RAW.test('c64.tape._ds.read();'), 'the UI boundary check catches device-view internals');

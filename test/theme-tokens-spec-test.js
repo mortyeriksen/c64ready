@@ -23,7 +23,7 @@ const THEME = 'src/styles/styles-theme.css';
 const SHEETS = [
   'src/monitor/monitor.css',
   'src/styles/styles-base.css', 'src/styles/styles-header.css', 'src/styles/styles-display.css', 'src/styles/styles-dialogs.css',
-  'src/styles/styles-controls.css', 'src/styles/styles-decks.css', 'src/styles/styles-ports.css', 'src/vibes/styles-vibes.css',
+  'src/styles/styles-controls.css', 'src/styles/styles-decks.css', 'src/styles/styles-ports.css', 'src/virtual/virtual-breadbin.css',
   'src/styles/styles-splash.css', 'src/styles/styles-splash-themes.css', 'src/styles/styles-assembly64.css',
   'src/styles/styles-achievements.css', 'src/styles/styles-float-window.css',
   'src/styles/styles-panel-themes.css',

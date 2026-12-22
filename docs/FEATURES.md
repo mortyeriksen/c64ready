@@ -356,8 +356,9 @@ Each of the two ports is assignable independently, with a **SWAP PORTS** button:
 ## Extras & conveniences
 
 - **Virtual Breadbin 3D viewer**: the C64 in a full-screen 3D scene, its monitor
-  showing the live picture, in five scenes including [Bedroom 1984](GUIDE-VIRTUAL-BREADBIN.md#bedroom-1984). Open it with
-  **VIRTUAL BREADBIN** or **BREADBIN** in Controls. **Cmd/Ctrl+Shift+X** opens Studio mode for clean
+  showing the live picture, in seven scenes including [Bedroom 1984](GUIDE-VIRTUAL-BREADBIN.md#bedroom-1984). Open it with
+  **VIRTUAL BREADBIN** or **BREADBIN** in Controls. Load or eject media from the
+  slide-out Library. **Cmd/Ctrl+Shift+X** opens Studio mode for clean
   screenshots and video. See [Virtual Breadbin](GUIDE-VIRTUAL-BREADBIN.md).
 - **VR (WebXR), experimental**: with a headset, the 3D viewer offers
   **🥽 Enter VR**, the scene in stereo with head tracking. Its limits are in

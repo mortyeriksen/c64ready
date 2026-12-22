@@ -44,11 +44,12 @@ import { blankTapBytes } from './datasette.js';
 import { LOCK_CLOSED_SVG, LOCK_OPEN_SVG } from './ui/pixel-lock.js';
 import { parseCRT } from './media/crt.js';
 import { CANVAS_W, CANVAS_H, C64_PALETTE } from './vic2.js';
-import { libList, libLoad, libSave, libDelete, libClear, libExport, libImport } from './media/library.js';
+import { libraryIcons } from './achievements/library-icons.js';
+import { libList, libLoad, libraryRows, librarySize as _libFormatSize, libSave, libDelete, libClear, libExport, libImport } from './media/library.js';
 import { tapDirectory, tapeFacts } from './media/tap-directory.js';
 import { themeColor, isLightMode } from './ui/appearance.js';
 import { openT64 } from './media/choose-file.js';
-import { setLoaded, enrichLoaded } from './media/now-loaded.js';
+import { setLoaded, enrichLoaded, mountedLibraryFiles } from './media/now-loaded.js';
 import { stateList, stateSave, stateLoad, stateDelete, stateRename, stateClear, stateExport, stateExportAll, stateImportFile } from './statelibrary.js';
 
 // ── Injected core dependencies (assigned by initMedia) ───────────────────────
@@ -154,12 +155,6 @@ function _syncTapEjectButton() {
 const _libEscapeHtml = s => String(s).replace(/[&<>"']/g,
   c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-function _libFormatSize(bytes) {
-  if (bytes < 1024) return `${bytes} B`;
-  const kb = bytes / 1024;
-  return kb < 1024 ? `${kb.toFixed(kb < 10 ? 1 : 0)} KB` : `${(kb / 1024).toFixed(1)} MB`;
-}
-
 // Compact "time ago" label for the library / save-state lists, e.g. "3 hours
 // ago", "1 day ago", "2 weeks ago", "5 years ago". Numeric (never "yesterday")
 // to match the elapsed-since intent. Computed at render time, so it reflects
@@ -186,6 +181,7 @@ function _libRelativeTime(savedAt) {
   return 'just now';
 }
 
+let _libIcons = null;
 let _libRenderToken = 0;
 async function _renderLibrary() {
   // libList() is async (IndexedDB) — guard against a slower earlier render
@@ -193,13 +189,8 @@ async function _renderLibrary() {
   const token = ++_libRenderToken;
   const all = await libList();
   if (token !== _libRenderToken) return;
-  // Dialog order: alphabetical by name (case-insensitive), type as tiebreaker.
-  all.sort((a, b) =>
-    a.name.localeCompare(b.name, undefined, { sensitivity: 'base', numeric: true })
-    || a.type.localeCompare(b.type));
-  const q = (libraryFilterEl?.value || '').trim().toLowerCase();
-  const list = q ? all.filter(e => e.name.toLowerCase().includes(q) ||
-    e.releaseTitle?.toLowerCase().includes(q) || e.type.includes(q)) : all;
+  const q = (libraryFilterEl?.value || '').trim();
+  const list = libraryRows(all, q);
   if (libraryClear)     libraryClear.style.display = all.length ? '' : 'none';
   if (libraryExport)    libraryExport.style.display = all.length ? '' : 'none';
   if (libraryFilterEl)  libraryFilterEl.style.display = all.length ? '' : 'none';
@@ -215,6 +206,7 @@ async function _renderLibrary() {
     }
   }
   if (!libraryListEl) return;
+  _libIcons?.clear();
   libraryListEl.innerHTML = list.map(e => {
     const whenRel = _libRelativeTime(e.savedAt);
     const whenAbs = (() => { try { return new Date(e.savedAt).toLocaleString(); } catch { return ''; } })();
@@ -227,6 +219,7 @@ async function _renderLibrary() {
         <button class="lib-del" data-del="${_libEscapeHtml(e.id)}" title="Remove from library" aria-label="Remove">✕</button>
       </div>`;
   }).join('');
+  for (let i = 0; i < list.length; i++) _libIcons?.watch(libraryListEl.children[i], list[i]);
   _syncLibraryQueue();
 }
 
@@ -247,13 +240,31 @@ async function _loadLibraryEntry(entry) {
   // a LOAD typed at it would wait forever. A disk or tape goes in as it is,
   // since it may be the next one a running program asked for.
   const reset = ['prg', 't64', 'sid'].includes(entry.type);
+  const disk = currentD64, tape = _cachedTapData, cart = _cachedCartData;
   try {
     await openMedia({ name: entry.name, bytes: entry.data, mediaType: entry.type, saveToLibrary: false, reset });
+    // Only a new mount gets an eject action. Programs can go straight to
+    // RAM, and cancelling an archive picker leaves the previous disk in place.
+    if (entry.id) {
+      const slot = entry.type === 'crt' ? cart !== _cachedCartData && 'cart'
+        : entry.type === 'tap' ? tape !== _cachedTapData && 'tape'
+        : (reset || DISK_MEDIA.includes(entry.type)) && disk !== currentD64 && 'drive8';
+      if (slot) enrichLoaded(slot, { libraryId: entry.id });
+    }
     return true;
   } catch (error) {
     setStatus(error.message, 'error');
     return false;
   }
+}
+
+export function ejectLibraryEntry(id) {
+  const mount = mountedLibraryFiles().find(item => item.id === id);
+  if (!mount) return false;
+  if (mount.slot === 'cart') _ejectCRT();
+  else if (mount.slot === 'tape') _ejectTap();
+  else _ejectD64();
+  return true;
 }
 
 /** Loads a library entry by its id, as picking it in the library does. False when it is gone or does not load. */
@@ -286,7 +297,12 @@ async function _openLibrary()  {
     libraryFilterEl.select();
   }
 }
-function _closeLibrary() { if (libraryModal) libraryModal.hidden = true; popEscapeLayer(_libraryEscape); }
+function _closeLibrary() {
+  _libRenderToken++;
+  _libIcons?.clear();
+  if (libraryModal) libraryModal.hidden = true;
+  popEscapeLayer(_libraryEscape);
+}
 const _libraryIsOpen = () => libraryModal && !libraryModal.hidden;
 const _libraryEscape = { close: _closeLibrary, isOpen: _libraryIsOpen };
 
@@ -2044,6 +2060,7 @@ if (REU_UI.blankBtn) {
 
 // ── TAP (Datasette) loader ───────────────────────────────────────────────────
 function _applyTap(data, name) {
+  setLoaded('tape', null);
   _cacheTap(data, name);
   if (c64?.ready) c64.loadTap(data);
   _onTapLoaded(name, data);
@@ -3465,6 +3482,7 @@ _dropZone.addEventListener('drop', async e => {
 
 // ── Dependency injection + deferred import-time restore ──────────────────────
 export function initMedia(deps) {
+  _libIcons = libraryIcons(deps.hash);
   ({
     revealMediaPanel, revealMediaPanels,
     configureSidTune, syncSidState, getSecondSidConfig, setStatus, _powerOn, _hardReset, _createAndWireMachine, _setPaused, startLoop, resumeAudio, suspendAudio, resetSidWorklet, _syncPowerStateClass, _punchLogo, _syncToggleLabels, _stopBootHint, _queueAutoLoad, _basicReady, stopPauseDemo, cancelAutoLoad, resetFrameTiming, resyncSid, releaseAllLatched, applyLoadedVariants, getIs8580, getVicVariantPref, getAutorunEnabled, getTdeEnabled, setTdeEnabled, isPaused,

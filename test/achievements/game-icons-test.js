@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GAME_ICON_ART } from '../../tools/game-icons-art.mjs';
 import { iconSvg, iconCells, iconList, ICON_COLOURS, OUTLINE, SIZE, GRID, lit, shaded } from '../../tools/game-icons.mjs';
+import { libraryIconUrl } from '../../src/achievements/library-icons.js';
 import { GAME_ICONS, ICON_GRID, gameIconUrl } from '../../src/achievements/game-icons.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -27,6 +28,19 @@ expect(files.length === ids.length, 'public/gameicons/ holds an icon for each dr
 expect(fs.readFileSync(path.join(root, 'src/achievements/game-icons.js'), 'utf8') === iconList(ids), 'the app\'s list of icons is the generator\'s');
 expect(ICON_GRID === GRID && [...GAME_ICONS].join() === ids.join(), 'the app knows every icon and its size');
 expect(gameIconUrl('last-ninja') === '/gameicons/last-ninja.svg' && gameIconUrl('no-such-game') === null, 'a game\'s icon is its file, and a game without one has none');
+
+for (const id of sets) {
+  const game = JSON.parse(fs.readFileSync(path.join(root, 'server/sets', id + '.json'), 'utf8'));
+  const icon = gameIconUrl(id);
+  expect(libraryIconUrl({ name: game.title + '.crt', type: 'crt' }) === icon, game.title + ': the title gives the Library its preview icon');
+  for (const { hash } of game.hashes) {
+    expect(libraryIconUrl({ name: 'renamed.d64', type: 'd64', releaseTitle: 'Other' }, hash) === icon,
+      game.title + ': every recognized version shows its icon even after a rename');
+  }
+}
+expect(libraryIconUrl({ name: 'IK+.crt', type: 'crt' }) === gameIconUrl('ik-plus'), 'the plus in IK+ is part of the name');
+expect(libraryIconUrl({ name: 'unrelated.prg', type: 'prg' }) === null, 'unknown programs keep their file type alone');
+expect(libraryIconUrl({ name: 'IK+.sid', type: 'sid' }) === null, 'a music file does not claim a game icon');
 
 // One lit pixel in the middle of the grid: its four neighbours outlined, the pixel neither lit nor shaded
 // (it has edges both ways), and nothing else drawn.

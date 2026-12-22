@@ -1,0 +1,833 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Copyright © 2026 Morten Øien Eriksen */
+/* src/virtual/virtual-breadbin.css – fullscreen close button, Virtual Breadbin 3D overlay + scene
+   backdrops.
+   Part of the styles.css @import manifest — cascade order is set there. */
+
+/* ── Fullscreen mode ─────────────────────────────────────────────────── */
+/* FULL is a view toggle → neutral (uses the base .btn / .btn:hover styling). */
+
+.fs-close-btn.dialog-close,
+.model-viewer-close.dialog-close {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 50%;
+}
+
+.fs-close-btn.dialog-close {
+  display: none;
+  position: fixed;
+  /* Clear the notch / rounded corners in landscape (needs viewport-fit=cover). */
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  z-index: 2000;
+}
+/* The fullscreen toolbar's round buttons (this and the trophy beside it): an
+   accent ring over a see-through dark disc, so the picture shows behind them. */
+.fs-close-btn.dialog-close,
+.fs-online-btn {
+  border: 1px solid var(--accent);
+  background: color-mix(in srgb, var(--crt-bg) 60%, transparent);
+  color: var(--accent);
+}
+.fs-close-btn.dialog-close:hover:not(:disabled),
+.fs-close-btn.dialog-close:active:not(:disabled),
+.fs-online-btn:hover {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 20%, color-mix(in srgb, var(--crt-bg) 60%, transparent));
+  color: var(--accent);
+}
+
+/* ── Virtual Breadbin 3D model viewer ─────────────────────────────────────────── */
+
+/* Fills the whole browser window, above every modal (z 1000) and the
+   fullscreen close button (z 2000). The backdrop is set per scene by the
+   .scene-* classes below (toggled by the scene button); this is the fallback. */
+.model-viewer-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  overflow: hidden;
+  background: #05060a;
+  /* How far the top row of buttons steps down: in portrait, the status bar a
+     phone draws over the page (needs viewport-fit=cover). */
+  --mv-top: 0px;
+}
+@media (orientation: portrait) {
+  .model-viewer-overlay { --mv-top: env(safe-area-inset-top, 0px); }
+}
+.model-viewer-overlay[hidden] { display: none; }
+/* The page under the view is not seen while it is open (main.js sets
+   body.vibes-open): its animations hold still, the view's own run on. */
+body.vibes-open :not(.model-viewer-overlay, .model-viewer-overlay *),
+body.vibes-open :not(.model-viewer-overlay, .model-viewer-overlay *)::before,
+body.vibes-open :not(.model-viewer-overlay, .model-viewer-overlay *)::after {
+  animation-play-state: paused !important;
+}
+
+/* ── Scene backdrops (JS toggles one .scene-* class at a time) ─────────── */
+/* Synthwave — magenta horizon glow rising into deep indigo. */
+.model-viewer-overlay.scene-synthwave {
+  background:
+    radial-gradient(120% 75% at 50% 102%,
+      rgba(255, 45, 149, 0.38) 0%, rgba(138, 43, 226, 0.20) 34%, rgba(0, 0, 0, 0) 64%),
+    linear-gradient(180deg, #05030f 0%, #0c0a2a 46%, #1a0b3a 76%, #2a0b3f 100%);
+}
+/* Night sky — deep blue fading to near-black (stars are 3D points). */
+.model-viewer-overlay.scene-night {
+  background: radial-gradient(circle at 50% 32%, #0a1030 0%, #050512 55%, #01010a 100%);
+}
+/* Spotlight — near-black room with a faint pool of light at centre. */
+.model-viewer-overlay.scene-spotlight {
+  background: radial-gradient(circle at 50% 40%, #1b1b20 0%, #070708 46%, #000000 100%);
+}
+/* IK+ Sunset — C64 dusk: purple zenith → crimson → orange horizon glow. */
+.model-viewer-overlay.scene-ikplus {
+  background:
+    radial-gradient(120% 70% at 50% 100%,
+      rgba(232, 120, 40, 0.45) 0%, rgba(142, 39, 67, 0.30) 42%, rgba(18, 8, 31, 0) 74%),
+    linear-gradient(180deg, #12081f 0%, #2a0e3f 52%, #5a1a4d 100%);
+}
+.model-viewer-overlay.scene-wizball {
+  background: linear-gradient(180deg, #030912 0%, #094a54 66%, #15131a 100%);
+}
+.model-viewer-overlay.scene-mansion {
+  background: linear-gradient(180deg, #030425 0%, #473d93 63%, #142733 100%);
+}
+/* Bedroom 1984 — dark night room with a faint warm lamp glow. */
+.model-viewer-overlay.scene-bedroom {
+  background:
+    radial-gradient(circle at 42% 60%, rgba(255, 176, 96, 0.14) 0%, rgba(20, 12, 16, 0) 55%),
+    #0a0710;
+}
+/* Your Room — a dark neutral room until the scanned splats are in. */
+.model-viewer-overlay.scene-room {
+  background: radial-gradient(circle at 50% 40%, #1d1e22 0%, #0b0c0d 60%, #050506 100%);
+}
+
+.model-viewer-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+/* Three sets the drawing-buffer size (× DPR); CSS stretches the element to
+   fill the viewport. */
+.model-viewer-canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.model-viewer-close {
+  position: absolute;
+  top: calc(18px + var(--mv-top));
+  right: 18px;
+  z-index: 3;
+}
+/* An outlined ring like the scene buttons, over the scene rather than filled. */
+.model-viewer-close.dialog-close {
+  border: 1px solid rgba(5, 217, 232, 0.5);
+  background: rgba(10, 6, 24, 0.55);
+  color: #7df9ff;
+  transition: color 0.15s, border-color 0.15s, background 0.15s, box-shadow 0.15s, transform 0.15s;
+}
+.model-viewer-close.dialog-close:hover:not(:disabled) {
+  color: #fff;
+  border-color: #05d9e8;
+  background: rgba(5, 217, 232, 0.20);
+  box-shadow: 0 0 16px rgba(5, 217, 232, 0.5);
+}
+.model-viewer-close.dialog-close:active:not(:disabled) {
+  background: rgba(5, 217, 232, 0.20);
+  transform: scale(0.92);
+}
+
+/* Scene toggler — top-left; cycles the lighting/backdrop moods. */
+.model-viewer-scene {
+  position: absolute;
+  top: calc(18px + var(--mv-top));
+  left: 18px;
+  z-index: 3;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid rgba(5, 217, 232, 0.5);
+  background: rgba(10, 6, 24, 0.55);
+  font-size: 1.15rem;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 0.15s, background 0.15s, box-shadow 0.15s, transform 0.15s;
+}
+.model-viewer-scene:hover {
+  border-color: #05d9e8;
+  background: rgba(5, 217, 232, 0.20);
+  box-shadow: 0 0 16px rgba(5, 217, 232, 0.5);
+}
+.model-viewer-scene:active { transform: scale(0.92); }
+
+/* Fullscreen framer — sits just below the scene toggler, top-left. Snaps a
+   head-on view that fills the frame with the monitor's screen. Beside the
+   scene toggler, the Your Room loader (a scanned room's files) looks the same. */
+.model-viewer-fullscreen,
+.model-viewer-room {
+  position: absolute;
+  top: calc(74px + var(--mv-top));
+  left: 18px;
+  z-index: 3;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid rgba(5, 217, 232, 0.5);
+  background: rgba(10, 6, 24, 0.55);
+  color: #7df9ff;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.15s, border-color 0.15s, background 0.15s, box-shadow 0.15s, transform 0.15s;
+}
+.model-viewer-fullscreen svg,
+.model-viewer-room svg { display: block; }
+.model-viewer-room[hidden] { display: none; }
+.model-viewer-fullscreen:hover,
+.model-viewer-room:hover {
+  color: #fff;
+  border-color: #05d9e8;
+  background: rgba(5, 217, 232, 0.20);
+  box-shadow: 0 0 16px rgba(5, 217, 232, 0.5);
+}
+.model-viewer-fullscreen:active,
+.model-viewer-room:active { transform: scale(0.92); }
+.model-viewer-room { top: calc(18px + var(--mv-top)); left: 74px; }
+
+/* Toast placer: below the framer while achievements are on. Pressed, the
+   achievement toast can be dragged anywhere in the view (main.js). Under it,
+   while a game with achievements is loaded, the trophy HUD's switch
+   (achievements/hud.js). */
+.model-viewer-toast,
+.model-viewer-hud {
+  position: absolute;
+  top: calc(130px + var(--mv-top));
+  left: 18px;
+  z-index: 3;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid rgba(5, 217, 232, 0.5);
+  background: rgba(10, 6, 24, 0.55);
+  color: #7df9ff;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.15s, border-color 0.15s, background 0.15s, box-shadow 0.15s, transform 0.15s;
+}
+.model-viewer-hud { top: calc(186px + var(--mv-top)); }
+.model-viewer-toast[hidden],
+.model-viewer-hud[hidden] { display: none; }
+.model-viewer-toast svg,
+.model-viewer-hud svg { display: block; }
+.model-viewer-toast:hover,
+.model-viewer-toast[aria-pressed="true"],
+.model-viewer-hud:hover,
+.model-viewer-hud[aria-pressed="true"] {
+  color: #fff;
+  border-color: #05d9e8;
+  background: rgba(5, 217, 232, 0.20);
+  box-shadow: 0 0 16px rgba(5, 217, 232, 0.5);
+}
+.model-viewer-toast:active,
+.model-viewer-hud:active { transform: scale(0.92); }
+/* The scene switch moves down a place for each of them that shows. */
+.model-viewer-toast:not([hidden]) ~ :is(.model-viewer-fog, .model-viewer-vhs, .model-viewer-fighters, .model-viewer-frost) { top: calc(186px + var(--mv-top)); }
+.model-viewer-hud:not([hidden]) ~ :is(.model-viewer-fog, .model-viewer-vhs, .model-viewer-fighters, .model-viewer-frost) { top: calc(242px + var(--mv-top)); }
+
+/* The HUD switch's ring: the set's progress, bright while the HUD is hidden. */
+.model-viewer-hud-ring {
+  position: absolute;
+  inset: -5px;
+  width: calc(100% + 10px);
+  height: calc(100% + 10px);
+  pointer-events: none;
+  rotate: -90deg;
+}
+.model-viewer-hud-ring circle { fill: none; stroke-width: 2.5; }
+.model-viewer-hud-ring .bg { stroke: color-mix(in srgb, var(--amber) 18%, transparent); }
+.model-viewer-hud-ring .fg {
+  stroke: var(--amber);
+  stroke-linecap: round;
+  transition: stroke-dasharray 0.7s cubic-bezier(.2, .8, .3, 1);
+  filter: drop-shadow(0 0 3px var(--amber));
+}
+.model-viewer-hud[aria-pressed="true"] .model-viewer-hud-ring { opacity: 0.35; }
+/* What happened while it was hidden: +1 for an unlock, the new rank after a climb. */
+.model-viewer-hud-badge {
+  position: absolute;
+  top: -8px;
+  left: 30px;
+  padding: 0 5px;
+  height: 16px;
+  border-radius: 8px;
+  background: var(--amber);
+  color: var(--button-ink);
+  font: bold 10px/16px 'Share Tech Mono', monospace;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: model-viewer-hud-badge 380ms cubic-bezier(.3, 1.6, .5, 1) both;
+}
+.model-viewer-hud-badge.is-rank { background: var(--medal-bronze); }
+@keyframes model-viewer-hud-badge { from { transform: scale(0); } }
+.model-viewer-hud.is-ping { animation: model-viewer-hud-ping 520ms cubic-bezier(.2, .8, .3, 1); }
+@keyframes model-viewer-hud-ping {
+  30% { transform: scale(1.3); box-shadow: 0 0 0 6px color-mix(in srgb, var(--amber) 40%, transparent), 0 0 24px var(--amber); }
+}
+
+/* Each scene has at most one effect button below the viewer controls. */
+.model-viewer-fighters,
+.model-viewer-frost,
+.model-viewer-vhs,
+.model-viewer-fog {
+  position: absolute;
+  top: calc(130px + var(--mv-top));
+  left: 18px;
+  z-index: 3;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid rgba(5, 217, 232, 0.5);
+  background: rgba(10, 6, 24, 0.55);
+  color: #7df9ff;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.15s, border-color 0.15s, background 0.15s, box-shadow 0.15s, transform 0.15s, opacity 0.15s;
+}
+:is(.model-viewer-fighters, .model-viewer-frost)[aria-pressed="true"] {
+  border-color: #7df9ff;
+  box-shadow: 0 0 12px rgba(5,217,232,.44);
+  background: rgba(5,116,135,.62);
+  color: white;
+}
+:is(.model-viewer-fighters, .model-viewer-frost):hover { border-color: white; }
+:is(.model-viewer-fighters, .model-viewer-frost)[hidden] { display: none; }
+.model-viewer-vhs[data-tape="friday"] { --tape-color: #7df9ff; }
+.model-viewer-vhs[data-tape="rental"] { --tape-color: #ffba71; }
+.model-viewer-vhs:is([data-tape="friday"], [data-tape="rental"]) {
+  background: var(--tape-color);
+  border-color: var(--tape-color);
+  color: #0a0618;
+  box-shadow: 0 0 16px color-mix(in srgb, var(--tape-color) 40%, transparent);
+}
+.model-viewer-vhs:hover,
+.model-viewer-vhs:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.model-viewer-vhs[hidden],
+.model-viewer-fog[hidden] { display: none; }
+.model-viewer-fog svg { display: block; }
+.model-viewer-fog[aria-pressed="false"] { opacity: 0.45; }
+.model-viewer-fog:hover {
+  color: #fff;
+  opacity: 1;
+  border-color: #05d9e8;
+  background: rgba(5, 217, 232, 0.20);
+  box-shadow: 0 0 16px rgba(5, 217, 232, 0.5);
+}
+.model-viewer-fog:active { transform: scale(0.92); }
+
+/* Enter/Exit VR pill — sits right of the scene button, top-left. Hidden unless
+   WebXR reports an immersive-VR device (real headset or the emulator extension). */
+.model-viewer-vr {
+  position: absolute;
+  top: calc(18px + var(--mv-top));
+  left: 72px;
+  z-index: 3;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 22px;
+  border: 1px solid rgba(5, 217, 232, 0.5);
+  background: rgba(10, 6, 24, 0.55);
+  color: #7df9ff;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.78rem;
+  letter-spacing: 1px;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: border-color 0.15s, background 0.15s, box-shadow 0.15s, transform 0.15s;
+}
+.model-viewer-vr[hidden] { display: none; }
+.model-viewer-vr:disabled {
+  opacity: 0.4;
+  cursor: default;
+  pointer-events: none;   /* model still loading — VR isn't 1:1 with the 3D view yet */
+}
+.model-viewer-vr:hover {
+  border-color: rgba(5, 217, 232, 0.9);
+  box-shadow: 0 0 12px rgba(5, 217, 232, 0.4);
+}
+.model-viewer-vr:active { transform: scale(0.96); }
+
+/* Enter/Exit AR pill: the VR pill's look, beside it when both show, in its
+   place when only AR does (an Android phone). Hidden unless WebXR offers an
+   immersive-ar session. */
+.model-viewer-ar {
+  position: absolute;
+  top: calc(18px + var(--mv-top));
+  left: 72px;
+  z-index: 3;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 22px;
+  border: 1px solid rgba(5, 217, 232, 0.5);
+  background: rgba(10, 6, 24, 0.55);
+  color: #7df9ff;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.78rem;
+  letter-spacing: 1px;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: border-color 0.15s, background 0.15s, box-shadow 0.15s, transform 0.15s;
+}
+.model-viewer-vr:not([hidden]) ~ .model-viewer-ar { left: 214px; }
+.model-viewer-ar[hidden] { display: none; }
+.model-viewer-ar:disabled {
+  opacity: 0.4;
+  cursor: default;
+  pointer-events: none;   /* model still loading: nothing to place yet */
+}
+.model-viewer-ar:hover {
+  border-color: rgba(5, 217, 232, 0.9);
+  box-shadow: 0 0 12px rgba(5, 217, 232, 0.4);
+}
+.model-viewer-ar:active { transform: scale(0.96); }
+
+/* The AR session's DOM overlay over the camera view (a phone). The browser
+   shows it full screen; it stays clear so the room shows through, and taps
+   on its bare area reach the room (placement), while its controls keep
+   theirs (virtual-ar.js prevents beforexrselect on them). */
+.model-viewer-ar-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: transparent;
+  font-family: 'Share Tech Mono', monospace;
+  color: #7df9ff;
+  touch-action: none;
+}
+.model-viewer-ar-overlay[hidden] { display: none; }
+/* The status bar's height, which the top row stands below. An Android AR
+   session draws the status bar over its DOM overlay but reports no safe area
+   there, so upright the row keeps at least 40px clear of the top. */
+.model-viewer-ar-overlay { --ar-top: env(safe-area-inset-top, 0px); }
+@media (orientation: portrait) {
+  .model-viewer-ar-overlay { --ar-top: max(env(safe-area-inset-top, 0px), 40px); }
+}
+.model-viewer-ar-btn {
+  position: absolute;
+  height: 44px;
+  min-width: 44px;
+  padding: 0 16px;
+  border-radius: 22px;
+  border: 1px solid rgba(5, 217, 232, 0.6);
+  background: rgba(10, 6, 24, 0.6);
+  color: #7df9ff;
+  font: inherit;
+  font-size: 0.85rem;
+  letter-spacing: 1px;
+  z-index: 2;
+}
+.model-viewer-ar-btn[hidden] { display: none; }
+.model-viewer-ar-btn:active { transform: scale(0.96); }
+.model-viewer-ar-exit { top: calc(var(--ar-top) + 16px); right: max(16px, env(safe-area-inset-right)); }
+.model-viewer-ar-replace { top: calc(var(--ar-top) + 16px); left: max(16px, env(safe-area-inset-left)); }
+.model-viewer-ar-keyboard { top: calc(var(--ar-top) + 72px); left: max(16px, env(safe-area-inset-left)); }
+.model-viewer-ar-scan { top: calc(var(--ar-top) + 128px); left: max(16px, env(safe-area-inset-left)); }
+.model-viewer-ar-save-scan { top: calc(var(--ar-top) + 184px); left: max(16px, env(safe-area-inset-left)); }
+.model-viewer-ar-power { top: calc(var(--ar-top) + 72px); right: max(16px, env(safe-area-inset-right)); }
+.model-viewer-ar-hint {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  transform: translateX(-50%);
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: rgba(10, 6, 24, 0.6);
+  font-size: 0.9rem;
+  text-align: center;
+  pointer-events: none;
+}
+.model-viewer-ar-hint[hidden] { display: none; }
+/* Once the machine stands, its hint goes to the bottom, out of its way: upright
+   above the joystick and fire buttons (the touch stick's size and inset, from
+   styles-controls.css), sideways between them. */
+.model-viewer-ar-hint.low {
+  top: auto;
+  bottom: calc(max(16px, env(safe-area-inset-bottom)) + clamp(112px, 30vw, 144px) + 12px);
+}
+@media (orientation: landscape) {
+  .model-viewer-ar-hint.low { bottom: max(16px, env(safe-area-inset-bottom)); }
+}
+/* Top centre: the joystick and fire buttons own the bottom corners. */
+.model-viewer-loading {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 2;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.9rem;
+  letter-spacing: 3px;
+  color: #05d9e8;                                  /* neon cyan */
+  text-shadow: 0 0 10px rgba(5, 217, 232, 0.7);
+  pointer-events: none;
+}
+
+.model-viewer-hint {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.62rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: rgba(255, 111, 192, 0.75);                /* dim neon magenta */
+  text-shadow: 0 0 8px rgba(255, 45, 149, 0.4);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+/* CC-BY model attribution: a small link in the bottom-left corner that pops
+   a compact card right above it. Anchors the popup's absolute position. */
+.model-viewer-credit {
+  position: absolute;
+  left: 16px;
+  bottom: 14px;
+  z-index: 3;
+  font-family: 'Share Tech Mono', monospace;
+}
+/* In AR the credit moves into the overlay (virtual-ar.js), clear of the
+   phone's rounded corners. */
+.model-viewer-ar-overlay .model-viewer-credit {
+  left: max(16px, env(safe-area-inset-left));
+  bottom: max(14px, env(safe-area-inset-bottom));
+}
+.model-viewer-credit-link {
+  background: none;
+  border: none;
+  padding: 2px 0;
+  font: inherit;
+  font-size: 0.62rem;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: rgba(5, 217, 232, 0.7);                   /* dim neon cyan */
+  cursor: pointer;
+  pointer-events: auto;
+}
+.model-viewer-credit-link:hover {
+  color: #05d9e8;
+  text-shadow: 0 0 8px rgba(5, 217, 232, 0.5);
+}
+.model-viewer-credit-popup {
+  position: absolute;
+  left: 0;
+  bottom: 26px;                                    /* sit just above the link */
+  width: max-content;
+  max-width: 300px;
+  padding: 9px 12px;
+  border: 1px solid rgba(5, 217, 232, 0.35);
+  border-radius: 8px;
+  background: rgba(10, 6, 24, 0.82);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.5);
+  font-size: 0.62rem;
+  line-height: 1.55;
+  letter-spacing: 0.5px;
+  color: rgba(204, 208, 236, 0.85);
+}
+.model-viewer-credit-popup[hidden] { display: none; }
+.model-viewer-credit-popup a {
+  color: #05d9e8;
+  text-decoration: none;
+}
+.model-viewer-credit-popup a:hover { text-decoration: underline; }
+
+/* ── Studio mode (Cmd+Shift+X / Ctrl+Shift+X) ─────────────────────────────────
+   Strips the viewer for screenshots and video: every control and caption goes,
+   leaving the scene and the C64 READY. logo in the top-right corner. The logo
+   only exists in this mode, so it is display:none by default rather than
+   sitting invisible over the scene the rest of the time. The loading caption is
+   deliberately NOT hidden — entering Studio mode straight from a closed viewer would
+   otherwise be a black screen with no sign that the model is on its way. */
+.model-viewer-studio-logo { display: none; }
+
+/* The pointer is chrome too: a capture wants the scene, not an arrow parked in
+   it. Set on the overlay so it cascades over the canvas as well — dragging to
+   rotate and framing the shot still work, just invisibly. */
+.model-viewer-overlay.studio,
+.model-viewer-overlay.studio * {
+  cursor: none;
+}
+
+.model-viewer-overlay.studio .model-viewer-hint,
+.model-viewer-overlay.studio .model-viewer-credit,
+.model-viewer-overlay.studio .model-viewer-scene,
+.model-viewer-overlay.studio .model-viewer-fullscreen,
+.model-viewer-overlay.studio .model-viewer-room,
+.model-viewer-overlay.studio .model-viewer-vhs,
+.model-viewer-overlay.studio .model-viewer-fighters,
+.model-viewer-overlay.studio .model-viewer-frost,
+.model-viewer-overlay.studio .model-viewer-fog,
+.model-viewer-overlay.studio .model-viewer-toast,
+.model-viewer-overlay.studio .model-viewer-hud,
+.model-viewer-overlay.studio .ach-hud-tools,
+.model-viewer-overlay.studio .ach-hud-resize,
+.model-viewer-overlay.studio .ach-hud-tip,
+.model-viewer-overlay.studio .ach-attract-x,
+.model-viewer-overlay.studio .model-viewer-vr,
+.model-viewer-overlay.studio .model-viewer-ar,
+.model-viewer-overlay.studio .model-viewer-close,
+.model-viewer-overlay.studio .touch-controls {
+  display: none;
+}
+
+.model-viewer-overlay.studio .model-viewer-studio-logo {
+  display: block;
+  position: absolute;
+  top: 26px;
+  right: 30px;
+  z-index: 3;
+  width: clamp(150px, 22vw, 330px);
+  height: auto;
+  pointer-events: none;
+  opacity: 0.92;
+  filter: drop-shadow(0 2px 14px rgba(0, 0, 0, 0.55));
+}
+
+@media (max-width: 720px) {
+  .model-viewer-overlay.studio .model-viewer-studio-logo {
+    top: 14px;
+    right: 16px;
+  }
+}
+
+body.fullscreen-mode {
+  padding: 0;
+  overflow: hidden;
+  /* Inherits body's radial-gradient background — no override here. */
+}
+
+body.fullscreen-mode>header,
+body.fullscreen-mode .side-panel,
+body.fullscreen-mode .crt-label,
+body.fullscreen-mode .drop-hint,
+body.fullscreen-mode #fps-counter,
+body.fullscreen-mode #build-stamp {
+  display: none !important;
+}
+
+body.fullscreen-mode .main-wrap {
+  display: block;
+  max-width: none;
+  width: 100vw;
+  height: 100dvh;   /* dynamic vh: tracks the iOS Safari toolbar so the picture isn't cropped */
+}
+
+body.fullscreen-mode .c64-monitor {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  background: linear-gradient(to top, var(--crt-bg) 0%, var(--page-glow) 100%);   /* black at bottom → bluer at top, applied uniformly across the letterbox/pillarbox */
+  box-shadow: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+body.fullscreen-mode .crt-bezel {
+  border-radius: 0;
+  box-shadow: none;
+  width: min(100vw, calc(100dvh * 384 / 272));
+  height: min(100dvh, calc(100vw * 272 / 384));
+}
+
+body.fullscreen-mode .fs-close-btn {
+  display: flex;
+}
+
+/* Responsive — phones / narrow windows.
+   Single column: the screen takes the full viewport width (4:3 letterbox)
+   and the control cards flow beneath it, wrapping into as many columns as
+   fit. This applies in both 1X and 2X (the 1X two-column reflow is gated
+   to >=900px above), so the controls never overlap the picture. */
+@media (max-width: 680px) {
+  body {
+    padding: 12px 8px 28px;
+    gap: 14px;
+  }
+
+
+  /* Filling the width used to be forced on every size here, because the SIZE
+     button was hidden and a 384px 1X would have sat in a wide phone column with
+     the rest empty. MAX does that job now, and it is offered — with the button
+     shown at every width — whenever a multiple cannot fit. Forcing it still
+     would make 1X render as MAX and the button lie about what it picked. */
+
+  /* The panel already stacks below the picture from 1024px down
+     (styles-display.css), so there is nothing to do to .main-wrap here.
+
+     No card wrapping either. Below the picture the panel is either the two real
+     columns or one stack, decided by its own width; letting the cards wrap into
+     rows instead would interleave the two columns' cards into a grid and lose
+     the arrangement the user set. */
+
+  /* Library rows: drop the saved date/time, keep the file size. */
+  .lib-date {
+    display: none;
+  }
+
+  /* Tighten the credits dialog so the body text gets more width on phones. */
+  .credits-modal {
+    padding: 10px;
+  }
+  .credits-modal .modal-card {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  .credits-body {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+
+  /* 3D viewer: on phones the centered hint and the bottom-left model credit
+     sit at the same height and collide. Lift the instructions and let them
+     wrap so they fit, and keep the credit below them at the very bottom. */
+  .model-viewer-hint {
+    bottom: 54px;
+    white-space: normal;
+    max-width: 88vw;
+    text-align: center;
+    line-height: 1.5;
+  }
+  .model-viewer-credit {
+    bottom: 14px;
+  }
+}
+
+/* Key Map dialog: drop the 30% zoom on anything narrower than a wide
+   desktop so the card doesn't overflow (zoom: 1.3 makes a 100%-width
+   card render 30% wider than its parent). Below 720px we also bump tap
+   targets to ~34-44px so the on-screen keys are reachable by finger. */
+@media (max-width: 1200px) {
+  #keymap-modal .modal-card {
+    --dialog-zoom: 1;
+    zoom: var(--dialog-zoom);
+  }
+}
+
+/* Loaded-files dialog renders ~728px wide at zoom 1.3; drop the zoom
+   once the viewport can't hold it (card + backdrop padding) so it
+   doesn't overflow horizontally. */
+@media (max-width: 820px) {
+  #library-modal .modal-card,
+  #state-modal .modal-card,
+  #tapedir-modal .modal-card,
+  #wavimport-modal .modal-card {
+    --dialog-zoom: 1;
+    zoom: var(--dialog-zoom);
+  }
+
+  /* Options, ROM setup and the name prompt: drop the zoom (528px at 1.2 renders
+     634px; 560px at 1.3 renders 728px) and return the max-height budget to the
+     unzoomed one. Setup matters most — it is a new visitor's first screen. */
+  #settings-modal .modal-card,
+  #setup-modal .modal-card,
+  #prompt-modal .modal-card {
+    --dialog-zoom: 1;
+    zoom: var(--dialog-zoom);
+    max-height: 94vh;
+    max-height: 94dvh;
+  }
+  /* Save-state rows: drop the saved date/time on mobile/tablet too (the
+     global ≤680px rule only covers phones). */
+  #state-modal .lib-date {
+    display: none;
+  }
+}
+
+@media (max-width: 720px) {
+  #keymap-modal {
+    padding: 10px;
+  }
+
+  #keymap-modal .modal-card {
+    padding: 12px 14px;
+    max-height: 94vh;
+    max-height: 94dvh;
+  }
+
+  #keymap-modal .keymap-grid {
+    font-size: 0.95rem;
+  }
+
+  #keymap-modal .keymap-grid h3 {
+    font-size: 0.8rem;
+  }
+
+  #keymap-modal .keymap-grid .kbd-tap {
+    font-size: 1rem;
+    padding: 6px 10px;
+    min-width: 34px;
+    min-height: 34px;
+    line-height: 1.2;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #keymap-modal .keymap-symbols {
+    gap: 6px;
+  }
+
+  #keymap-modal .keymap-symbols .kbd {
+    font-size: 1rem;
+    padding: 6px 10px;
+  }
+
+  #keymap-modal .keymap-section,
+  #keymap-modal .keymap-section--compact {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Phones in portrait — shave a bit more padding and let labels wrap. */
+@media (max-width: 420px) {
+  #keymap-modal {
+    padding: 4px;
+  }
+
+  #keymap-modal .modal-card {
+    padding: 10px;
+    border-radius: 6px;
+  }
+
+  #keymap-modal .keymap-grid .row strong {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+}

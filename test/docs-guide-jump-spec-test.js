@@ -26,12 +26,13 @@ const galleryImages = id => {
 };
 const scenes = galleryImages('scenes');
 const tour = galleryImages('bedroom-1984');
-const slugs = ['bedroom-1984', 'synthwave', 'starry-plain', 'foggy-spotlight', 'ikplus'];
+const slugs = ['bedroom-1984', 'synthwave', 'starry-plain', 'foggy-spotlight', 'ikplus', 'maniac-mansion', 'wizball-pipeworks'];
 expect(scenes.join() === slugs.map(slug => `retro-vibes-scene-${slug}.webp`).join(), 'one shot per scene in viewer order');
+expect(breadbin.includes('](/guide/virtual-breadbin-library.webp)'), 'the guide illustrates the open Library');
 expect(tour.length === 20, 'the Bedroom 1984 tour has 20 photos');
 expect(tour.at(-1) === 'bedroom-1984-room.webp', 'the tour ends with the room overview');
 expect(new Set(tour).size === tour.length, 'each bedroom slide shows a different view');
-for (const name of [...scenes, ...tour]) {
+for (const name of ['retro-vibes.webp', 'virtual-breadbin-library.webp', ...scenes, ...tour]) {
   const { width, height } = await sharp(path.join(root, 'public/guide', name)).metadata();
   expect(width / height === 1.6, `${name}: one 16:10 view per slide`);
 }

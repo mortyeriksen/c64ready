@@ -46,7 +46,7 @@
 //   node tools/guide-theme-shots.mjs               theme-<id>: each theme, dark and light
 //   node tools/guide-dialog-shots.mjs
 //                                                  the populated Library + Save-States
-//   node tools/vibes-guide-shots.mjs <baseURL>              scene slideshow and Bedroom 1984 tour
+//   node tools/virtual-guide-shots.mjs <baseURL>              scene slideshow and Bedroom 1984 tour
 //   Pass an output directory and scene slugs after the URL to select scenes.
 //   node tools/datasette-anim.mjs                  the Datasette loading animation
 // Bring your own inputs: a raster-demo .d64 and a game .tap (both registry), plus
@@ -93,7 +93,7 @@ const ctx = await createGuideContext(browser, { colorScheme: 'dark',
   deviceScaleFactor: 2,                                 // crisp retina PNGs
   reducedMotion: 'reduce',                              // freeze CRT roll / animations
 });
-// Keep the Virtual Breadbin lead image on the large model at its home angle.
+// The Virtual Breadbin lead uses the same large model as the scene gallery.
 await ctx.addInitScript(() => {
   try {
     localStorage.setItem('c64emu.equipmentHintShown', '1');
@@ -391,6 +391,7 @@ try {
 // ── Virtual Breadbin 3D overlay ──────────────────────────────────────────────
 console.log('\n[Virtual Breadbin]');
 let vibesDone = () => {};
+const guideViewport = page.viewportSize();
 if (want('retro-vibes')) try {
   vibesDone = slowWarning('The Virtual Breadbin shot', 15);
   await click('#btn-vibes');
@@ -400,7 +401,15 @@ if (want('retro-vibes')) try {
     const l = document.querySelector('.model-viewer-loading');
     return !l || getComputedStyle(l).display === 'none';
   }, { timeout: 60000 });
-  await sleep(6000);                                   // let it build + render a frame
+  await page.setViewportSize({ width: 1296, height: 810 });
+  await page.waitForFunction(() => modelViewer._modelLoaded && !modelViewer._busy && !modelViewer._holdRender);
+  // The third fullscreen preset is the gallery's wider side view.
+  for (let i = 0; i < 3; i++) {
+    await page.click('.model-viewer-fullscreen');
+    await page.waitForFunction(() => !modelViewer._camTween);
+  }
+  await page.mouse.move(0, 0);
+  await sleep(500);
   await shotPage('retro-vibes', false, 180000);
   await page.keyboard.press('Escape');
   await sleep(600);
@@ -409,6 +418,8 @@ if (want('retro-vibes')) try {
   vibesDone();
   skipped.push('retro-vibes');
   console.error('  ✗ retro-vibes —', e.message.split('\n')[0]);
+} finally {
+  await page.setViewportSize(guideViewport);
 }
 
 // ── Disk loaded (drive 8 populated + directory zoom) ────────────────────

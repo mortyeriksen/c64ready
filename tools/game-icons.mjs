@@ -62,14 +62,20 @@ export function iconSvg(rows) {
 
 /** The app's list of games with an icon. */
 export function iconList(ids) {
+  const games = ids.map(id => {
+    const set = JSON.parse(fs.readFileSync(path.join(ROOT, 'server/sets', id + '.json'), 'utf8'));
+    return [id, set.title, set.hashes.map(file => file.hash)];
+  });
   return `// SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright © 2026 Morten Øien Eriksen
 // src/achievements/game-icons.js — the games with an icon in public/gameicons/, written by
 // tools/game-icons.mjs from tools/game-icons-art.mjs. A game without one shows its initial.
 
-export const GAME_ICONS = new Set([
-${ids.map((id) => `  '${id}',`).join('\n')}
-]);
+// Only public game names and file identifiers belong in the browser.
+export const ICON_GAMES = [
+${games.map(game => '  ' + JSON.stringify(game) + ',').join('\n')}
+];
+export const GAME_ICONS = new Set(ICON_GAMES.map(([id]) => id));
 /** An icon's width and height in its own pixels, its outline included. */
 export const ICON_GRID = ${GRID};
 

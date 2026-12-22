@@ -59,7 +59,7 @@ out until the ROMs load and you power on.
 - **[Input](GUIDE-INPUT.md)**: Joysticks, mice, paddles and the keyboard and touch sticks on the two control ports.
 - **[Themes](GUIDE-THEMES.md)** covers the eight built-in themes and how to design your own.
 - **[Recording](GUIDE-RECORDING.md)** explains how to save a game as an MP4 with sound.
-- **[Virtual Breadbin](GUIDE-VIRTUAL-BREADBIN.md)** lets you explore five scenes, take the [Bedroom 1984 tour](GUIDE-VIRTUAL-BREADBIN.md#bedroom-1984) and place the C64 on your desk in AR.
+- **[Virtual Breadbin](GUIDE-VIRTUAL-BREADBIN.md)** lets you explore seven scenes, take the [Bedroom 1984 tour](GUIDE-VIRTUAL-BREADBIN.md#bedroom-1984) and place the C64 on your desk in AR.
 - **[Achievements](GUIDE-ACHIEVEMENTS.md)**: Achievements and high scores for games, everyone's activity, profiles, the chat, and your passkey account.
 - **[Options and setup](GUIDE-OPTIONS.md)**: Every setting in the Options dialog, and the first-run setup.
 - **[The command line](GUIDE-CLI.md)**: The `c64rdy` tool for your cassettes, cartridges and disks: convert, inspect, repair and run them in batches.

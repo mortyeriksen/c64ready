@@ -165,12 +165,18 @@ in the browser or `NAME=0` in Node harnesses.
   dense array with index loops, so no iterator or event objects are allocated
   per cycle. Plugin UI and printer page rendering stay outside the emulation
   loop.
-- **Lazy three.js chunk.** The 3D "Virtual Breadbin" scene and the model viewer
-  import three.js only on first open, so the library stays out of the initial
-  bundle. See [Virtual Breadbin](RETROVIBES-ARCHITECTURE.md).
-- **Virtual Breadbin render reuse.** Bedroom and Foggy Spotlight retain static shadow maps
-  until casting geometry or the shadow rig changes. IK+ and Synthwave update their
-  reflections at up to 30 Hz outside XR, rendered before the main pass so lit materials skip
+- **Lazy three.js chunk.** The powered-off attract demo and Virtual Breadbin
+  import three.js on demand, keeping the library out of the initial bundle.
+  See [Virtual Breadbin](RETROVIBES-ARCHITECTURE.md).
+- **Virtual Breadbin render reuse.** Bedroom 1984, Foggy Spotlight, Maniac
+  Mansion, Wizball Pipeworks and detailed Synthwave retain static shadow maps
+  until casting geometry or the shadow rig changes. Synthwave batches the scenery
+  into four draws on Small and Large. Both
+  sizes use one mist layer on mobile and skip the shadow cache, metal
+  shading and heat shimmer. The road and sky share one background draw.
+  The sunset cycle reuses the same panorama and light objects.
+  IK+ updates its reflection at up to 30 Hz outside XR, before the main
+  pass so lit materials skip
   three's per-frame program re-check. IK+ wave shading keeps display cadence.
   IK+ merges its still, opaque scenery per material (`mergeStatic`), and the
   swaying maple within itself: about 170 draws a frame instead of 390, and half
@@ -208,9 +214,38 @@ in the browser or `NAME=0` in Node harnesses.
   two working buffers (about 47.5 MiB at 3840 × 2160).
   Scene files are parsed inside the pause
   around a scene swap, not before it. A key press re-uploads one keycap's
-  vertices and leaves the cached shadow maps alone. Starry Plain draws its
-  Milky Way once into a texture. See
-  [Virtual Breadbin](RETROVIBES-ARCHITECTURE.md) §2 and §5.
+  vertices and leaves the cached shadow maps alone. Starry Plain loads a precomputed
+  panorama and draws all its stars in one batch. Small uses 8,000 stars
+  and Large uses 35,000. Low-power devices use one mist layer. The station
+  takes one draw and the floor samples the sky without a mirror pass.
+  The rack sorts metadata once per open and renders at most 30 spines.
+  Both Library views check visible files against the local game icon list
+  and reuse the Achievements hash cache.
+  IK+ Sunset uses a single sprite sheet for the fighters and their shadow.
+  Pose changes update the texture offset and one reusable edge buffer.
+  Falling, drifting and resting leaves share one instanced draw. The water
+  shader adds the shallows and wake without another reflection pass.
+  On Large the maple light volume reuses the sun's shadow map. The
+  quality guard drops the volume when it drops other extra effects.
+  Wave time and lighting update numeric fields in place.
+  Maniac Mansion batches the house and landscape by material. Grass
+  moves in the vertex shader and the meteor reuses one particle buffer.
+  Wizball Pipeworks batches fixed pipes and ledges by material. The brass
+  shader computes reflections from the viewing direction. One reusable
+  buffer holds the ball’s trail and the light waves share uniforms. The
+  sunlit mist uses a single instanced draw with shading at grid vertices.
+  See [Virtual Breadbin](RETROVIBES-ARCHITECTURE.md) §2 and §5.
+- **Wizball Pipeworks profiling.** In headless Chromium 153 on an Apple M5 Pro,
+  the powered scene ran at the browser's 30 Hz cadence on both layouts.
+  After one 18-second flight to warm up, V8 sampling over a separate flight
+  estimated 1.3 kB per frame in scene animation on Small (1266 × 585 buffer)
+  and 2.6 kB on Large (1440 × 900). Most came from updating the trail.
+  Including three.js rendering, the viewer allocated about 24 and 29 kB per
+  frame respectively, mostly in uniform updates. These estimates include
+  short-lived objects. Small used touch emulation on the same Mac.
+  An isolated Node 26 run exercised the animation with changing CRT brightness
+  and disk activity. After 32,400 warm-up frames, V8 reported no scene
+  deoptimizations in 108,000 measured frames per size.
 - **Trophy HUD and toasts.**
   - A running score is painted at most once per display frame and writes only
     what changed. A hidden HUD formats and writes nothing: only the rank is
@@ -255,16 +290,15 @@ in the browser or `NAME=0` in Node harnesses.
     size comes from its ResizeObserver and the HUD's own from the fit.
   - The toast draws its close button, since a character missing from its font
     would cost the first toast a system font search of several milliseconds.
-- **Foggy Spotlight's extra passes.** Smoke and contact shadows are built only
-  off low-power devices, and the fog switch turns the smoke off. The smoke
-  marches at most 800 px wide and the occlusion runs at half resolution with 8
-  samples. Depth of field is not used: it would redraw the scene for its depth
-  every frame, most of the scene's frame time, for a blur that barely shows.
-  The floor's baked light is 1024 px and its detail a repeated 1024 px tile, so
-  the scene adds about 23 MiB of textures and 448 KiB of downloads. Once warm,
-  its per-frame code allocates nothing of its own: values that change every
-  frame go into vector uniforms set in place, and the depth-pass hide list is
-  filled by index rather than pushed and cleared.
+- **Foggy Spotlight's extra passes.** Low-power devices draw an animated
+  beam in one pass. The desktop smoke march is capped at 800 px wide. Large
+  also supports half-resolution contact shadows with eight samples and a
+  close-up focus pass. Smoke and focus reuse scene depth. The stage and probe
+  together add 94 KiB on Small and 419 KiB on Large. The desktop playing
+  view skips 13 bloom draws when the lamp is out of frame. Close-ups keep
+  bloom for highlights. The smoke pass reuses the rendered light transforms
+  and updates its vector uniforms in place. The depth pass reuses its list
+  of hidden objects.
 
 The true PAL drive clock ratio and IEC read-side propagation are part of the
 hardware model. Disk writes respect each mounted image's write-protect state.

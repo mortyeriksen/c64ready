@@ -2,7 +2,7 @@
 // a room about it takes, best source first, and the slots keeping what was
 // learned about a medium when its load hook fires again.
 
-import { setLoaded, enrichLoaded, loadedItems, loadedFiles, titleFromFileName, describe, _resetLoaded } from '../../src/media/now-loaded.js';
+import { setLoaded, enrichLoaded, mountedLibraryFiles, loadedItems, loadedFiles, titleFromFileName, describe, _resetLoaded } from '../../src/media/now-loaded.js';
 
 let testNo = 0, failing = 0, current = [];
 function expect(cond, msg) { if (!cond) current.push(msg); }
@@ -32,6 +32,21 @@ function ok(label) {
   expect(describe({ kind: 'd64', fileName: null, headerName: 'SIDE A' }).title === 'Untitled', 'a generic header names nothing');
   expect(describe({ kind: 'sid' }).kind === 'tune' && describe({ kind: 'crt' }).kind === 'cart' && describe({ kind: 't64' }).kind === 'tape', 'kinds map to the topic kinds');
   ok('the best source names the medium');
+}
+{
+  _resetLoaded();
+  const disk = {};
+  setLoaded('drive8', { ref: disk, kind: 'd64', libraryId: 'disk' });
+  setLoaded('cart', { ref: {}, kind: 'crt', libraryId: 'game' });
+  setLoaded('program', { ref: {}, kind: 'prg', libraryId: 'ram' });
+  expect(mountedLibraryFiles().map(f => f.id).join() === 'game,disk', 'the latest mounted file leads and RAM has no eject action');
+  expect(!loadedItems().some(item => 'libraryId' in item), 'local Library IDs stay out of Chat');
+  setLoaded('cart', null);
+  setLoaded('drive8', { ref: disk, kind: 'd64' });
+  expect(mountedLibraryFiles()[0]?.id === 'disk', 'ejecting the cartridge reveals the disk, including after power cycling');
+  setLoaded('drive8', { ref: {}, kind: 'd64' });
+  expect(!mountedLibraryFiles().length, 'replacing a disk outside the Library clears its eject action');
+  ok('the rack follows mounted media');
 }
 {
   _resetLoaded();

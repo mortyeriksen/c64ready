@@ -223,10 +223,29 @@ export async function libList() {
     .sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
 }
 
+export function librarySize(bytes) {
+  if (bytes < 1024) return `${bytes} B`;
+  const kb = bytes / 1024;
+  return kb < 1024 ? `${kb.toFixed(kb < 10 ? 1 : 0)} KB` : `${(kb / 1024).toFixed(1)} MB`;
+}
+
+const fileOrder = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });
+
+/** Both Library views use the same file order and match release titles too. */
+export function libraryRows(entries, filter) {
+  return filterLibrary(entries, filter).sort((a, b) => fileOrder.compare(a.name, b.name) || a.type.localeCompare(b.type));
+}
+
+export function filterLibrary(entries, filter) {
+  const q = filter.trim().toLowerCase();
+  return entries.filter(e => !q || e.name.toLowerCase().includes(q) ||
+    e.releaseTitle?.toLowerCase().includes(q) || e.type.includes(q));
+}
+
 /** Resolve a single entry to its bytes. Returns
  *  { id, type, name, size, savedAt, data: Uint8Array } or null if the entry
  *  (or its blob) is missing / corrupt. A dangling index row is pruned. */
-export async function libLoad(id) {
+export async function libLoad(id, { prune = true } = {}) {
   let db;
   try { db = await _db(); } catch { return null; }
   let meta = null, buf = null;
@@ -241,7 +260,7 @@ export async function libLoad(id) {
   if (!meta) return null;
   let data = null;
   if (buf) data = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
-  if (!data || !data.length) { await libDelete(id); return null; }
+  if (!data || !data.length) { if (prune) await libDelete(id); return null; }
   return { ...meta, data };
 }
 

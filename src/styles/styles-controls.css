@@ -281,7 +281,7 @@ body.powered-on #btn-power:hover:not(:disabled) {
   .btn-vibes .btn-ico { display: none; }
 }
 
-/* The BREADBIN button's pixel demo (vibes-btn-fx.js) — decorative, so it takes no
+/* The BREADBIN button's pixel demo (virtual-btn-fx.js) — decorative, so it takes no
    pointer events and the label paints over it. */
 .vibes-fx {
   position: absolute;

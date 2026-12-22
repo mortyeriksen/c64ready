@@ -55,7 +55,7 @@ const HERO = (() => {
 // no branding. Same asset the site header uses, so it can never drift from it.
 const LOGO = { src: '/logos/c64ready-logo-tagline.png', width: '53%', top: '2.4%', right: '0.9%' };
 
-// Virtual Breadbin scene, by name (src/vibes/retrovibes.js SCENES): Synthwave, Starry
+// Virtual Breadbin scene, by name (src/virtual/virtual-breadbin.js SCENES): Synthwave, Starry
 // Plain, Foggy Spotlight, IK+ Sunset or Bedroom 1984. Per-shot `scene` overrides
 // it, and `fog: false` turns Foggy Spotlight's smoke off.
 const SCENE = process.env.SCENE ?? 'Bedroom 1984';

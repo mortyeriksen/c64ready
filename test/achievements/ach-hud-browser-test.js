@@ -24,7 +24,7 @@ const ORIGIN = 'http://hud.test';
 const PAGE = `<!doctype html><html><head><meta charset="utf-8">
 <link rel="stylesheet" href="/src/styles/styles-theme.css">
 <link rel="stylesheet" href="/src/styles/styles-achievements.css">
-<link rel="stylesheet" href="/src/vibes/styles-vibes.css">
+<link rel="stylesheet" href="/src/virtual/virtual-breadbin.css">
 </head><body>
 <div class="model-viewer-overlay" id="model-viewer-overlay">
   <button class="model-viewer-hud" id="btn-model-viewer-hud" type="button" hidden aria-pressed="false" aria-label="Trophies"></button>

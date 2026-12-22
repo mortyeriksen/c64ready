@@ -86,5 +86,12 @@ export function loadedFiles() {
   return SLOTS.filter((s) => slots.get(s)?.bytes).map((s) => ({ slot: s, title: describe(slots.get(s)).title, ref: slots.get(s).ref, bytes: slots.get(s).bytes, loadedAt: slots.get(s).loadedAt ?? 0 }));
 }
 
+/** Removable Library media, most recent first. Never send local IDs to Chat. */
+export function mountedLibraryFiles() {
+  return ['drive8', 'cart', 'tape'].filter(slot => slots.get(slot)?.libraryId)
+    .sort((a, b) => slots.get(b).loadedAt - slots.get(a).loadedAt)
+    .map(slot => ({ id: slots.get(slot).libraryId, slot, label: SLOT_LABEL[slot] }));
+}
+
 /** Test seam. */
 export function _resetLoaded() { slots.clear(); }

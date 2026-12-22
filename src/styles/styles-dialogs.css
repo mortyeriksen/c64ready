@@ -460,6 +460,13 @@
   font-family: 'Share Tech Mono', monospace;
 }
 
+#library-list .lib-game-icon {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  image-rendering: pixelated;
+}
+
 .lib-row:hover {
   border-color: var(--accent);
   background: var(--row-hover);
@@ -1026,17 +1033,17 @@ input[type="file"] {
 }
 
 
-/* ── BREADBIN button at 10x (Cmd+Z, vibes-btn-fx.js) ─────────────────────────────── */
+/* ── BREADBIN button at 10x (Cmd+Z, virtual-btn-fx.js) ─────────────────────────────── */
 .vibes-zoom-dialog {
   position: relative;
 }
 
-/* The scaled footprint the backdrop centres; px come from vibes-btn-fx.js. */
+/* The scaled footprint the backdrop centres; px come from virtual-btn-fx.js. */
 .vibes-zoom-stage {
   position: relative;
 }
 
-/* vibes-btn-fx.js starts the clone on the live button at scale 1 and lets this
+/* virtual-btn-fx.js starts the clone on the live button at scale 1 and lets this
    carry it into the stage. Also replaces .btn's `transition: all`, which would
    ease the scale on every reflow. */
 .vibes-zoom-stage > .btn-vibes {
@@ -1050,7 +1057,7 @@ input[type="file"] {
     background 0.15s, border-color 0.15s, box-shadow 0.15s, color 0.15s;
 }
 
-/* WebKit's way in (see vibes-btn-fx.js): no flight, so the clone is laid out at
+/* WebKit's way in (see virtual-btn-fx.js): no flight, so the clone is laid out at
    full size with `zoom` and only eases off a 10% overshoot. Slower than the
    distance suggests on purpose — a 10% settle done quickly barely registers,
    and this is the only motion the pop has. */

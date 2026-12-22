@@ -20,12 +20,12 @@ import { SCOPE_SVG } from './ui/pixel-scope.js';
 import './ui/tape-scope.js';
 import { shouldMuteOnAutoFreeze, needsForegroundAudioRestore } from './audio-lifecycle.js';
 import { VERSION }     from './version.js';
-// PauseDemo (pausedemo.js) + ModelViewer (retrovibes.js) are imported lazily on
+// PauseDemo (pausedemo.js) + ModelViewer (virtual-breadbin.js) are imported lazily on
 // first need — both pull in three.js (~700 kB), kept out of the main bundle so it
 // loads on demand. See _ensurePauseDemo / _ensureModelViewer below.
 import { switchOn }   from './switches.js';
 import { CollisionIndicator } from './vic2-collision-overlay.js';
-import { attachVibesButtonFx, createVibesZoom } from './vibes/vibes-btn-fx.js';
+import { attachVibesButtonFx, createVibesZoom } from './virtual/virtual-btn-fx.js';
 import { WebGLPresenter } from './webgl-presenter.js';
 import { resolveParams, readOverrides, logoTuning, LOGO_TUNING_VARS, CRT_STORAGE_KEY } from './crt-params.js';
 import { createCrtPanel } from './ui/crt-panel.js';
@@ -44,7 +44,7 @@ import {
   _flashDrive9Led, drive9LedActive, updateMediaIndicators, downloadSnapshot, rearmPrgTdeOffer,
   currentD64, currentD64Drive9, noteTrapDiskWrite, drive9Enabled, drive9TdeEnabled,
   _cachedCartData, _cachedTapData, _cachedTapName, _cachedTapProtected, _cacheTapeFromDeck,
-  _cachedTapDeck, _restoreDeck, loadLibraryEntry, openMedia,
+  _cachedTapDeck, _restoreDeck, loadLibraryEntry, ejectLibraryEntry, openMedia,
 } from './media.js';
 import { initializeAssembly64 } from './assembly64/start.js';
 import { initOnline } from './online/window.js';
@@ -54,7 +54,7 @@ import { createNewGameWatch } from './achievements/new-game.js';
 import { createTrophyHud, TIME_FORMATS } from './achievements/hud.js';
 import { createAttract } from './achievements/attract.js';
 import { gameIconUrl } from './achievements/game-icons.js';
-import { readPlace, savePlace, nextPlace, applyPlace, dragPlace, readVibesPlace, saveVibesPlace, VIBES_MARGIN, readVibesSize, saveVibesSize, applySize, dragSize } from './achievements/toast-place.js';
+import { readPlace, savePlace, nextPlace, applyPlace, dragPlace, readVibesPlace, saveVibesPlace, VIBES_MARGIN, VIBES_SIZE_MIN, VIBES_SIZE_MAX, readVibesSize, saveVibesSize, applySize, dragSize } from './achievements/toast-place.js';
 import { createAccount, apiBase } from './account/account.js';
 import { setLoaded } from './media/now-loaded.js';
 
@@ -171,7 +171,7 @@ let _pauseDemoPromise = null;
 async function _ensurePauseDemo() {
   if (pauseDemo) return pauseDemo;
   if (!_pauseDemoPromise) _pauseDemoPromise = (async () => {
-    const { PauseDemo } = await import('./vibes/pausedemo.js');
+    const { PauseDemo } = await import('./virtual/pausedemo.js');
     pauseDemo = new PauseDemo(document.querySelector('.crt-bezel'));
     // The demo measures itself: if this GPU can't hold a frame rate, it stops and
     // says so, and the powered-off screen goes back to the static banner.
@@ -480,7 +480,7 @@ if (_logoText) {
 }
 let rafId     = null;
 let lastTime  = 0;
-// The Virtual Breadbin view (retrovibes.js), once it has first been opened. The
+// The Virtual Breadbin view (virtual-breadbin.js), once it has first been opened. The
 // loop draws it after the machine's frame, see rafLoop.
 let modelViewer = null;
 // Moves each time the machine's frame buffer holds a new picture, so a reader
@@ -952,9 +952,9 @@ if (attractToggleBtn) {
 }
 
 // BREADBIN 3D-model override (Options ▸ Display): cycle SMALL → AUTO → LARGE. SMALL
-// (default) is the light 18 MB model, safe everywhere; AUTO lets retrovibes.js
+// (default) is the light 18 MB model, safe everywhere; AUTO lets virtual-breadbin.js
 // pick by device (4K on desktop); LARGE forces the 4K model. Read fresh by
-// retrovibes.js each time the viewer opens (key 'c64emu.vibesModel').
+// virtual-breadbin.js each time the viewer opens (key 'c64emu.vibesModel').
 if (vibesModelBtn) {
   const MODELS = ['small', 'auto', 'large'];
   const LABELS = { auto: 'AUTO', small: 'SMALL', large: 'LARGE' };
@@ -1518,7 +1518,7 @@ function rafLoop(timestamp) {
   _scheduleTick();
   if (collisionIndicator) collisionIndicator.update(timestamp, c64?.collisionOverlay());
   // While a headset session presents, its frames run the machine instead
-  // (retrovibes.js drivesMachine): page animation frames may slow or stop then.
+  // (virtual-breadbin.js drivesMachine): page animation frames may slow or stop then.
   if (running && !paused && !(modelViewer !== null && modelViewer.drivesMachine())) _machineTick(timestamp);
   // The 3D view draws from this same tick, after the machine: its screen then
   // shows the frame just made, and the two never race for the display frame.
@@ -2207,7 +2207,7 @@ createMonitor({
 });
 
 // Freeze + mute the machine across Virtual Breadbin' open/close transitions
-// (see retrovibes.js busy hooks). Same mechanism as PAUSE — bail the rafLoop and
+// (see virtual-breadbin.js busy hooks). Same mechanism as PAUSE — bail the rafLoop and
 // suspend audio — but without touching the PAUSE button UI, and preserving a
 // user's own manual pause (only pause if we were running, only resume if we did).
 let _vibesPausedByUs = false;
@@ -2586,7 +2586,8 @@ let _placing = null;
 const _placingEscape = { close: () => _endPlacing(), isOpen: () => !!_placing };
 function _startPlacing() {
   if (_placing || !_vibesOverlay || _vibesOverlay.hidden) return;
-  const el = _achToasts.sample({ kind: 'unlock', title: 'Drag me into place', text: 'The corner sizes me. Esc when done.', points: 10 }, _vibesOverlay, () => _endPlacing());
+  const keyboard = document.activeElement === vibesToastBtn;
+  const el = _achToasts.sample({ kind: 'unlock', title: keyboard ? 'Arrow keys to move' : 'Drag me into place', text: keyboard ? 'Shift + arrows resize. Esc when done.' : 'The corner sizes me. Esc when done.', points: 10 }, _vibesOverlay, () => _endPlacing());
   el.classList.add('ach-toast-placing');
   const stopMove = dragPlace({
     area: _vibesOverlay, el, margin: VIBES_MARGIN,
@@ -2597,8 +2598,25 @@ function _startPlacing() {
   const grip = document.createElement('button');
   grip.type = 'button';
   grip.className = 'ach-toast-resize';
-  grip.setAttribute('aria-label', 'Drag to make the toast larger or smaller');
+  grip.setAttribute('aria-label', 'Move toast with arrows, resize with Shift and arrows');
+  grip.addEventListener('keydown', e => {
+    const x = Number(e.key === 'ArrowRight') - Number(e.key === 'ArrowLeft');
+    const y = Number(e.key === 'ArrowDown') - Number(e.key === 'ArrowUp');
+    if (!x && !y) return;
+    e.preventDefault();
+    if (e.shiftKey) {
+      _vibesSize = Math.min(VIBES_SIZE_MAX, Math.max(VIBES_SIZE_MIN, _vibesSize + (x || y) * .05));
+      applySize(_vibesOverlay, _vibesSize);
+      saveVibesSize(_vibesSize);
+    } else {
+      const p = readVibesPlace();
+      const next = { x: Math.min(1, Math.max(0, p.x + x * .02)), y: Math.min(1, Math.max(0, p.y + y * .02)) };
+      applyPlace(_vibesOverlay, next);
+      saveVibesPlace(next);
+    }
+  });
   el.append(grip);
+  if (keyboard) grip.focus({ preventScroll: true });
   const stopSize = dragSize({
     el, grip, scale: () => _vibesSize,
     onMove: (s) => { _vibesSize = s; applySize(_vibesOverlay, s); },
@@ -2610,6 +2628,7 @@ function _startPlacing() {
 }
 function _endPlacing() {
   if (!_placing) return;
+  if (_placing.el.contains(document.activeElement)) vibesToastBtn.focus({ preventScroll: true });
   _placing.stop();
   _placing.el.remove();
   _placing = null;
@@ -2865,7 +2884,7 @@ document.addEventListener('keydown', e => {
 // The 🌇 Virtual Breadbin button (Controls) → a browser-window-filling Three.js scene
 // of the C64 model in Bedroom 1984 or the last selected scene. Lazy:
 // three.js + its addons are ~700 kB and this scene only opens on that button, so
-// defer importing retrovibes.js (and thus three) until the first open — it then
+// defer importing virtual-breadbin.js (and thus three) until the first open — it then
 // splits into its own chunk instead of bloating the main bundle. On first open
 // the module also builds its WebGL context, which stays for the page's life.
 // The model and the scene load on each open and are freed on each close.
@@ -2873,8 +2892,10 @@ let _modelViewerPromise = null;
 async function _ensureModelViewer() {
   if (modelViewer) return modelViewer;
   if (!_modelViewerPromise) _modelViewerPromise = (async () => {
-    const { ModelViewer } = await import('./vibes/retrovibes.js');
-    const mv = new ModelViewer(document.getElementById('model-viewer-overlay'));
+    const { ModelViewer } = await import('./virtual/virtual-breadbin.js');
+    const mv = new ModelViewer(document.getElementById('model-viewer-overlay'), {
+      hash: achievements.hash, load: loadLibraryEntry, eject: ejectLibraryEntry, ready: _romsReady,
+    });
     if (typeof window !== 'undefined') window.modelViewer = mv;
     // Feed the live emulator framebuffer to the model's CRT. `machine` is
     // re-created on power/reset, so read it fresh each call (the viewer re-points
@@ -2925,7 +2946,7 @@ async function _ensureModelViewer() {
     // this: it returns early when the machine isn't running, which is exactly
     // when the attract demo IS running.
     mv.setVisibilityHooks(
-      // body.vibes-open holds the covered page's animations still (styles-vibes.css).
+      // body.vibes-open holds the covered page's animations still (virtual-breadbin.css).
       () => { document.body.classList.add('vibes-open'); pauseDemo?.stop(); _stopBootHint(); },
       // The page was not drawn while covered: put the current picture back.
       () => {
@@ -2943,7 +2964,7 @@ if (vibesBtn) vibesBtn.addEventListener('click', async () => {
 });
 
 // The BREADBIN button's own pocket demo — a field of dark pixels morphing through
-// ten sine patterns behind the label (vibes-btn-fx.js). Decoration, so it is
+// ten sine patterns behind the label (virtual-btn-fx.js). Decoration, so it is
 // switchable from Options ▸ Display and persisted; default ON.
 const vibesBtnFx = attachVibesButtonFx(vibesBtn);
 
@@ -3633,6 +3654,7 @@ initInput({
 // core-private state (loop timers, chip-variant prefs, pause flag, auto-load
 // sequencer) that media only needs to read or reset.
 initMedia({
+  hash: achievements.hash,
   revealMediaPanel: (key, options) => panelOrder?.reveal(key, options),
   revealMediaPanels: keys => panelOrder?.revealMany(keys),
   getSecondSidConfig: () => sidSessionConfig?.second ?? secondSidPref,

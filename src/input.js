@@ -140,7 +140,7 @@ const touchJoystickState = {
   up: false, down: false, left: false, right: false,
   fireA: false, fireB: false,
 };
-// A headset's controllers in Virtual Breadbin AR (vibes-ar.js): thumbstick and
+// A headset's controllers in Virtual Breadbin AR (virtual-ar.js): thumbstick and
 // trigger or pinch, ANDed into port 2 while `active`, whatever device the
 // port is set to, since the headset is the only controller in hand.
 const xrJoystickState = { active: false, up: false, down: false, left: false, right: false, fire: false };

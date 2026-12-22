@@ -42,11 +42,14 @@ native/rcheevos/build/
 *.c64states
 *.c64state
 *.glb
-# Our own scene models (the 80s Bedroom's room, the Foggy Spotlight floor, Synthwave's palms and mountains) are small enough to keep in the repository.
+# Ship both sizes of the built-in Virtual Breadbin scenes.
 !public/models/bedroom.glb
 !public/models/bedroom_small.glb
 !public/models/spotlight_real.glb
 !public/models/spotlight_real_small.glb
 !public/models/synthwave.glb
+!public/models/synthwave_small.glb
+!public/models/starry.glb
+!public/models/starry_small.glb
 # The dev server's accounts database (vite.config.js)
 server/.data/

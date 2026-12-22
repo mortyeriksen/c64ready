@@ -23,6 +23,6 @@ await run('guide-mobile-shots');
 await run('guide-assembly64-shots');
 await run('guide-setup-shot');
 await run('guide-dialog-shots');
-await run('vibes-guide-shots');
+await run('virtual-guide-shots');
 await run('datasette-anim', []);
 console.log('\nGuide screenshot regeneration complete.');

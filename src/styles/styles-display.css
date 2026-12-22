@@ -378,7 +378,7 @@ body.paused .logo-text.logo-hum::before { animation-play-state: paused; }
   font-size: 0.86rem;
   color: var(--text);
 }
-/* Fullscreen lifts the monitor to z 1000 (styles-vibes.css); the panel must
+/* Fullscreen lifts the monitor to z 1000 (virtual-breadbin.css); the panel must
    still float over it. */
 body.fullscreen-mode .crt-panel {
   z-index: 1500;

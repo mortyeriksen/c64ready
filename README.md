@@ -47,7 +47,7 @@ in this repository keep it that way.
 - **Get started quickly**: it runs in the browser, and installs as an app on desktop or phone if you want (with offline support)
 - **Built for PAL software**: cycle-based CPU and video timing, dual SID sound and a true 1541 with its own CPU for custom fastloaders. See [compatibility limits](docs/KNOWN-ISSUES.md)
 - **See inside the machine**: [Live Monitor (Beta)](docs/GUIDE-MONITOR.md) connects visual activity to plain-language explanations. Pause to explore a frame, its code, graphics, sound and memory
-- **Virtual Breadbin**: the C64, drive and monitor as a 3D model with your live screen on the glass, in five nostalgic scenes
+- **Virtual Breadbin**: the C64, drive and monitor as a 3D model with your live screen on the glass, in seven nostalgic scenes
 - **Load your collection**: drop a `.d64`, `.d81`, `.g64`, `.nbz`, `.prg`, `.tap`, `.wav`, `.dmp`, `.crt`, `.t64`, `.sid` or `.reu` on the screen and it works out the rest
 - **Play it the way you like**: a gamepad in either port, the keyboard, or a touch joystick on your phone
 - **Call a BBS**: use a C64 terminal with the built-in [Hayes Modem](docs/GUIDE-MEDIA.md#hayes-modem) for TCP/Telnet connections, with a relay supplied by `c64rdy serve`
@@ -141,7 +141,7 @@ Hosted at **[c64ready.com/docs](https://www.c64ready.com/docs/)**, with sources 
 │   ├── autopilot/     # supported cartridge hashes and live joystick controllers
 │   ├── account/       # passkey accounts and profile pictures
 │   ├── chat/          # chat, activity notifications, peer game sharing and replay
-│   ├── vibes/         # Virtual Breadbin, the machine in 3D scenes
+│   ├── virtual/       # Virtual Breadbin, the machine in 3D scenes
 │   ├── ui/            # dialogs, panels, splash, appearance and themes
 │   ├── styles/        # the stylesheets, styles.css first
 │   └── …              # datasette, control ports, CRT, input, recording, save states

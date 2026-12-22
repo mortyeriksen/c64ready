@@ -9,6 +9,36 @@ The version you are running is shown at the bottom of the About dialog.
 
 ---
 
+## Next release
+
+[Virtual Breadbin](GUIDE-VIRTUAL-BREADBIN.md#scenes) now has seven scenes.
+In **Wizball Pipeworks**, a green ball flies through floating rings as
+three cauldrons send waves of colour across the pipes and your C64.
+In **Maniac Mansion**, a meteor scatters the bats and lightning reveals
+the house. Try loading a disk in each scene. The lowest ring rises in
+Pipeworks and the attic lights up in the mansion.
+
+- **Library.** Press **Tab**, then **L** to slide out the Library and
+  load or eject media without leaving the scene. The rack matches your
+  theme. Game icons now match Achievements throughout the Library.
+- **Camera.** Cycle through three views with **⛶** or press **Tab** to
+  orbit, pan and zoom with the keyboard. The scenery stays aligned with
+  the C64. Return to **Bedroom 1984** from far away and the camera moves
+  inside while keeping your viewing angle.
+- **Scene controls.** In **Starry Plain**, tap the snowflake to clear
+  the frost as a space station crosses the crescent planet. In **IK+ Sunset**,
+  tap the kicking fighter to hide the pair and watch the lanterns come on.
+- **Lighting.** In **Synthwave**, Electric Highway stays flat all the way
+  to the city as the sky fades from sunset to midnight purple and back
+  in six minutes. In **Foggy Spotlight**, zoom out to see smoke curl
+  through the beam or move in to see the monitor light up the keys.
+  Phones use a lighter version.
+- **Model fixes.** The 1541 drive rests level with the C64 in every
+  scene. Loading the C64 and drive lights uses less memory, especially
+  with the **Large** model.
+
+---
+
 ## 2026.12.3 — December 20, 2026
 
 Pull up a chair in [Bedroom 1984](GUIDE-VIRTUAL-BREADBIN.md#bedroom-1984),

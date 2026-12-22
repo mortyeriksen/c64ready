@@ -3,7 +3,7 @@
 // may use nothing from this module's scope.
 //
 // A WebXR device offering immersive-ar, enough for three.js's WebXRManager
-// and for vibes-ar.js: a viewer at the origin, a hit at (0, -0.5, -1) (a desk
+// and for virtual-ar.js: a viewer at the origin, a hit at (0, -0.5, -1) (a desk
 // in front, below the eyes), anchors that track, input sources on demand.
 // `mode` is 'phone' (screen-space, DOM overlay) or 'headset' (world-space).
 export function mockXr(mode) {

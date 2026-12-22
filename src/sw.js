@@ -28,8 +28,8 @@ precache(self.__WB_MANIFEST);
 // Runtime caches (see the fetch handler below): the lazy-loaded 3D-viewer model
 // GLBs, and the guide screenshots the docs embed. Versioned so bumping a suffix
 // drops stale copies on activate.
-const MODEL_CACHE = 'c64emu-models-v4';
-const GUIDE_CACHE = 'c64emu-guide-v10';
+const MODEL_CACHE = 'c64emu-models-v5';
+const GUIDE_CACHE = 'c64emu-guide-v11';
 const RUNTIME_CACHES = [MODEL_CACHE, GUIDE_CACHE];
 
 // Network-only analytics markers (empty pages in public/, beacons in main.js).
@@ -145,10 +145,8 @@ self.addEventListener('fetch', (event) => {
   // serve every later open (and offline) from cache with no re-download. Only a
   // complete 200 is cached (never an opaque/partial/errored response). CORP is
   // re-applied on serve so the model stays embeddable under COEP require-corp.
-  // Everything under /models/ (the GLBs, Bedroom 1984 lightmaps, Spotlight
-  // Real's light probes) goes in this bucket. NOTE: the filenames are
-  // unversioned — if one is ever replaced, bump MODEL_CACHE below so clients
-  // drop the stale copy.
+  // Models, lightmaps and panoramas share this bucket. Replacing an
+  // unversioned file requires a MODEL_CACHE bump to retire stale copies.
   // Guide screenshots (/guide/*): only the docs embed them, and they outweigh the
   // whole rest of the app, so they are kept OUT of the precache too (globIgnores)
   // and cached the same way — the first docs page that shows one pays for it, and

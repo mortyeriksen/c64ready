@@ -74,10 +74,10 @@ header {
   font-size: 0.85em;
   margin-right: 6px;      /* the wider original spacing before "C64" */
 }
-.logo-text .lt-blocks .b4 { color: var(--logo-ramp-4); }   /* █ full   — brightest */
-.logo-text .lt-blocks .b3 { color: var(--accent); } /* ▓ dark   (the accent) */
-.logo-text .lt-blocks .b2 { color: var(--logo-ramp-2); }   /* ▒ medium */
-.logo-text .lt-blocks .b1 { color: var(--logo-ramp-1); }   /* ░ light  — faintest */
+:is(.logo-text, .rack-head) .lt-blocks .b4 { color: var(--logo-ramp-4); }   /* █ full   — brightest */
+:is(.logo-text, .rack-head) .lt-blocks .b3 { color: var(--accent); } /* ▓ dark   (the accent) */
+:is(.logo-text, .rack-head) .lt-blocks .b2 { color: var(--logo-ramp-2); }   /* ▒ medium */
+:is(.logo-text, .rack-head) .lt-blocks .b1 { color: var(--logo-ramp-1); }   /* ░ light  — faintest */
 
 /* No glow or drop shadow on the letters: they blurred the pixel edges. The
    CRT look comes from the scanlines inside the glyphs. */

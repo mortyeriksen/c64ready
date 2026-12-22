@@ -77,7 +77,7 @@
   margin: 0;
 }
 /* Beside the fullscreen close button, on the fullscreen toolbar only. Its ring
-   and disc are the close button's (styles-vibes.css). */
+   and disc are the close button's (virtual-breadbin.css). */
 .fs-online-btn {
   display: none;
   position: fixed;

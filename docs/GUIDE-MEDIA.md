@@ -54,7 +54,8 @@ dialog is empty, with just an **IMPORT** button:
 ![The Library with Last Light 1.3 and three disk images. Each disk has a QUEUE button.](/guide/library-loaded.webp)
 
 **📂 LOAD LIB** includes [Last Light 1.3](https://mortyeriksen.itch.io/last-light).
-If you remove it, it stays removed.
+If you remove it, it stays removed. Games with achievement icons show the
+same artwork here and in the [Virtual Breadbin Library](GUIDE-VIRTUAL-BREADBIN.md#library).
 
 Every `.PRG` / `.D64` / `.CRT` / `.TAP` / `.T64` / `.SID` / `.WAV` / `.DMP` you open is
 cached here so you can reload it without picking it from disk again. Each row is

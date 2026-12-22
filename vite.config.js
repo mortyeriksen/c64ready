@@ -170,7 +170,7 @@ export default defineConfig({
   server: { headers: COI_HEADERS },
   preview: { headers: COI_HEADERS },
   // One copy of three, or the dev optimizer reports "Multiple instances of Three.js".
-  // It stays lazy (only the dynamic pausedemo/retrovibes import pulls it), so no
+  // It stays lazy (only the dynamic pausedemo/virtual-breadbin import pulls it), so no
   // optimizeDeps entry: that would pre-bundle it at dev-server startup.
   resolve: { dedupe: ['three'] },
   build: {

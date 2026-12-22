@@ -1,19 +1,23 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- Copyright © 2026 Morten Øien Eriksen -->
-<!-- description: Play your C64 in five 3D scenes, explore Bedroom 1984 and place the computer on your own desk in augmented reality. -->
+<!-- description: Play your C64 in seven 3D scenes, explore Bedroom 1984 and place the computer on your own desk in augmented reality. -->
 
 <div id="retro-vibes"></div>
 
 # Virtual Breadbin
 
-![A Commodore 64, 1541 drive and 1702 monitor on the desk of a darkened 1980s bedroom, lit by a desk lamp, with venetian blinds and a corkboard on the wall behind.](/guide/retro-vibes.webp)
+![A C64, 1541 drive and 1702 monitor on the bedroom desk. The scene and camera buttons are on the left and the Library tab is on the right.](/guide/retro-vibes.webp)
 
 In Controls, choose **BREADBIN** (or **VIRTUAL BREADBIN** on a wide panel) to see your C64 in a full-screen 3D scene. Part of the [User Guide](USER-GUIDE.md).
 
-[Preview the five scenes](#scenes) or [take a tour of Bedroom 1984](#bedroom-1984).
+[Open the Library](#library), [explore the scenes](#scenes) or [take a tour of Bedroom 1984](#bedroom-1984).
 
 Virtual Breadbin can reduce lighting and reflections to keep play smooth.
 Your **Touch Joystick** stays available if assigned to a port.
+
+**Tab** gives the camera the keyboard. Use arrows to orbit, **Shift + arrows**
+to pan and **+ / −** to zoom. **Space** toggles rotation and **Enter** powers
+on the C64. Tab through the buttons and press **G** to return to play.
 
 | Control | What it does |
 | --- | --- |
@@ -21,9 +25,12 @@ Your **Touch Joystick** stays available if assigned to a port.
 | **Scroll / pinch** | Zoom. |
 | **Double-click / double-tap** | Power on the C64. |
 | **🎬** | Change scene. |
-| **⛶** | Fill the view with the monitor. Drag or scroll to return. |
-| **VHS** | Cycle through two tape effects and the original picture in [Bedroom 1984](#bedroom-1984). |
-| **Toast** | Drag the [sample toast](GUIDE-ACHIEVEMENTS.md#toasts) to move it or drag a corner to resize it. Press **Esc** when done. |
+| **⛶** | Cycle through the screen close-up, a view from 40 cm away and the side view shown below. |
+| **Library** | Open the [rack](#library) to load or eject a file without leaving the scene. |
+| **Cassette** | Cycle through the VHS effects in [Bedroom 1984](#bedroom-1984). |
+| **Snowflake** | Toggle frost on the hardware in Starry Plain. |
+| **Kicking fighter** | Show or hide the fighters in IK+ Sunset. |
+| **Toast** | Drag the [sample toast](GUIDE-ACHIEVEMENTS.md#toasts) or use arrows to move it. Drag a corner or use **Shift + arrows** to resize. Press **Esc** when done. |
 | **Trophies** | Show or hide the [trophy HUD](GUIDE-ACHIEVEMENTS.md#trophies-in-virtual-breadbin) in supported games. |
 | **Fog** | Switch stage smoke on or off in Foggy Spotlight on desktop. |
 | **🥽 ENTER VR** | View the scene in a headset. |
@@ -32,35 +39,90 @@ Your **Touch Joystick** stays available if assigned to a port.
 | **Cmd+Shift+X** / **Ctrl+Shift+X** | Toggle **Studio mode** for recording. It hides controls and the pointer. The logo, toasts and trophy HUD stay visible. Your choice is saved. |
 | **✕** or **Esc** | Close and return to the emulator. |
 
+## Library
+
+Choose **Library** on the right or press **Tab**, then **L**. The rack
+shows the same files as [LOAD LIB](GUIDE-MEDIA.md#library-dialog).
+Filter by title, filename or file type, then select a spine to see the
+filename and size at the bottom.
+
+![The Library rack open in Wizball Pipeworks. Commando Arcade is highlighted, with the disk filename and Load button below the list.](/guide/virtual-breadbin-library.webp)
+
+Choose **Load** to open the selected file. From the keyboard, use
+**↑ / ↓** to select a file and **Enter** to load it. Reopen the rack
+and choose **Eject** to remove the file from the C64 while keeping it
+in your Library.
+
 ## Scenes
 
 Virtual Breadbin opens in **Bedroom 1984** the first time and remembers your
-last scene after that. Use **🎬** to cycle through all five as you play. Preview them here with
-**Previous** and **Next**, or tab to the slideshow and use the arrow keys.
+last scene after that. Use **🎬** to cycle through all seven as you play.
+The C64 stays put. The highway and the bay line up with the keyboard
+wherever you place the camera. If you zoom out past the bedroom walls,
+switching back to Bedroom 1984 brings you inside at the same angle.
+
+Use **Previous** and **Next** or tab to the slideshow and use the arrow
+keys. To match these pictures in Virtual Breadbin, press **⛶** three
+times after opening the viewer.
 
 <!-- gallery scenes -->
 
-**Bedroom 1984** Pull up a chair for a late game under the desk lamp.
+**Bedroom 1984** Headlights sweep across the desk.\
+Can you beat the high score?
 
 ![The C64 on a wooden desk with the blue BASIC screen, a disk drive and a joystick beside a score slip.](/guide/retro-vibes-scene-bedroom-1984.webp)
 
-**Synthwave** Follow the neon highway towards the city.
+**Synthwave** Follow the neon road to the city.\
+Turn to see the moonlit bridge.
 
-![The C64 beside a neon highway with wireframe hills and a bright city skyline.](/guide/retro-vibes-scene-synthwave.webp)
+![Pink and blue neon lanes stretch past the C64 towards a city skyline at sunset.](/guide/retro-vibes-scene-synthwave.webp)
 
-**Starry Plain** Watch for shooting stars above the blue grid.
+**Starry Plain** Frost blankets the keyboard.\
+Look up for the space station.
 
-![The C64, disk drive and joystick on a blue grid under a starry sky.](/guide/retro-vibes-scene-starry-plain.webp)
+![Frost covers the C64 and drive on a blue grid beneath a band of stars.](/guide/retro-vibes-scene-starry-plain.webp)
 
-**Foggy Spotlight** Switch the stage smoke on or off with **Fog** on desktop.
+**Foggy Spotlight** Zoom out to see smoke curl.\
+Move in for the glow on the keys.
 
 ![A warm spotlight picks out the C64 and its cables on a dark studio floor.](/guide/retro-vibes-scene-foggy-spotlight.webp)
 
-**IK+ Sunset** Catch the last light over the bay.
+**IK+ Sunset** Two fighters spar by the bay.\
+The sun sinks behind the torii.
 
-![The C64 on a dark stone courtyard in the warm light of sunset.](/guide/retro-vibes-scene-ikplus.webp)
+![Two fighters spar on the left of the C64 as the sun sets behind a torii in the bay.](/guide/retro-vibes-scene-ikplus.webp)
+
+**Maniac Mansion** A meteor scatters the bats.\
+Load a disk to light the attic.
+
+![A meteor streaks past the full moon above the C64. A path leads from the Edison mailbox to the mansion on the left.](/guide/retro-vibes-scene-maniac-mansion.webp)
+
+**Wizball Pipeworks** A green ball arcs over the pipes.\
+Each pot sends out a colour wave.
+
+![A green ball flies above three coloured cauldrons between floating islands of brass pipes.](/guide/retro-vibes-scene-wizball-pipeworks.webp)
 
 <!-- /gallery -->
+
+<details>
+<summary>Scene timing and reduced motion</summary>
+
+- **Synthwave** fades from sunset to midnight purple in three minutes
+  and back in another three. Reduced motion holds the sunset and hides
+  lightning, shooting stars and aircraft.
+- **Starry Plain** takes eight minutes to cycle through blue, violet
+  and turquoise. The station crosses the crescent planet about 40 seconds
+  after you arrive. Reduced motion keeps the sky still.
+- **IK+ Sunset** runs on a ten-minute cycle. Watch for koi beneath the
+  maple leaves, then fireflies and a crescent moon. Reduced motion keeps
+  the fighters in guard and the sun above the bay.
+- **Maniac Mansion** has a crater that fades a minute after the meteor
+  lands. Reduced motion keeps the scene still and disables lightning.
+- **Wizball Pipeworks** keeps its colour after the first flight. Disk
+  activity lifts the lowest ring. Reduced motion shows the fully
+  coloured scene at rest.
+
+</details>
 
 ## Bedroom 1984
 
@@ -74,7 +136,7 @@ Tap **🎬** to return to the bedroom, then **⛶** to focus on your game.
 For the detail in these photos, set **3D MODEL SIZE** to **LARGE** in
 [Options](GUIDE-OPTIONS.md#options) before opening Virtual Breadbin.
 Look for the curtains stirring, dust in the lamplight and passing headlights.
-For a home video look, tap **VHS** to cycle through **Friday Night** (cyan),
+For a home video look, tap the **cassette** to cycle through **Friday Night** (cyan),
 **Rental Copy** (amber) and **Off** (outline).
 
 <!-- gallery bedroom-1984 -->

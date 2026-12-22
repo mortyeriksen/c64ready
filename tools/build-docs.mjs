@@ -1144,6 +1144,7 @@ button.nav-btn { background: transparent; cursor: pointer; line-height: 1; }
 .gallery-count { margin-left: 10px; font-weight: 400; color: var(--dim); font-family: 'Share Tech Mono', monospace; }
 .gallery-slide img { margin: 12px 0; }
 .gallery-slide figcaption { color: var(--text); font-style: italic; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gallery-pick[name="gallery-scenes"] + .gallery-slide figcaption { white-space: normal; }
 /* One line where there is room; a phone would cut it off, so there it wraps. */
 @media (max-width: 700px) { .gallery-slide figcaption { white-space: normal; } }
 @media (max-width: 480px) {

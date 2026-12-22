@@ -24,7 +24,7 @@ const ORIGIN = 'http://attract.test';
 const PAGE = `<!doctype html><html><head><meta charset="utf-8">
 <link rel="stylesheet" href="/src/styles/styles-theme.css">
 <link rel="stylesheet" href="/src/styles/styles-achievements.css">
-<link rel="stylesheet" href="/src/vibes/styles-vibes.css">
+<link rel="stylesheet" href="/src/virtual/virtual-breadbin.css">
 <style>body { margin: 0; } .crt-bezel { position: relative; width: 768px; aspect-ratio: 384 / 272; background: #6c5eb5; }</style>
 </head><body><div class="crt-bezel"></div><div class="model-viewer-overlay" id="model-viewer-overlay" hidden></div></body></html>`;
 

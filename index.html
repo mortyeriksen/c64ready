@@ -817,7 +817,7 @@
     </div>
   </div>
 
-  <!-- BREADBIN button at 10x (Cmd+Shift+Z / Ctrl+Shift+Z) — vibes-btn-fx.js clones the live button into
+  <!-- BREADBIN button at 10x (Cmd+Shift+Z / Ctrl+Shift+Z) — virtual-btn-fx.js clones the live button into
        #vibes-zoom-stage and scales it, so its pixel demo can be watched big. -->
   <div class="modal-backdrop vibes-zoom-modal" id="vibes-zoom-modal" hidden>
     <div class="vibes-zoom-dialog" role="dialog" aria-modal="true" aria-label="Virtual Breadbin button at 10x">
@@ -1325,9 +1325,31 @@
        the browser window; the Three.js canvas is injected into .model-viewer-stage.
        Cmd+Shift+X / Ctrl+Shift+X strips it to the model and the logo (.studio). -->
   <div class="model-viewer-overlay" id="model-viewer-overlay" hidden aria-hidden="true">
-    <div class="model-viewer-stage"></div>
+    <div class="model-viewer-stage" tabindex="0" role="group" aria-label="Camera" aria-describedby="vibes-keys"></div>
     <div class="model-viewer-loading">LOADING MODEL…</div>
-    <div class="model-viewer-hint">drag to rotate · scroll / pinch to zoom · esc or x to close</div>
+    <div class="model-viewer-hint">Drag to rotate · Scroll / pinch to zoom · Tab for controls · Esc to close</div>
+    <div id="vibes-keys">Arrows orbit · Shift + arrows pan · + / − zoom · Space spin · Enter power on · L Library · Tab controls · G play</div>
+    <button type="button" class="model-viewer-library" aria-haspopup="dialog" aria-controls="vibes-rack">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h8l3 3h9v13H2V4Zm0 6h20"/></svg>
+      Library
+    </button>
+    <dialog id="vibes-rack" aria-labelledby="rack-title">
+      <div class="rack-case">
+        <div class="rack-head">
+          <span aria-hidden="true" class="lt-blocks"><span class="b4">█</span><span class="b3">▓</span><span class="b2">▒</span><span class="b1">░</span></span>
+          <h2 id="rack-title">Library</h2>
+          <span class="rack-count"></span>
+          <button type="button" class="rack-close" aria-label="Close library">✕</button>
+        </div>
+        <input class="rack-filter" type="search" placeholder="Filter by title or file type" aria-label="Filter by title or file type" autocomplete="off" spellcheck="false">
+        <div class="rack-list" role="listbox" aria-label="Library files" tabindex="0"></div>
+        <div class="rack-status" role="status"></div>
+        <div class="rack-foot">
+          <div><strong class="rack-name"></strong><span class="rack-size"></span></div>
+          <button type="button" class="rack-load" disabled>▶ Load</button>
+        </div>
+      </div>
+    </dialog>
     <div class="model-viewer-credit">
       <button class="model-viewer-credit-link" id="btn-model-viewer-credit" type="button"
         aria-haspopup="dialog" aria-expanded="false" title="Model credit">ⓘ model credit</button>
@@ -1349,7 +1371,7 @@
     </button>
     <input type="file" id="model-viewer-room-input" accept=".ply,.zip,.json" multiple hidden>
     <button class="model-viewer-fullscreen" id="btn-model-viewer-fullscreen" type="button"
-      title="Fill the view with the monitor" aria-label="Zoom the monitor to fill the view">
+      title="Zoom to screen" aria-label="Zoom to screen">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
         stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
@@ -1378,7 +1400,27 @@
         <path d="M3 8h13a3 3 0 1 0-3-3M3 12h18M5 16h11a3 3 0 1 1-3 3" />
       </svg>
     </button>
-    <button class="model-viewer-vhs" id="btn-model-viewer-vhs" type="button" hidden>VHS</button>
+    <button class="model-viewer-vhs" id="btn-model-viewer-vhs" type="button" hidden aria-label="VHS">
+      <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">
+        <rect x="1.8" y="5" width="20.4" height="14" rx="1.4"/>
+        <rect x="4.5" y="8.5" width="15" height="6.5" rx="3.2"/>
+        <circle cx="7.8" cy="11.75" r="1.1" fill="currentColor" stroke="none"/>
+        <circle cx="16.2" cy="11.75" r="1.1" fill="currentColor" stroke="none"/>
+        <path d="M6 19l1-1.6h10l1 1.6"/>
+      </svg>
+    </button>
+    <button class="model-viewer-fighters" id="btn-model-viewer-fighters" type="button" hidden aria-pressed="true" aria-label="Fighters">
+      <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="6.8" cy="4.6" r="2.35" fill="currentColor"/>
+        <path d="M8 8.5l3.4 5.3-2.8 7.1m2.8-7.1 5-3.1L22 5" stroke-width="2.8"/>
+        <path d="M10 21H7.5M2 12l2-3.6 4 .1 4.5.1 1.6-3" stroke-width="2"/>
+      </svg>
+    </button>
+    <button class="model-viewer-frost" id="btn-model-viewer-frost" type="button" hidden aria-pressed="true" aria-label="Frost">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 2v20M9 4l3 3 3-3M9 20l3-3 3 3M3.34 7l17.32 10M3.57 10.6l4.1-1.1-1.1-4.1M20.43 13.4l-4.1 1.1 1.1 4.1M3.34 17 20.66 7M3.57 13.4l4.1 1.1-1.1 4.1M20.43 10.6l-4.1-1.1 1.1-4.1"/>
+      </svg>
+    </button>
     <button class="model-viewer-vr" id="btn-model-viewer-vr" type="button" hidden
       title="View in VR (needs a headset or the WebXR emulator)" aria-label="Enter VR">🥽 ENTER VR</button>
     <button class="model-viewer-ar" id="btn-model-viewer-ar" type="button" hidden
