@@ -13,8 +13,8 @@ see the [Getting Started](GETTING-STARTED.md) guide.
 
 ## App & platform (PWA)
 
-- **First-visit welcome screen**: a one-time introduction in a random built-in
-  theme, which the app keeps. **POWER ON** boots straight into BASIC with sound.
+- **First-visit welcome screen**: a one-time introduction in the Classic
+  theme by default. **POWER ON** boots straight into BASIC with sound.
   It shows once per browser, and never in the installed app.
 - **Works on a modern smart phone**: the full emulator runs in a mobile
   browser, sized to fit the screen.

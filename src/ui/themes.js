@@ -318,8 +318,7 @@ export function themeModes(theme) {
 // The theme's rules. :root:root outranks styles-theme.css (one :root more)
 // wherever the style element lands in <head>. The dark colours also go to the
 // monitor (its frame, the touch controls), which stays dark in light mode and
-// otherwise keeps Classic's. The first-visit splash wears a built-in theme of
-// its own (tools/splash-themes.mjs, from themeModeSet below).
+// otherwise keeps Classic's. The welcome screen inherits the page colours.
 const DEFAULT_INK_ALPHA = 0.07;
 // Stripes laid over a fill (accent-stripe) are the accent at this alpha unless
 // the theme sets its own.
@@ -540,14 +539,6 @@ export function initThemes({ cycleButton, importButton, exportButton, removeButt
     let id = null; try { id = localStorage.getItem(THEME_KEY); } catch {}
     current = all().find((t) => t.id === id) || CLASSIC;
     apply(false);
-  });
-
-  // A first visitor leaving the splash keeps the theme it wore (src/ui/splash.js),
-  // unless a theme is already chosen.
-  window.addEventListener('c64-splash-leaving', (e) => {
-    let chosen = null; try { chosen = localStorage.getItem(THEME_KEY); } catch {}
-    const entry = BUILTIN.find((t) => t.id === e.detail?.theme);
-    if (!chosen && entry) select(entry);
   });
 
   apply();

@@ -167,6 +167,7 @@ try {
       assert.equal(await setup.evaluate(() => localStorage.getItem('c64emu.equipmentHintShown')), null, 'setup overlay does not consume the one-time hint');
       await setup.click('#btn-setup-later');
       await setup.locator('.theme-picker').waitFor();
+      assert.equal(await setup.locator('.theme-picker [aria-checked="true"]').getAttribute('data-theme'), 'classic', 'the first ROM setup offers Classic as the current theme');
       assert.equal(await hint.isVisible(), false, 'theme selection precedes the equipment hint');
       await setup.locator('.theme-picker').getByRole('button', { name: 'KEEP CURRENT', exact: true }).click();
       await setup.locator('.achievements-promo').waitFor();

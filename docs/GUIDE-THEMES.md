@@ -11,8 +11,9 @@ the interface, monitor corners and documentation. The C64 picture and
 Virtual Breadbin keep their colours. Fullscreen and **CRT OFF** keep
 square corners.
 
-The welcome screen picks a theme at random. After you load your ROMs,
-you can keep it or choose another.
+The welcome screen starts in **Classic**. After you load your ROMs,
+**Choose your look** lets you keep Classic or choose another theme.
+Your browser remembers your choice.
 
 Use **Previous** and **Next** to compare dark (left) and light (right).
 

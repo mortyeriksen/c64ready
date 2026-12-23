@@ -115,12 +115,8 @@
       // the ship switch: true = live (first visits see the splash); set false
       // to dark-launch again (then only ?SPLASH=1 shows it). ?SPLASH=0 always
       // skips; installed-PWA launches and visitors who already dismissed it
-      // (c64emu.splashSeen) never see it. The splash wears one of the
-      // built-in themes, picked at random here so it paints in it from the
-      // first frame (SPLASH_THEMES mirrors tools/splash-themes.mjs; the
-      // themes spec test checks).
+      // (c64emu.splashSeen) never see it. The splash inherits the page theme.
       var SPLASH_DEFAULT_ON = true;
-      var SPLASH_THEMES = ['classic', 'geos', 'breadbin', 'phosphor', 'outrun', 'commando', 'artdeco', 'lookout'];
       var q = null, seen = false, standalone = false;
       try { q = new URLSearchParams(location.search).get('SPLASH'); } catch (e) {}
       try { seen = localStorage.getItem('c64emu.splashSeen') === '1'; } catch (e) {}
@@ -130,7 +126,6 @@
       } catch (e) {}
       if (q === '1' || (SPLASH_DEFAULT_ON && q !== '0' && !seen && !standalone)) {
         document.body.classList.add('splash-open');
-        document.body.setAttribute('data-splash-theme', SPLASH_THEMES[Math.floor(Math.random() * SPLASH_THEMES.length)]);
       }
     })();
   </script>
@@ -155,7 +150,7 @@
             <ul class="splash-chips">
               <li>Cycle-exact 6510, VIC-II and dual SIDs</li>
               <li>True 1541 drive, real fastloaders</li>
-              <li><span id="splash-theme-count">8</span> themes, or bring your own</li>
+              <li>Virtual Breadbin with seven 3D scenes</li>
               <li class="splash-chip-more">Installs as an app, plays offline</li>
             </ul>
             <div class="splash-cta-row">
@@ -170,13 +165,13 @@
                  hidden splash — splash.js calls play() only when the splash is
                  actually open (muted playback needs no gesture). /media/ stays
                  out of the service-worker precache (globPatterns has no .mp4). -->
-            <a class="splash-media" href="https://youtu.be/fsYyWlee-Lk" target="_blank" rel="noopener"
+            <a class="splash-media" href="https://www.youtube.com/watch?v=PwKYfSYG6UU" target="_blank" rel="noopener"
               aria-label="Watch C64 READY. running, with sound, on YouTube">
               <!-- The poster is assigned by splash.js at open time — a poster
                    attribute here would be fetched even behind a hidden splash. -->
-              <video src="/media/c64ready-teaser.mp4?v=4" width="1280" height="720"
+              <video src="/media/c64ready-teaser.mp4?v=5" width="1280" height="720"
                 muted loop playsinline preload="none"
-                aria-label="Teaser: C64 READY. in the Virtual Breadbin 3D scene, loading from disk at the BASIC prompt"></video>
+                aria-label="A meteor falls and the Library opens beside the C64 in Virtual Breadbin’s Maniac Mansion scene."></video>
               <span class="splash-media-badge">▶ Watch it run, with sound, on YouTube</span>
             </a>
           </div>

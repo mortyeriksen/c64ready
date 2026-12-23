@@ -21,6 +21,23 @@ const vite = await createServer({ root, logLevel: 'silent', server: { host: '127
 await vite.listen();
 const url = `http://127.0.0.1:${port}`;
 try {
+  for (const saved of [null, 'phosphor']) {
+    const page = await browser.newPage({ reducedMotion: 'reduce', colorScheme: 'dark' });
+    if (saved) await page.addInitScript(id => localStorage.setItem('c64emu.theme', id), saved);
+    await page.goto(url, { waitUntil: 'networkidle' });
+    await page.locator('#splash').waitFor();
+    const expected = saved ?? 'classic';
+    assert.equal(await page.getAttribute('html', 'data-theme'), expected, 'welcome uses Classic unless a theme is saved');
+    const accent = el => getComputedStyle(el).getPropertyValue('--accent').trim();
+    assert.equal(await page.locator('#splash').evaluate(accent), await page.locator('html').evaluate(accent), 'welcome inherits the app palette');
+    await page.keyboard.press('Escape');
+    await page.locator('#splash').waitFor({ state: 'hidden' });
+    assert.equal(await page.getAttribute('html', 'data-theme'), expected, 'dismissing the welcome screen preserves the theme');
+    assert.equal(await page.evaluate(() => localStorage.getItem('c64emu.theme')), saved, 'dismissal does not select a theme');
+    await page.close();
+  }
+  console.log('ok - welcome and emulator share Classic or the saved theme');
+
   if (Object.keys(roms).length === 3) {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
     await ctx.addInitScript(cache => {

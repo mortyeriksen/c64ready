@@ -169,11 +169,13 @@ and leaves the required trio ready. Neither fires on cached return visits or
 attempts that leave required ROMs missing. The setup browser test checks
 successful fetches, VICE imports and cached returns.
 
-`test/theme-picker-browser-test.js` checks the theme gallery on desktop and
-phone, dark and light previews, button colours, keyboard selection,
+`test/theme-picker-browser-test.js` checks that the welcome screen and
+emulator share Classic on a first visit and preserve a saved theme.
+It covers the gallery on desktop and phone, dark and light previews,
+button colours, keyboard selection,
 cancellation, persistence, monitor corners, themed docs and the
 side-by-side mobile guide images. The panel media test checks that first ROM
-setup shows the picker before the equipment hint.
+setup opens the chooser with Classic selected before the equipment hint.
 `?THEME_PICKER=1` previews the picker after ROM setup without changing its
 one-time setting.
 

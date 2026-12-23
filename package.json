@@ -1,7 +1,7 @@
 {
   "name": "c64ready-app",
   "private": true,
-  "version": "2026.12.3",
+  "version": "2026.12.4",
   "license": "GPL-3.0-or-later",
   "type": "module",
   "scripts": {
@@ -11,7 +11,6 @@
     "build:devices": "node tools/build-iec-printer.mjs",
     "build:docs": "node tools/build-docs.mjs",
     "build:blog": "node tools/build-blog.mjs",
-    "build:splash-themes": "node tools/splash-themes.mjs",
     "build:cli": "node tools/build-cli.mjs",
     "preview": "vite preview",
     "test": "node test/all-test.js",

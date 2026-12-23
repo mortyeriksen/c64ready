@@ -9,7 +9,7 @@ The version you are running is shown at the bottom of the About dialog.
 
 ---
 
-## Next release
+## 2026.12.4 — December 23, 2026
 
 [Virtual Breadbin](GUIDE-VIRTUAL-BREADBIN.md#scenes) now has seven scenes.
 In **Wizball Pipeworks**, a green ball flies through floating rings as
@@ -18,6 +18,9 @@ In **Maniac Mansion**, a meteor scatters the bats and lightning reveals
 the house. Try loading a disk in each scene. The lowest ring rises in
 Pipeworks and the attic lights up in the mansion.
 
+- **Welcome screen.** New visitors start in **Classic** and can choose
+  another theme after ROM setup. The new video shows the Library in
+  Maniac Mansion. [Watch C64 READY. with sound on YouTube](https://www.youtube.com/watch?v=PwKYfSYG6UU).
 - **Library.** Press **Tab**, then **L** to slide out the Library and
   load or eject media without leaving the scene. The rack matches your
   theme. Game icons now match Achievements throughout the Library.

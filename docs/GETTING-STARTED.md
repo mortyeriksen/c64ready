@@ -59,8 +59,8 @@ on. You can add the optional 1541 ROM through the VICE or upload tab. You only
 do this once, since the ROMs stay in your browser. **⚙ OPTIONS ▸ ROM Files**
 shows or clears them. See [Specifications](SPECIFICATIONS.md) on revisions.
 
-When your ROMs are ready, **Choose your look** appears once. Try **Dark** and
-**Light** to preview the colours. Pick a card and press **APPLY THEME**, or
+You start in **Classic**. When your ROMs are ready, **Choose your look**
+appears once. Try **Dark** and **Light** to preview the colours. Pick a card and press **APPLY THEME**, or
 **KEEP CURRENT**. Reopen the picker from **Options ▸ Theme** at any time.
 
 ![The theme picker with eight illustrated cards, from Phosphor and Classic to Art Deco and Lookout Point.](/guide/theme-picker.webp)
